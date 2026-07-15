@@ -1,0 +1,162 @@
+# Lithos Minimal Package List
+# Optimized for limited hardware (256-512GB, 8GB RAM, integrated GPU)
+# ~120 packages instead of 170+
+
+# ──────────────────────────────────────────────────────────────
+# BASE SYSTEM (Essentials only)
+# ──────────────────────────────────────────────────────────────
+
+base
+linux
+linux-firmware
+grub
+efibootmgr
+syslinux
+
+# Filesystem (keep only what you need)
+dosfstools
+ntfs-3g
+btrfs-progs
+
+# Compression (minimal)
+tar
+gzip
+zstd
+unzip
+
+# Core utilities
+sudo
+which
+htop
+fastfetch
+lm_sensors
+usbutils
+
+# ──────────────────────────────────────────────────────────────
+# NETWORKING (Essentials only)
+# ──────────────────────────────────────────────────────────────
+
+networkmanager
+network-manager-applet
+iwd
+wpa_supplicant
+curl
+wget
+openssh
+
+# ──────────────────────────────────────────────────────────────
+# DISPLAY SERVER (Wayland only)
+# ──────────────────────────────────────────────────────────────
+
+wayland
+xorg-xwayland
+xdg-desktop-portal
+xdg-desktop-portal-kde
+xdg-utils
+qt6-wayland
+
+# No X11 fallback (Wayland is stable now)
+
+# ──────────────────────────────────────────────────────────────
+# KDE PLASMA 6 (Minimal)
+# ──────────────────────────────────────────────────────────────
+
+# Core Plasma (meta-package includes most)
+plasma
+plasma-desktop
+plasma-workspace
+plasma-nm
+plasma-pa
+plasma-systemmonitor
+
+# Display Manager
+sddm
+
+# Essential KDE apps only
+dolphin
+konsole
+kate
+okular
+ark
+
+# Qt
+qt6-base
+qt6-declarative
+
+# ──────────────────────────────────────────────────────────────
+# AUDIO (Minimal)
+# ──────────────────────────────────────────────────────────────
+
+pipewire
+pipewire-pulse
+wireplumber
+pamixer
+
+# ──────────────────────────────────────────────────────────────
+# GRAPHICS (Integrated GPU only)
+# ──────────────────────────────────────────────────────────────
+
+# Mesa (open-source)
+mesa
+vulkan-intel
+vulkan-radeon
+
+# No NVIDIA (no dGPU)
+# No lib32 (no gaming needed)
+
+# ──────────────────────────────────────────────────────────────
+# BLUETOOTH (Optional)
+# ──────────────────────────────────────────────────────────────
+
+bluez
+bluedevil
+
+# ──────────────────────────────────────────────────────────────
+# POWER MANAGEMENT (Laptop friendly)
+# ──────────────────────────────────────────────────────────────
+
+power-profiles-daemon
+tlp
+
+# ──────────────────────────────────────────────────────────────
+# ESSENTIAL APPS (Minimal)
+# ──────────────────────────────────────────────────────────────
+
+# Browser
+firefox
+
+# Terminal
+alacritty
+
+# Text Editor
+neovim
+
+# System Tools
+gparted
+gnome-disk-utility
+
+# ──────────────────────────────────────────────────────────────
+# FLATPAK (Install apps from here instead of pacman)
+# ──────────────────────────────────────────────────────────────
+
+flatpak
+
+# ──────────────────────────────────────────────────────────────
+# THEMING (Minimal cyberpunk)
+# ──────────────────────────────────────────────────────────────
+
+# Icons
+papirus-icon-theme
+
+# GTK
+gtk3
+kvantum
+
+# Fonts (minimal)
+ttf-dejavu
+ttf-cascadia-code
+noto-fonts
+
+# Plymouth
+plymouth
+breeze-plymouth

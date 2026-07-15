@@ -35,11 +35,20 @@ A futuristic Linux distribution based on Arch Linux, designed for speed, beauty,
 
 ### System Requirements
 
+#### For Building the ISO
 - **OS**: Arch Linux (required for archiso)
-- **Disk**: 20GB+ free space (10GB for build, 10GB for output)
+- **Disk**: 20GB+ free space (10GB for build chroot, 10GB for output)
 - **RAM**: 4GB minimum (8GB recommended)
 - **CPU**: Any modern x86_64 processor
 - **Internet**: Required for package downloads
+
+#### For Running the Installed System
+| Variant | Disk | RAM | GPU |
+|---------|------|-----|-----|
+| **Minimal** | **5-8GB** | **1-2GB idle** | Integrated only |
+| Full | 10-15GB | 2-4GB idle | Any |
+
+**The 20GB is only for building.** The installed system is 5-15GB compressed.
 
 ### Step-by-Step Setup
 
@@ -88,7 +97,19 @@ WORK_DIR=~/lithos-work
 WORK_DIR=/tmp/lithos-work
 ```
 
-#### 4. Build the ISO
+#### 4. Choose Package Variant
+
+| Variant | Packages | Installed Size | Best For |
+|---------|----------|----------------|----------|
+| **Minimal** (`packages.x86_64.minimal`) | ~100 | 5-8GB | 256GB/8GB/no-dGPU systems |
+| Full (`packages.x86_64`) | ~170 | 10-15GB | Full-featured desktop |
+
+```bash
+# For limited hardware, use minimal:
+cp packages.x86_64.minimal packages.x86_64
+```
+
+#### 5. Build the ISO
 
 ```bash
 # Clean previous builds (if any)
@@ -120,6 +141,26 @@ qemu-system-x86_64 \
     -net user \
     -vga virtio \
     -display gtk
+```
+
+### What's Removed in Minimal
+
+| Removed | Why | Install Later |
+|---------|-----|---------------|
+| NVIDIA drivers | No dGPU | Not needed |
+| Docker | Heavy, ~500MB | `sudo pacman -S docker` |
+| Development tools | User-specific | `sudo pacman -S base-devel git` |
+| X11 fallback | Wayland works | `sudo pacman -S xorg-server` |
+| lib32 packages | No 32-bit apps | `sudo pacman -S lib32-mesa` |
+| Duplicate KDE apps | bloat | Use Flatpak |
+| Extra fonts | Space | `sudo pacman -S noto-fonts` |
+| nmap, bind | Networking | `sudo pacman -S nmap bind` |
+
+**Tip**: Install desktop apps via Flatpak instead of pacman:
+```bash
+flatpak install flathub org.mozilla.firefox
+flatpak install flathub com.visualstudio.code
+flatpak install flathub org.libreoffice.LibreOffice
 ```
 
 #### 6. Create Bootable USB
