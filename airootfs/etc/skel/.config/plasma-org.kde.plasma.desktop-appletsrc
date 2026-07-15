@@ -1,0 +1,13 @@
+[Desktops]
+Number=1
+
+[Desktops][1]
+Name=Desktop 1
+WallpaperPlugin=org.kde.image
+WallpaperPluginConfig={"Image":"file:///usr/share/wallpapers/lithos/contents/images/1920x1080.png","PreviewImage":"file:///usr/share/wallpapers/lithos/contents/images/1920x1080.png","WallpaperUnits=0"}
+
+[General]
+Theme=breeze-dark
+
+[OrgKdePlasmaShellCli]
+PlasmaViewserversEnabled=false

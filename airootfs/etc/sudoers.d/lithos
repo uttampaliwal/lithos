@@ -1,0 +1,8 @@
+# Lithos Live Environment - Sudo Configuration
+# Allow wheel group to use sudo without password (live session)
+
+# Uncomment to allow members of group wheel to execute any command
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL
+
+# Read drop-in files from /etc/sudoers.d (the # here does not indicate a comment)
+#includedir /etc/sudoers.d

@@ -1,0 +1,293 @@
+# Lithos Package List
+# Minimal Core + KDE Plasma 6 + Essential Tools
+
+# ──────────────────────────────────────────────────────────────
+# BASE SYSTEM
+# ──────────────────────────────────────────────────────────────
+
+# System essentials
+base
+linux
+linux-headers
+linux-firmware
+linux-firmware-nvidia
+linux-firmware-amdgpu
+linux-firmware-intel
+
+# Boot
+grub
+grub-btrfs
+efibootmgr
+systemd-boot
+systemd-ukify
+
+# Filesystem support
+btrfs-progs
+xfsprogs
+dosfstools
+ntfs-3g
+exfatprogs
+f2fs-tools
+
+# Compression
+zip
+unzip
+p7zip
+tar
+gzip
+bzip2
+xz
+zstd
+
+# Core utilities
+sudo
+which
+tree
+htop
+btop
+neofetch
+fastfetch
+lm_sensors
+usbutils
+pciutils
+
+# ──────────────────────────────────────────────────────────────
+# NETWORKING
+# ──────────────────────────────────────────────────────────────
+
+networkmanager
+network-manager-applet
+iwd
+wireless_tools
+wpa_supplicant
+dialog
+dhcpcd
+openbsd-netcat
+nmap
+dnsutils
+traceroute
+openssh
+rsync
+wget
+curl
+
+# ──────────────────────────────────────────────────────────────
+# DISPLAY SERVER (Wayland + X11 compatibility)
+# ──────────────────────────────────────────────────────────────
+
+# Wayland (primary)
+wayland
+xorg-xwayland
+xdg-desktop-portal
+xdg-desktop-portal-kde
+xdg-desktop-portal-wlr
+xdg-utils
+qt5-wayland
+qt6-wayland
+
+# X11 (fallback/compatibility)
+xorg-server
+xorg-apps
+xorg-xinit
+xorg-xrandr
+xorg-xsetroot
+
+# ──────────────────────────────────────────────────────────────
+# KDE PLASMA 6 (Desktop Environment)
+# ──────────────────────────────────────────────────────────────
+
+# Core Plasma
+plasma
+plasma-desktop
+plasma-wayland-session
+plasma-workspace
+plasma-nm
+plasma-pa
+plasma-systemmonitor
+plasma-disks
+plasma-firewall
+plasma-browser-integration
+kde-gtk-config
+kdeplasma-addons
+
+# Display Manager
+sddm
+sddm-kcm
+
+# KDE Applications
+dolphin
+dolphin-plugins
+konsole
+kate
+kcalc
+kcharselect
+kcolorchooser
+ksystemlog
+spectacle
+gwenview
+okular
+ark
+filelight
+partitionmanager
+sweeper
+
+# KDE Frameworks
+extra-cmake-modules
+kcmutils
+kconfig
+kcoreaddons
+ki18n
+kio
+kirigami
+kwindowsystem
+
+# Qt
+qt6-base
+qt6-declarative
+qt6-wayland
+qt5-base
+
+# ──────────────────────────────────────────────────────────────
+# AUDIO
+# ──────────────────────────────────────────────────────────────
+
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+pavucontrol
+pamixer
+playerctl
+
+# ──────────────────────────────────────────────────────────────
+# GRAPHICS / GPU
+# ──────────────────────────────────────────────────────────────
+
+# Mesa (open-source)
+mesa
+vulkan-radeon
+vulkan-intel
+vulkan-tools
+lib32-mesa
+lib32-vulkan-radeon
+lib32-vulkan-intel
+
+# NVIDIA (proprietary)
+nvidia-utils
+lib32-nvidia-utils
+nvidia-settings
+nvidia-prime
+
+# Graphics tools
+glxinfo
+vainfo
+vulkaninfo
+
+# ──────────────────────────────────────────────────────────────
+# BLUETOOTH
+# ──────────────────────────────────────────────────────────────
+
+bluez
+bluez-utils
+bluedevil
+
+# ──────────────────────────────────────────────────────────────
+# POWER MANAGEMENT
+# ──────────────────────────────────────────────────────────────
+
+power-profiles-daemon
+tlp
+acpi
+acpid
+
+# ──────────────────────────────────────────────────────────────
+# SECURITY
+# ──────────────────────────────────────────────────────────────
+
+apparmor
+audit
+firewalld
+
+# ──────────────────────────────────────────────────────────────
+# ESSENTIAL APPS
+# ──────────────────────────────────────────────────────────────
+
+# Browser
+firefox
+
+# Terminal
+alacritty
+kitty
+
+# Text Editor
+neovim
+micro
+
+# File Manager (already have dolphin)
+gvfs
+gvfs-smb
+gvfs-mtp
+
+# Archive Manager (already have ark)
+file-roller
+
+# System Tools
+gparted
+baobab
+gnome-disk-utility
+nm-connection-editor
+blueman-manager
+
+# ──────────────────────────────────────────────────────────────
+# DEVELOPMENT (Minimal)
+# ──────────────────────────────────────────────────────────────
+
+base-devel
+git
+github-cli
+python
+python-pip
+nodejs
+npm
+docker
+docker-compose
+
+# ──────────────────────────────────────────────────────────────
+# FLATPAK SUPPORT
+# ──────────────────────────────────────────────────────────────
+
+flatpak
+xdg-desktop-portal-kde
+
+# ──────────────────────────────────────────────────────────────
+# THEMING (Cyberpunk/Futuristic)
+# ──────────────────────────────────────────────────────────────
+
+# Icon themes
+papirus-icon-theme
+tela-icon-theme
+
+# GTK themes
+gtk3
+gtk4
+kvantum
+
+# Fonts
+ttf-dejavu
+ttf-liberation
+ttf-cascadia-code
+ttf-fira-code
+ttf-jetbrains-mono
+ttf-roboto
+noto-fonts
+noto-fonts-emoji
+noto-fonts-cjk
+
+# Cursors
+xcursor-bibata
+xcursor-breath
+
+# Plymouth (boot animation)
+plymouth
+plymouth-theme-lithos
