@@ -20,6 +20,8 @@ grub-btrfs
 efibootmgr
 systemd-boot
 systemd-ukify
+syslinux
+memtest86+
 
 # Filesystem support
 btrfs-progs

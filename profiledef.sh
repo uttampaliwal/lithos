@@ -12,9 +12,8 @@ install_dir="lithos"
 
 # Boot modes (BIOS + UEFI)
 bootmodes=(
-    'bios.syslinux.mbr'
-    'uefi-x64.grub.esp'
-    'uefi-x64.systemd-boot.esp'
+    'bios.syslinux'
+    'uefi.grub'
 )
 
 # Build modes
