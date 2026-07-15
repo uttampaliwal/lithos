@@ -1,0 +1,85 @@
+# Lithos Cyberpunk GRUB Theme
+
+# Global settings
+default-colors
+title-color: #00d9ff
+title-text-color: #0a0a0a
+desktop-color: #0a0a0a
+desktop-image: "background.png"
+
+# Terminal settings
+terminal-color: #e0e0e0
+terminal-font: "Cascadia Code 12"
+
+# Title
++ label {
+    top = 10%
+    left = 50%
+    width = 50%
+    height = 15%
+    text = "LITHOS"
+    color = "#00d9ff"
+    font = "Cascadia Code Bold 48"
+    align = "center"
+}
+
++ label {
+    top = 20%
+    left = 50%
+    width = 50%
+    height = 5%
+    text = "A Futuristic Linux Distribution"
+    color = "#6c7086"
+    font = "Cascadia Code Regular 14"
+    align = "center"
+}
+
+# Menu
++ boot_menu {
+    top = 35%
+    left = 50%
+    width = 50%
+    height = 40%
+    menu_pixmap_style = "boot_menu_*.png"
+    item_color = "#e0e0e0"
+    selected_item_color = "#00d9ff"
+    item_font = "Cascadia Code Regular 14"
+    selected_item_font = "Cascadia Code Bold 14"
+    item_height = 20
+    item_padding = 10
+    item_spacing = 5
+    item_icon_width = 20
+    item_icon_height = 20
+    item_margin = 0
+    scrollbar = false
+    scrollbar_width = 5
+    scrollbar_thumb_color = "#00d9ff"
+    scrollbar_track_color = "#1a1a2e"
+}
+
+# Progress bar
++ progress_bar {
+    top = 85%
+    left = 25%
+    width = 50%
+    height = 5%
+    bg_color = "#1a1a2e"
+    fg_color = "#00d9ff"
+    border_color = "#333333"
+    border_width = 1
+    text_color = "#e0e0e0"
+    font = "Cascadia Code Regular 12"
+    text = "Loading..."
+}
+
+# Time display
++ label {
+    top = 92%
+    left = 50%
+    width = 50%
+    height = 3%
+    text = "@TIME@"
+    color = "#6c7086"
+    font = "Cascadia Code Regular 10"
+    align = "center"
+}

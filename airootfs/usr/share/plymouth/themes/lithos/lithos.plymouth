@@ -1,0 +1,12 @@
+# Lithos Plymouth Boot Theme
+
+[Lithos]
+Description=Lithos Cyberpunk Boot Animation
+ModuleName=script
+ImageDir=/usr/share/plymouth/themes/lithos
+ScriptFile=/usr/share/plymouth/themes/lithos/lithos.script
+PluginName=script
+
+[boot-entry]
+KernelCommandLine=quiet splash
+Initrd=lithos/initramfs.img

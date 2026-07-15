@@ -1,0 +1,93 @@
+#!/usr/bin/plymouth-script
+
+# Lithos Cyberpunk Boot Animation
+
+# Colors
+define HEX_CYAN = 0x00d9ff;
+define HEX_MAGENTA = 0xff00ff;
+define HEX_DARK = 0x0a0a0a;
+
+# Background
+WindowSetBackgroundTopColor(HEX_DARK);
+WindowSetBackgroundBottomColor(HEX_DARK);
+
+# Logo animation
+logo = Image("logo.png");
+logo_width = ImageGetWidth(logo);
+logo_height = ImageGetHeight(logo);
+
+# Progress bar
+progress_bar = Image("progress.png");
+progress_width = ImageGetWidth(progress_bar);
+progress_height = ImageGetHeight(progress_bar);
+
+# Animation state
+boot_time = 0;
+pulse_intensity = 0;
+
+fun refresh_callback () {
+    global boot_time;
+    global pulse_intensity;
+    
+    # Calculate animation values
+    boot_time = boot_time + 0.016;  # ~60fps
+    pulse_intensity = (Math.Sin(boot_time * 2) + 1) / 2;  # Pulse between 0 and 1
+    
+    # Get window dimensions
+    window_width = WindowGetWidth();
+    window_height = WindowGetHeight();
+    
+    # Draw logo
+    logo_x = (window_width - logo_width) / 2;
+    logo_y = (window_height - logo_height) / 2 - 50;
+    ImageDraw(logo, logo_x, logo_y);
+    
+    # Draw progress bar background
+    progress_x = (window_width - 300) / 2;
+    progress_y = logo_y + logo_height + 30;
+    BoxDraw(progress_x, progress_y, progress_x + 300, progress_y + 4, 0x333333);
+    
+    # Draw progress bar fill
+    progress = PlymouthGetBootProgress();
+    fill_width = int(300 * progress);
+    if (fill_width > 0) {
+        BoxDraw(progress_x, progress_y, progress_x + fill_width, progress_y + 4, HEX_CYAN);
+    }
+    
+    # Draw pulsing border around logo
+    border_size = 2;
+    border_opacity = 0.3 + (pulse_intensity * 0.4);
+    
+    # Top border
+    BoxDraw(logo_x - border_size, logo_y - border_size, 
+            logo_x + logo_width + border_size, logo_y, 
+            HEX_CYAN);
+    
+    # Bottom border
+    BoxDraw(logo_x - border_size, logo_y + logo_height, 
+            logo_x + logo_width + border_size, logo_y + logo_height + border_size, 
+            HEX_CYAN);
+    
+    # Left border
+    BoxDraw(logo_x - border_size, logo_y - border_size, 
+            logo_x, logo_y + logo_height + border_size, 
+            HEX_CYAN);
+    
+    # Right border
+    BoxDraw(logo_x + logo_width, logo_y - border_size, 
+            logo_x + logo_width + border_size, logo_y + logo_height + border_size, 
+            HEX_CYAN);
+}
+
+fun boot_animation_setup () {
+    WindowSetRefreshFunction(refresh_callback);
+    WindowSetDirty();
+}
+
+fun display_normal () {
+    boot_animation_setup();
+}
+
+fun display_normal_update () {
+    WindowSetDirty();
+}

@@ -1,0 +1,12 @@
+[General]
+Name=Lithos Cyberpunk
+Description=Cyberpunk-themed login screen for Lithos
+Author=Lithos Project
+Copyright=2026 Lithos Project
+License=GPL-3.0
+Version=1.0.0
+
+[Greeter]
+ThemeDir=/usr/share/sddm/themes/lithos
+ConfigFile=theme.conf
+ThemeEngine=qt6
