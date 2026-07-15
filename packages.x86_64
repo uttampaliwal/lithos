@@ -259,7 +259,6 @@ flatpak
 
 # Icon themes
 papirus-icon-theme
-tela-icon-theme
 
 # GTK themes
 gtk3
