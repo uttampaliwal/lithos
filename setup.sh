@@ -1,83 +1,100 @@
-#!/bin/bash
-# Lithos Quick Setup Script
-# This script sets up the Lithos build environment on Arch Linux
+#!/usr/bin/env bash
+# Lithos build environment setup for Arch Linux.
+#
+# Installs the host packages needed to build and test the Lithos ISO.
+# This script does NOT install lithpkg onto the host, modify the host
+# mirrorlist, or configure host Flatpak remotes.
 
-set -e
+set -euo pipefail
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-echo -e "${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${BLUE}║                    Lithos Setup Script                       ║${NC}"
-echo -e "${BLUE}║        A Futuristic Linux Distribution Builder               ║${NC}"
-echo -e "${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
+if [[ ${EUID} -eq 0 ]]; then
+    echo -e "${RED}Do not run this script as root. Run it as your normal user; sudo is used only for pacman.${NC}" >&2
+    exit 1
+fi
+
+if [[ ! -r /etc/os-release ]] || ! grep -qE '^(ID=arch|ID_LIKE=.*arch)' /etc/os-release; then
+    echo -e "${RED}This script is intended for Arch Linux (or an Arch-based system with Arch repositories).${NC}" >&2
+    exit 1
+fi
+
+if ! command -v sudo >/dev/null 2>&1; then
+    echo -e "${RED}sudo is required to install build dependencies.${NC}" >&2
+    exit 1
+fi
+
+echo -e "${BLUE}Lithos build environment setup${NC}"
 echo ""
 
-# Check if running as root
-if [ "$EUID" -eq 0 ]; then
-    echo -e "${RED}Please do not run this script as root${NC}"
-    exit 1
-fi
-
-# Check if on Arch Linux
-if ! grep -q -E "Arch|Manjaro" /etc/os-release 2>/dev/null; then
-    echo -e "${RED}This script is designed for Arch Linux or Manjaro${NC}"
-    echo -e "${YELLOW}For other distros, install archiso manually${NC}"
-    exit 1
-fi
-
-# Install dependencies
-echo -e "${GREEN}[1/5] Installing build dependencies...${NC}"
-sudo pacman -S --needed --noconfirm \
-    archiso \
-    cpio \
-    gzip \
-    xorriso \
-    mtools \
-    fdisk \
-    grub \
-    efibootmgr \
-    squashfs-tools \
-    qemu-full \
-    edk2-ovmf \
-    git \
+# Host packages:
+#   archiso, arch-install-scripts, ... - ISO build tools
+#   libisoburn / mtools / dosfstools / squashfs-tools - ISO and filesystem images
+#   grub - UEFI GRUB image and config syntax tools
+#   qemu-desktop + edk2-ovmf - BIOS and UEFI test VMs
+#   make, git, python - build automation, source control, lithpkg/checks
+HOST_PACKAGES=(
+    archiso
+    arch-install-scripts
+    cpio
+    gzip
+    zstd
+    squashfs-tools
+    libisoburn
+    mtools
+    dosfstools
+    e2fsprogs
+    grub
+    efibootmgr
+    qemu-desktop
+    edk2-ovmf
     make
+    git
+    python
+)
 
-echo -e "${GREEN}[2/5] Installing package manager dependencies...${NC}"
-sudo pacman -S --needed --noconfirm \
-    python \
-    python-pip \
-    flatpak \
-    base-devel
+echo -e "${GREEN}[1/3] Installing build dependencies with pacman...${NC}"
+sudo pacman -S --needed --noconfirm "${HOST_PACKAGES[@]}"
 
-echo -e "${GREEN}[3/5] Setting up Flatpak...${NC}"
-flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-
-echo -e "${GREEN}[4/5] Installing lithpkg...${NC}"
-sudo cp tools/lithpkg/lithpkg.py /usr/local/bin/lithpkg
-sudo chmod +x /usr/local/bin/lithpkg
-
-echo -e "${GREEN}[5/5] Updating mirrorlist...${NC}"
-if command -v reflector &> /dev/null; then
-    sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
-else
-    echo -e "${YELLOW}Reflector not installed, skipping mirrorlist update${NC}"
+echo -e "${GREEN}[2/3] Verifying required commands...${NC}"
+missing=()
+for cmd in mkarchiso pacstrap arch-chroot xorriso mksquashfs mkfs.fat mmd mcopy \
+           bsdtar grub-mkstandalone grub-script-check python3 make unshare \
+           qemu-system-x86_64; do
+    if ! command -v "${cmd}" >/dev/null 2>&1; then
+        missing+=("${cmd}")
+    fi
+done
+if (( ${#missing[@]} > 0 )); then
+    echo -e "${RED}Missing commands after installation: ${missing[*]}${NC}" >&2
+    exit 1
 fi
 
+if [[ ! -r /usr/share/edk2/x64/OVMF_CODE.4m.fd || ! -r /usr/share/edk2/x64/OVMF_VARS.4m.fd ]]; then
+    echo -e "${YELLOW}Warning: OVMF 4 MiB firmware files were not found under /usr/share/edk2/x64/.${NC}" >&2
+    echo -e "${YELLOW}UEFI testing may need OVMF_CODE/OVMF_VARS overrides in the Makefile.${NC}" >&2
+fi
+
+if [[ ! -w /dev/kvm ]]; then
+    echo -e "${YELLOW}Note: /dev/kvm is not writable; QEMU tests will fall back to software emulation (slow).${NC}"
+fi
+
+echo -e "${GREEN}[3/3] Environment ready.${NC}"
 echo ""
-echo -e "${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${BLUE}║                    Setup Complete!                           ║${NC}"
-echo -e "${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
+echo "This script did not change your host mirrorlist, Flatpak remotes, or /usr/local/bin."
 echo ""
-echo -e "${GREEN}Next steps:${NC}"
-echo -e "  1. Build the ISO:    ${YELLOW}make build${NC}"
-echo -e "  2. Test in QEMU:     ${YELLOW}make test${NC}"
-echo -e "  3. Use package mgr:  ${YELLOW}lithpkg --help${NC}"
+echo -e "${BLUE}Next steps:${NC}"
+echo "  1. Review and run static checks:  ${YELLOW}make check${NC}"
+echo "  2. Build the minimal live ISO:    ${YELLOW}make build VARIANT=minimal${NC}"
+echo "  3. Inspect the output:            ${YELLOW}make iso-info${NC}"
+echo "  4. Test BIOS boot in QEMU:        ${YELLOW}make test-bios${NC}"
+echo "  5. Test UEFI boot in QEMU:        ${YELLOW}make test-efi${NC}"
 echo ""
-echo -e "${GREEN}Build time: 30-60 minutes depending on your system${NC}"
-echo -e "${GREEN}Output will be: out/lithos-*.iso${NC}"
-echo ""
+echo "Default work directory: /var/tmp/lithos-work (must not be tmpfs)"
+echo "Default output:         out/lithos-1.0.0-x86_64.iso"
+echo "Live login:             lithos / lithos  (root password: lithos)"
+echo "Documentation:          README.md and docs/"

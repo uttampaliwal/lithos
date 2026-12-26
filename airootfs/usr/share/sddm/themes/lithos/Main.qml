@@ -1,0 +1,573 @@
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+
+Rectangle {
+    id: root
+    width: 1920
+    height: 1080
+    color: "#05060f"
+
+    // Lithos cyberpunk palette
+    readonly property color accent: config.accentColor ? config.accentColor : "#00d9ff"
+    readonly property color accentSoft: "#66e6ff"
+    readonly property color textPrimary: "#e6ecff"
+    readonly property color textMuted: "#8b9bbd"
+    readonly property color panelColor: Qt.rgba(0.035, 0.05, 0.11, 0.84)
+    readonly property color fieldColor: Qt.rgba(0.02, 0.03, 0.075, 0.82)
+    readonly property color danger: "#ff4d8d"
+
+    property bool busy: false
+    property date now: new Date()
+
+    function resolveAsset(path, fallback) {
+        var value = path && path.length > 0 ? path : fallback;
+        if (value.indexOf("file://") === 0 || value.indexOf("qrc:/") === 0)
+            return value;
+        return Qt.resolvedUrl(value);
+    }
+
+    function doLogin() {
+        if (busy)
+            return;
+
+        var user = userField.text.trim();
+        if (user.length === 0) {
+            errorMessage.text = "Please enter a username.";
+            userField.forceActiveFocus();
+            return;
+        }
+
+        errorMessage.text = "";
+        busy = true;
+        var sessionIndex = sessionCombo.currentIndex >= 0 ? sessionCombo.currentIndex : 0;
+        sddm.login(user, passwordField.text, sessionIndex);
+    }
+
+    Component.onCompleted: {
+        now = new Date();
+        if (userField.text.length === 0)
+            userField.forceActiveFocus();
+        else
+            passwordField.forceActiveFocus();
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.now = new Date()
+    }
+
+    Connections {
+        target: sddm
+
+        function onLoginSucceeded() {
+            root.busy = false;
+            errorMessage.text = "";
+        }
+
+        function onLoginFailed() {
+            root.busy = false;
+            passwordField.text = "";
+            errorMessage.text = "Authentication failed. Please try again.";
+            passwordField.forceActiveFocus();
+        }
+
+        function onInformationMessage(message) {
+            root.busy = false;
+            errorMessage.text = message;
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Background
+    // -----------------------------------------------------------------------
+    Image {
+        id: backgroundImage
+        anchors.fill: parent
+        source: resolveAsset(config.background, "background.png")
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: false
+        onStatusChanged: {
+            if (status === Image.Error && source !== "background.png")
+                source = "background.png";
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Qt.rgba(0.01, 0.015, 0.04, 0.32)
+    }
+
+    // Subtle vignette-like edges
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0.01, 0.02, 0.05, 0.62) }
+            GradientStop { position: 0.28; color: "transparent" }
+            GradientStop { position: 0.72; color: "transparent" }
+            GradientStop { position: 1.0; color: Qt.rgba(0.01, 0.015, 0.04, 0.78) }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Top bar
+    // -----------------------------------------------------------------------
+    RowLayout {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.leftMargin: 36
+        anchors.rightMargin: 36
+        anchors.topMargin: 28
+        spacing: 14
+
+        Image {
+            source: "logo.png"
+            Layout.preferredWidth: 42
+            Layout.preferredHeight: 42
+            Layout.alignment: Qt.AlignVCenter
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+        }
+
+        ColumnLayout {
+            spacing: 0
+            Text {
+                text: "LITHOS"
+                color: root.textPrimary
+                font.family: "Cascadia Code"
+                font.pixelSize: 17
+                font.bold: true
+                font.letterSpacing: 4
+            }
+            Text {
+                text: "LIVE ENVIRONMENT  //  v1.0.0"
+                color: root.textMuted
+                font.family: "Cascadia Code"
+                font.pixelSize: 10
+                font.letterSpacing: 1.5
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        ColumnLayout {
+            spacing: 0
+            Text {
+                Layout.alignment: Qt.AlignRight
+                text: Qt.formatDateTime(root.now, "HH:mm")
+                color: root.accent
+                font.family: "Cascadia Code"
+                font.pixelSize: 26
+                font.bold: true
+            }
+            Text {
+                Layout.alignment: Qt.AlignRight
+                text: Qt.formatDateTime(root.now, "ddd, dd MMM yyyy")
+                color: root.textMuted
+                font.family: "Cascadia Code"
+                font.pixelSize: 11
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Login card
+    // -----------------------------------------------------------------------
+    Rectangle {
+        id: cardGlow
+        anchors.centerIn: parent
+        width: card.width + 28
+        height: card.height + 28
+        color: "transparent"
+        border.color: root.accent
+        border.width: 1
+        radius: 26
+        opacity: 0.25
+
+        SequentialAnimation on opacity {
+            loops: Animation.Infinite
+            NumberAnimation { to: 0.55; duration: 2200; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0.20; duration: 2200; easing.type: Easing.InOutSine }
+        }
+    }
+
+    Rectangle {
+        id: card
+        anchors.centerIn: parent
+        width: Math.min(root.width - 64, 480)
+        height: cardLayout.implicitHeight + 64
+        radius: 20
+        color: root.panelColor
+        border.color: Qt.rgba(0, 0.85, 1, 0.45)
+        border.width: 1
+
+        // Corner accents
+        Rectangle { width: 42; height: 2; color: root.accent; anchors.left: parent.left; anchors.top: parent.top; anchors.leftMargin: 20; anchors.topMargin: -1 }
+        Rectangle { width: 2; height: 42; color: root.accent; anchors.left: parent.left; anchors.top: parent.top; anchors.topMargin: 20; anchors.leftMargin: -1 }
+        Rectangle { width: 42; height: 2; color: root.accent; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 20; anchors.bottomMargin: -1 }
+        Rectangle { width: 2; height: 42; color: root.accent; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: -1; anchors.bottomMargin: 20 }
+
+        ColumnLayout {
+            id: cardLayout
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: 32
+            anchors.rightMargin: 32
+            anchors.topMargin: 28
+            spacing: 14
+
+            // Brand header
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                Image {
+                    source: "logo.png"
+                    Layout.preferredWidth: 58
+                    Layout.preferredHeight: 58
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    Text {
+                        text: "WELCOME TO LITHOS"
+                        color: root.textPrimary
+                        font.family: "Cascadia Code"
+                        font.pixelSize: 20
+                        font.bold: true
+                        font.letterSpacing: 1.5
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        text: "Sign in to start your session"
+                        color: root.textMuted
+                        font.family: "Cascadia Code"
+                        font.pixelSize: 11
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Qt.rgba(0, 0.85, 1, 0.28)
+            }
+
+            // Username
+            Text {
+                text: "USERNAME"
+                color: root.textMuted
+                font.family: "Cascadia Code"
+                font.pixelSize: 10
+                font.letterSpacing: 1.5
+            }
+
+            TextField {
+                id: userField
+                Layout.fillWidth: true
+                Layout.preferredHeight: 46
+                text: userModel.lastUser.length > 0 ? userModel.lastUser : "lithos"
+                placeholderText: "Username"
+                placeholderTextColor: Qt.rgba(0.55, 0.62, 0.78, 0.7)
+                color: root.textPrimary
+                selectionColor: root.accent
+                selectedTextColor: "#05060f"
+                font.family: "Cascadia Code"
+                font.pixelSize: 14
+                selectByMouse: true
+                leftPadding: 14
+                rightPadding: 14
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+
+                background: Rectangle {
+                    color: root.fieldColor
+                    radius: 9
+                    border.width: 1
+                    border.color: userField.activeFocus ? root.accent : Qt.rgba(0.35, 0.45, 0.65, 0.45)
+
+                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                }
+
+                onAccepted: passwordField.forceActiveFocus()
+                Keys.onTabPressed: {
+                    passwordField.forceActiveFocus();
+                    event.accepted = true;
+                }
+            }
+
+            // Password
+            Text {
+                text: "PASSWORD"
+                color: root.textMuted
+                font.family: "Cascadia Code"
+                font.pixelSize: 10
+                font.letterSpacing: 1.5
+            }
+
+            TextField {
+                id: passwordField
+                Layout.fillWidth: true
+                Layout.preferredHeight: 46
+                placeholderText: "Password"
+                placeholderTextColor: Qt.rgba(0.55, 0.62, 0.78, 0.7)
+                color: root.textPrimary
+                selectionColor: root.accent
+                selectedTextColor: "#05060f"
+                echoMode: TextInput.Password
+                passwordCharacter: "\u2022"
+                font.family: "Cascadia Code"
+                font.pixelSize: 14
+                selectByMouse: true
+                leftPadding: 14
+                rightPadding: 14
+                inputMethodHints: Qt.ImhHiddenText | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+
+                background: Rectangle {
+                    color: root.fieldColor
+                    radius: 9
+                    border.width: 1
+                    border.color: passwordField.activeFocus ? root.accent : Qt.rgba(0.35, 0.45, 0.65, 0.45)
+
+                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                }
+
+                onAccepted: root.doLogin()
+            }
+
+            // Session
+            Text {
+                text: "SESSION"
+                color: root.textMuted
+                font.family: "Cascadia Code"
+                font.pixelSize: 10
+                font.letterSpacing: 1.5
+            }
+
+            ComboBox {
+                id: sessionCombo
+                Layout.fillWidth: true
+                Layout.preferredHeight: 42
+                model: sessionModel
+                textRole: "name"
+                currentIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
+                font.family: "Cascadia Code"
+                font.pixelSize: 12
+                hoverEnabled: true
+
+                background: Rectangle {
+                    color: root.fieldColor
+                    radius: 9
+                    border.width: 1
+                    border.color: sessionCombo.activeFocus ? root.accent : Qt.rgba(0.35, 0.45, 0.65, 0.45)
+                }
+
+                contentItem: Text {
+                    leftPadding: 14
+                    rightPadding: 34
+                    text: sessionCombo.displayText
+                    color: root.textPrimary
+                    font: sessionCombo.font
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+
+                indicator: Text {
+                    x: sessionCombo.width - width - 14
+                    y: sessionCombo.topPadding + (sessionCombo.availableHeight - height) / 2
+                    text: "\u25BE"
+                    color: root.accent
+                    font.pixelSize: 14
+                }
+
+                delegate: ItemDelegate {
+                    width: sessionCombo.width
+                    height: 38
+                    highlighted: sessionCombo.highlightedIndex === index
+
+                    contentItem: Text {
+                        text: model[sessionCombo.textRole] !== undefined ? model[sessionCombo.textRole] : (model.name !== undefined ? model.name : modelData)
+                        color: highlighted ? root.accent : root.textPrimary
+                        font: sessionCombo.font
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+
+                    background: Rectangle {
+                        color: highlighted ? Qt.rgba(0, 0.85, 1, 0.14) : "transparent"
+                    }
+                }
+
+                popup: Popup {
+                    y: sessionCombo.height + 4
+                    width: sessionCombo.width
+                    implicitHeight: Math.min(contentItem.implicitHeight + 8, 260)
+                    padding: 4
+
+                    contentItem: ListView {
+                        clip: true
+                        implicitHeight: contentHeight
+                        model: sessionCombo.popup.visible ? sessionCombo.delegateModel : null
+                        currentIndex: sessionCombo.highlightedIndex
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollIndicator.vertical: ScrollIndicator { }
+                    }
+
+                    background: Rectangle {
+                        color: "#0a1022"
+                        border.color: Qt.rgba(0, 0.85, 1, 0.45)
+                        border.width: 1
+                        radius: 9
+                    }
+                }
+            }
+
+            // Status / error
+            Text {
+                id: errorMessage
+                Layout.fillWidth: true
+                Layout.minimumHeight: 16
+                text: ""
+                visible: text.length > 0
+                color: root.danger
+                font.family: "Cascadia Code"
+                font.pixelSize: 11
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            // Login button
+            Button {
+                id: loginButton
+                Layout.fillWidth: true
+                Layout.preferredHeight: 48
+                Layout.topMargin: 2
+                enabled: !root.busy
+                hoverEnabled: true
+                text: root.busy ? "SIGNING IN..." : "SIGN IN"
+                font.family: "Cascadia Code"
+                font.pixelSize: 13
+                font.bold: true
+                font.letterSpacing: 2
+
+                contentItem: Text {
+                    text: loginButton.text
+                    color: "#041018"
+                    font: loginButton.font
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                background: Rectangle {
+                    radius: 9
+                    color: loginButton.down ? "#00a9c9"
+                         : loginButton.hovered ? "#4ce7ff"
+                         : root.accent
+                    opacity: loginButton.enabled ? 1.0 : 0.6
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                onClicked: root.doLogin()
+            }
+
+            // Power actions (only shown when the greeter allows them)
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 2
+                spacing: 8
+                visible: sddm.canPowerOff || sddm.canReboot || sddm.canSuspend || sddm.canHibernate
+
+                PowerButton {
+                    text: "POWER OFF"
+                    visible: sddm.canPowerOff
+                    onClicked: sddm.powerOff()
+                }
+
+                PowerButton {
+                    text: "RESTART"
+                    visible: sddm.canReboot
+                    onClicked: sddm.reboot()
+                }
+
+                PowerButton {
+                    text: "SUSPEND"
+                    visible: sddm.canSuspend
+                    onClicked: sddm.suspend()
+                }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Footer
+    // -----------------------------------------------------------------------
+    RowLayout {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 36
+        anchors.rightMargin: 36
+        anchors.bottomMargin: 24
+
+        Text {
+            text: "LITHOS LINUX  //  ARCH LINUX BASE"
+            color: Qt.rgba(0.55, 0.62, 0.78, 0.65)
+            font.family: "Cascadia Code"
+            font.pixelSize: 10
+            font.letterSpacing: 1.5
+        }
+
+        Item { Layout.fillWidth: true }
+
+        Text {
+            text: sddm.hostName.length > 0 ? "HOST // " + sddm.hostName : "LIVE SESSION"
+            color: Qt.rgba(0.55, 0.62, 0.78, 0.65)
+            font.family: "Cascadia Code"
+            font.pixelSize: 10
+            font.letterSpacing: 1.5
+        }
+    }
+
+    // Compact power button used in the card
+    component PowerButton: Button {
+        id: powerButton
+        hoverEnabled: true
+        implicitHeight: 32
+        implicitWidth: Math.max(96, powerLabel.implicitWidth + 24)
+        font.family: "Cascadia Code"
+        font.pixelSize: 10
+        font.bold: true
+        font.letterSpacing: 1
+
+        contentItem: Text {
+            id: powerLabel
+            text: powerButton.text
+            color: powerButton.hovered ? "#00d9ff" : "#8b9bbd"
+            font: powerButton.font
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+
+        background: Rectangle {
+            radius: 7
+            color: powerButton.hovered ? Qt.rgba(0, 0.85, 1, 0.10) : Qt.rgba(0.06, 0.08, 0.16, 0.65)
+            border.color: powerButton.hovered ? "#00d9ff" : Qt.rgba(0.35, 0.45, 0.65, 0.35)
+            border.width: 1
+        }
+
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+    }
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Lithos installer launcher
+# Runs archinstall with root privileges from the live environment.
+
+set -euo pipefail
+
+if ! command -v archinstall >/dev/null 2>&1; then
+    echo "Error: archinstall is not installed." >&2
+    echo "Install it with: sudo pacman -S archinstall" >&2
+    exit 127
+fi
+
+if [[ ${EUID} -eq 0 ]]; then
+    exec archinstall "$@"
+fi
+
+if command -v sudo >/dev/null 2>&1; then
+    exec sudo archinstall "$@"
+fi
+
+echo "Error: lithos-install requires root privileges." >&2
+exit 1

@@ -8,6 +8,9 @@
 # System essentials
 base
 linux
+intel-ucode
+amd-ucode
+mkinitcpio-archiso
 linux-headers
 linux-firmware
 linux-firmware-nvidia
@@ -32,7 +35,7 @@ f2fs-tools
 # Compression
 zip
 unzip
-p7zip
+7zip
 tar
 gzip
 bzip2
@@ -86,17 +89,27 @@ qt6-wayland
 
 # X11 (fallback/compatibility)
 xorg-server
-xorg-apps
 xorg-xinit
 xorg-xrandr
 xorg-xsetroot
+xorg-xset
+xorg-xprop
+xorg-xev
+xorg-xdpyinfo
+xorg-xinput
+xorg-xkill
+xorg-xlsclients
+xorg-xmodmap
+xorg-xrdb
+xorg-xwininfo
+xorg-xhost
 
 # ──────────────────────────────────────────────────────────────
 # KDE PLASMA 6 (Desktop Environment)
 # ──────────────────────────────────────────────────────────────
 
 # Core Plasma
-plasma
+plasma-meta
 plasma-desktop
 plasma-workspace
 plasma-nm
@@ -142,7 +155,6 @@ kwindowsystem
 # Qt
 qt6-base
 qt6-declarative
-qt6-wayland
 qt5-base
 
 # ──────────────────────────────────────────────────────────────
@@ -195,7 +207,6 @@ blueman
 # ──────────────────────────────────────────────────────────────
 
 power-profiles-daemon
-tlp
 acpi
 acpid
 
@@ -252,6 +263,10 @@ docker-compose
 # ──────────────────────────────────────────────────────────────
 
 flatpak
+
+# System installer
+archinstall
+arch-install-scripts
 
 # ──────────────────────────────────────────────────────────────
 # THEMING (Cyberpunk/Futuristic)

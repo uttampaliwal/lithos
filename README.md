@@ -1,368 +1,254 @@
 # Lithos
 
-A futuristic Linux distribution based on Arch Linux, designed for speed, beauty, and universal package management.
+Lithos is a futuristic, Arch-based Linux distribution built as an
+[archiso](https://wiki.archlinux.org/title/Archiso) profile. It produces a
+bootable x86_64 live ISO with KDE Plasma 6 (Wayland), a custom SDDM login
+theme, a Plymouth boot splash, Lithos-branded GRUB/Syslinux menus, and a small
+package management front-end called `lithpkg`.
+
+The project favors a working, reproducible minimal live system over feature
+lists: it uses official Arch repositories and packages, supports BIOS and UEFI
+boot, and is honest about unsupported package formats.
+
+## Quick start
+
+On an Arch Linux x86_64 host:
+
+```bash
+# 1. Install build and test dependencies (does not modify host lithpkg/Flatpak)
+./setup.sh
+
+# 2. Run static checks
+make check
+
+# 3. Build the default minimal ISO
+make build VARIANT=minimal
+
+# 4. Inspect the output
+make iso-info
+
+# 5. Boot in QEMU (BIOS or UEFI)
+make test-bios
+make test-efi
+```
+
+The build does not require `sudo`: `mkarchiso` uses an unprivileged user
+namespace when run as a regular user. Output is written to
+`out/lithos-1.0.0-x86_64.iso`; the build work directory defaults to
+`/var/tmp/lithos-work` (avoid `/tmp` if it is a small tmpfs).
+
+For full instructions, see [docs/building.md](docs/building.md).
 
 ## Features
 
-- **Latest Kernel**: Always up-to-date with Arch Linux base
-- **Modern Desktop**: KDE Plasma 6 with cyberpunk theming
-- **Universal Packages**: Support for pacman, Flatpak, and Snap
-- **Fast Boot**: Optimized for quick startup and responsive performance
-- **Beautiful UI**: Custom cyberpunk aesthetic with neon colors
-- **Wayland**: Modern display protocol for better performance
-- **Minimal**: No bloat, only what you need
+- **Arch Linux base, official repositories only** — `core`, `extra`, and
+  `multilib` configured in `pacman.conf`
+- **KDE Plasma 6** — current Arch Plasma packages; the session is Wayland
+  (SDDM uses the X11 greeter to launch it)
+- **Custom branding** — SDDM greeter (`Main.qml`), Plymouth boot theme,
+  GRUB and Syslinux menus, wallpapers, and shared user dotfiles
+- **BIOS + UEFI boot** — Syslinux for BIOS and GRUB for UEFI, plus loopback
+  boot configuration
+- **Minimal and full variants** — selected at build time with
+  `VARIANT=minimal|full` (minimal is the default)
+- **Live environment ready to use** — live user, passwordless sudo for `wheel`,
+  NetworkManager, Bluetooth, PipeWire, Flatpak, Firefox, and common tools
+- **`lithpkg`** — a clear wrapper around `pacman` and `flatpak`
+- **Installer access** — `lithos-install` launches `archinstall`
+- **GPL-3.0-only** — see [LICENSE](LICENSE)
 
-## Architecture
+## Live credentials
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     Lithos Architecture                       │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  ┌──────────────┐     ┌──────────────┐     ┌──────────────┐ │
-│  │  Arch Linux  │ ──► │    Lithos    │ ──► │   YOUR       │ │
-│  │   (Base)     │     │   Customized │     │   BRAND      │ │
-│  └──────────────┘     └──────────────┘     └──────────────┘ │
-│                                                              │
-│  - Latest kernel    - KDE Plasma 6      - Custom branding   │
-│  - Rolling release  - Cyberpunk theme   - Unique identity   │
-│  - Minimal base     - Universal pkgs    - Your name         │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
-```
+Autologin is intentionally disabled so the SDDM login screen is shown.
 
-## Development Setup
+| Account | Password | Notes |
+|---------|----------|-------|
+| `lithos` | `lithos` | Default live user (UID 1000), member of `wheel`; passwordless sudo |
+| `root` | `lithos` | Root console login |
 
-### System Requirements
+See [docs/live-environment.md](docs/live-environment.md) for session details,
+enabled services, `lithpkg` usage, and installation notes.
 
-#### For Building the ISO
-- **OS**: Arch Linux (required for archiso)
-- **Disk**: 20GB+ free space (10GB for build chroot, 10GB for output)
-- **RAM**: 4GB minimum (8GB recommended)
-- **CPU**: Any modern x86_64 processor
-- **Internet**: Required for package downloads
+## Package variants
 
-#### For Running the Installed System
-| Variant | Disk | RAM | GPU |
-|---------|------|-----|-----|
-| **Minimal** | **5-8GB** | **1-2GB idle** | Integrated only |
-| Full | 10-15GB | 2-4GB idle | Any |
+| Variant | Package list | Direct packages | Notes |
+|---------|--------------|-----------------|-------|
+| `minimal` (default) | `packages.x86_64.minimal` | 78 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall` |
+| `full` | `packages.x86_64` | 186 | Adds KDE applications, Xorg packages, development tools, extra fonts, and more |
 
-**The 20GB is only for building.** The installed system is 5-15GB compressed.
-
-### Step-by-Step Setup
-
-#### 1. Clone the Repository
+Select at build time:
 
 ```bash
-git clone https://github.com/yourusername/lithos.git
-cd lithos
+make build VARIANT=minimal   # default
+make build VARIANT=full
 ```
 
-#### 2. Install Build Dependencies
+Both package lists are checked for duplicates by `make check`; use
+`make check-packages` to verify every entry exists in the configured Arch
+repositories.
+
+## Package management: `lithpkg`
+
+`lithpkg` wraps the two package systems Lithos actually supports:
+
+- **pacman** — native Arch packages
+- **Flatpak** — desktop applications from configured Flatpak remotes
 
 ```bash
-sudo pacman -S --needed --noconfirm \
-    archiso \
-    cpio \
-    gzip \
-    xorriso \
-    mtools \
-    fdisk \
-    grub \
-    efibootmgr \
-    memtest86+ \
-    squashfs-tools \
-    git \
-    make
+lithpkg install neovim
+lithpkg remove neovim
+lithpkg search editor
+lithpkg info bash
+lithpkg update
+lithpkg upgrade
+lithpkg orphans
+lithpkg clean
+lithpkg doctor
+lithpkg flatpak search firefox
+lithpkg flatpak install org.mozilla.firefox
 ```
 
-Or use the setup script:
-```bash
-./setup.sh
-```
+Unsupported formats are rejected explicitly rather than silently emulated:
 
-#### 3. Configure Your Build Environment
+| Format | Status |
+|--------|--------|
+| `.deb` | Not supported; use Arch packages/Flatpak or convert manually with `debtap` |
+| `.rpm` | Not supported; use Arch packages/Flatpak or extract/convert manually |
+| `.lpk` | Not implemented |
+| `.snap` | Snap/snapd is not installed or supported |
+| Local `.pkg.tar.*` | Use `sudo pacman -U <file>` directly |
 
-**IMPORTANT**: Do NOT use `/tmp` for the work directory. On most Arch-based systems, `/tmp` is a RAM-based filesystem (tmpfs) with limited space. Use your home directory instead.
+The canonical source is `tools/lithpkg/lithpkg.py`; an identical executable copy
+is installed at `/usr/local/bin/lithpkg` in the live ISO. `make check` verifies
+that the copies match.
 
-```bash
-# Check if /tmp is tmpfs
-df -Th /tmp
+## Installing Lithos to disk
 
-# If it shows "tmpfs", use your home directory:
-WORK_DIR=~/lithos-work
-
-# Otherwise (if /tmp is on disk), you can use:
-WORK_DIR=/tmp/lithos-work
-```
-
-#### 4. Choose Package Variant
-
-| Variant | Packages | Installed Size | Best For |
-|---------|----------|----------------|----------|
-| **Minimal** (`packages.x86_64.minimal`) | ~100 | 5-8GB | 256GB/8GB/no-dGPU systems |
-| Full (`packages.x86_64`) | ~170 | 10-15GB | Full-featured desktop |
+The live ISO includes `archinstall` and a small launcher:
 
 ```bash
-# For limited hardware, use minimal:
-cp packages.x86_64.minimal packages.x86_64
+lithos-install
 ```
 
-#### 5. Build the ISO
+`lithos-install` elevates with `sudo` if needed and executes `archinstall`.
+There is no custom installer or unattended answer file yet; review
+`archinstall` prompts carefully before writing to a disk.
+
+## Building and testing
+
+Requirements: an Arch Linux x86_64 host, network access during the build, and
+enough disk space for the work directory and ISO. `setup.sh` installs `archiso`,
+QEMU (`qemu-desktop`), OVMF (`edk2-ovmf`), `grub`, `squashfs-tools`, `libisoburn`,
+`mtools`, `dosfstools`, `python`, `make`, and related tools.
 
 ```bash
-# Clean previous builds (if any)
-rm -rf ~/lithos-work
-
-# Build ISO (use home directory for work)
-sudo mkarchiso -v -w ~/lithos-work -o ~/dev/lithos/out .
+make check
+make build VARIANT=minimal
+make iso-info
+make test-bios
+make test-efi
 ```
 
-**Build time**: 30-60 minutes depending on internet speed and hardware.
-
-**Output**: `~/dev/lithos/out/lithos-1.0.0-x86_64.iso`
-
-#### 5. Test the ISO
+Useful overrides:
 
 ```bash
-# Test in QEMU/KVM (recommended)
-make test
-
-# Or manually
-qemu-system-x86_64 \
-    -m 8192 \
-    -smp 8 \
-    -cpu host \
-    -enable-kvm \
-    -drive file=out/lithos-1.0.0-x86_64.iso,media=cdrom,if=ide \
-    -boot d \
-    -net nic,model=virtio \
-    -net user \
-    -vga virtio \
-    -display gtk
+make build VARIANT=full WORK_DIR=/var/tmp/lithos-work OUT_DIR=out
+make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+make test-bios QEMU_MEM=8192 QEMU_SMP=8
+make clean
 ```
 
-### What's Removed in Minimal
+Testing details, headless QEMU notes, and expected boot checks are in
+[docs/testing.md](docs/testing.md).
 
-| Removed | Why | Install Later |
-|---------|-----|---------------|
-| NVIDIA drivers | No dGPU | Not needed |
-| Docker | Heavy, ~500MB | `sudo pacman -S docker` |
-| Development tools | User-specific | `sudo pacman -S base-devel git` |
-| X11 fallback | Wayland works | `sudo pacman -S xorg-server` |
-| lib32 packages | No 32-bit apps | `sudo pacman -S lib32-mesa` |
-| Duplicate KDE apps | bloat | Use Flatpak |
-| Extra fonts | Space | `sudo pacman -S noto-fonts` |
-| nmap, bind | Networking | `sudo pacman -S nmap bind` |
-
-**Tip**: Install desktop apps via Flatpak instead of pacman:
-```bash
-flatpak install flathub org.mozilla.firefox
-flatpak install flathub com.visualstudio.code
-flatpak install flathub org.libreoffice.LibreOffice
-```
-
-#### 6. Create Bootable USB
-
-```bash
-# List USB devices
-lsblk
-
-# Write ISO to USB (DANGEROUS - will destroy data)
-sudo dd if=out/lithos-1.0.0-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
-```
-
-Replace `/dev/sdX` with your actual USB device.
-
-### Troubleshooting
-
-#### "no usable package repositories configured"
-- Ensure you have internet connection
-- Check if `/etc/pacman.d/mirrorlist` has active mirrors
-- Try `sudo pacman -Sy` to sync databases
-
-#### "error: target not found: <package>"
-- Check package name: `pacman -Ss <package>`
-- Some packages may be in AUR (not supported by archiso)
-- Remove the package from `packages.x86_64`
-
-#### "Write failed" or "No space left"
-- Do NOT use `/tmp` for work directory (it's often RAM-based)
-- Use `~/lithos-work` instead
-- Check disk space: `df -h`
-
-#### Build fails with permission errors
-- Run with `sudo`
-- Ensure you're in the project directory
-
-### Customization
-
-#### Add/Remove Packages
-
-Edit `packages.x86_64`:
-```bash
-# Add a package
-echo "package-name" >> packages.x86_64
-
-# Remove a package
-sed -i '/package-name/d' packages.x86_64
-```
-
-#### Change Theming
-
-- **Colors**: Edit `airootfs/etc/skel/.local/share/color-schemes/LithosCyberpunk.colors`
-- **Terminal**: Edit `airootfs/etc/skel/.config/alacritty/alacritty.toml`
-- **Login Screen**: Edit `airootfs/usr/share/sddm/themes/lithos/theme.conf`
-- **Boot Animation**: Edit `airootfs/usr/share/plymouth/themes/lithos/`
-
-#### Change ISO Metadata
-
-Edit `profiledef.sh`:
-```bash
-iso_name="lithos"
-iso_label="LITHOS_$(date +%Y%m)"
-iso_publisher="Your Name <your@email.com>"
-iso_application="Lithos - Your Custom Distribution"
-```
-
-## Project Structure
+## Project structure
 
 ```
 lithos/
-├── profiledef.sh          # ISO metadata and build settings
-├── pacman.conf            # Package manager configuration
-├── packages.x86_64        # List of packages to install
-├── airootfs/              # Live filesystem overlay
+├── profiledef.sh                  # ISO metadata, boot modes, variant selection, permissions
+├── pacman.conf                    # Host/build pacman configuration (official repos)
+├── packages.x86_64.minimal        # Default minimal package list
+├── packages.x86_64                # Full package list
+├── airootfs/                      # Live filesystem overlay
 │   ├── etc/
-│   │   ├── pacman.conf    # Live environment pacman config
-│   │   ├── sddm.conf      # Display manager config
-│   │   ├── sudoers.d/     # Sudo rules
-│   │   └── skel/          # Default user dotfiles
-│   │       ├── .bashrc    # Shell configuration
-│   │       └── .config/   # App configs (Alacritty, Kitty, Neovim)
+│   │   ├── mkinitcpio.conf.d/     # archiso initramfs hooks (Plymouth, archiso)
+│   │   ├── pacman.d/              # Live mirrorlist and build hook
+│   │   ├── plymouth/              # Plymouth daemon configuration
+│   │   ├── sddm.conf              # SDDM configuration (Lithos theme, no autologin)
+│   │   ├── sudoers.d/lithos       # Passwordless sudo for wheel in the live session
+│   │   ├── systemd/system/        # pacman-init service and keyring tmpfs mount
+│   │   └── resolv.conf            # Symlink to systemd-resolved stub at runtime
+│   ├── root/customize_airootfs.sh # Live user, services, initramfs, Flatpak setup
+│   ├── usr/local/bin/             # lithpkg and lithos-install launchers
 │   └── usr/share/
-│       ├── sddm/themes/   # Login screen theme
-│       └── plymouth/      # Boot animation
-├── grub/                  # GRUB boot menu theme
-├── syslinux/              # BIOS boot config
-├── tools/
-│   └── lithpkg/           # Universal package manager
-├── docs/                  # Documentation
-├── Makefile               # Build automation
-├── setup.sh               # Quick setup script
-├── README.md              # This file
-└── LICENSE                # GPL v3
+│       ├── lithos/                # Shared pacman config and skel dotfiles
+│       ├── plymouth/themes/lithos # Boot splash theme and assets
+│       ├── sddm/themes/lithos     # Qt6 SDDM greeter theme
+│       └── wallpapers/lithos/     # Wallpaper assets
+├── grub/                          # UEFI GRUB menu, loopback config, and theme assets
+├── syslinux/                      # BIOS Syslinux menu and splash image
+├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
+├── docs/                          # Building, live environment, and QEMU testing guides
+├── Makefile                       # Checks, build, ISO info, QEMU tests, clean
+├── setup.sh                       # Arch build dependency setup
+├── LICENSE                        # GNU GPL v3.0-only
+└── README.md
 ```
 
-## Flavours (Planned)
+## Customization
 
-1. **Minimal** (Current) - Clean, fast, KDE Plasma 6
-2. **Hyprland** - Tiling Wayland compositor (advanced)
-3. **COSMIC** - System76's new DE (Rust-based)
-4. **Immutable** - Read-only root with atomic updates
-5. **AI-Integrated** - Built-in AI assistant
-
-## Package Format: LPK
-
-Lithos Package (LPK) is a universal format that can:
-
-1. **Native pacman packages** - First-class support
-2. **Flatpak** - Containerized applications
-3. **Snap** - Universal packages
-4. **Debian packages** - Via debtap conversion
-5. **RPM packages** - Via rpmextract conversion
-
-## Use Package Manager
-
-```bash
-# Install from pacman (native)
-lithpkg install firefox
-
-# Install from Flatpak
-lithpkg flatpak install org.mozilla.firefox
-
-# Install from Snap
-lithpkg snap install code --channel=stable
-
-# Search for packages
-lithpkg search text editor
-
-# Show package info
-lithpkg info neovim
-```
-
-## Why Arch Linux?
-
-| Feature | Arch | Ubuntu | Fedora |
-|---------|------|--------|--------|
-| Latest kernel | ✅ Yes | ❌ LTS only | ⚠️ 6 months |
-| Package freshness | ✅ Rolling | ❌ Stable | ⚠️ Semi-rolling |
-| Minimal install | ✅ Yes | ❌ Bloated | ⚠️ Moderate |
-| AUR packages | ✅ 80,000+ | ❌ No | ❌ No |
-| Customizability | ✅ Full | ❌ Limited | ⚠️ Moderate |
-| Learning curve | ⚠️ Steep | ✅ Easy | ✅ Easy |
-
-## Why KDE Plasma 6?
-
-| Feature | KDE Plasma 6 | GNOME | Hyprland |
-|---------|--------------|-------|----------|
-| Customization | ✅ Extreme | ⚠️ Limited | ✅ Extreme |
-| Memory usage | ⚠️ 800MB | ❌ 1.2GB | ✅ 200MB |
-| Wayland support | ✅ Native | ✅ Native | ✅ Native |
-| macOS-like look | ✅ Easy | ⚠️ Hard | ✅ Possible |
-| Learning curve | ✅ Easy | ✅ Easy | ❌ Hard |
-| Features | ✅ Many | ⚠️ Few | ⚠️ Few |
-
-## Hardware Support
-
-Lithos is optimized for modern hardware:
-
-- **CPU**: AMD Ryzen, Intel Core (latest gen)
-- **GPU**: NVIDIA RTX, AMD Radeon, Intel Arc
-- **RAM**: DDR4/DDR5 support
-- **Storage**: NVMe, SSD, HDD
-- **WiFi**: Latest Intel/Realtek chipsets
-- **Bluetooth**: Full support
+- **Packages**: edit `packages.x86_64.minimal` or `packages.x86_64`, then run
+  `make check` / `make check-packages` before building.
+- **Theming**: see `airootfs/usr/share/sddm/themes/lithos/`,
+  `airootfs/usr/share/plymouth/themes/lithos/`, and `grub/themes/lithos/`.
+  User dotfiles live in `airootfs/usr/share/lithos/skel/`.
+- **ISO metadata**: edit `iso_name`, `iso_label`, `iso_version`, `iso_publisher`,
+  and `install_dir` in `profiledef.sh`.
+- **Live configuration**: edit `airootfs/root/customize_airootfs.sh` and files
+  under `airootfs/etc/`.
 
 ## Roadmap
 
-### Phase 1: MVP (Current)
-- [x] Basic archiso profile
-- [x] Package lists
-- [x] Boot configuration (BIOS + UEFI)
-- [x] lithpkg CLI tool
-- [x] Cyberpunk theming
-- [ ] Build and test ISO
-- [ ] Custom SDDM theme
-- [ ] Plymouth boot animation
+### Phase 1 — Bootable minimal live system (complete)
 
-### Phase 2: Polish
-- [ ] Default applications
-- [ ] Custom GRUB theme
-- [ ] Plymouth boot animation
-- [ ] Documentation
+- [x] Working archiso profile with BIOS Syslinux and UEFI GRUB boot modes
+- [x] Minimal and full package lists using official Arch repositories only
+- [x] Live user, sudo, display manager, networking, and keyring initialization
+- [x] Custom SDDM login theme, Plymouth splash, GRUB/Syslinux menus, wallpaper
+- [x] `lithpkg` wrapper with explicit unsupported-format handling
+- [x] `archinstall` launcher (`lithos-install`)
+- [x] Non-root build/test workflow, setup script, Makefile, and docs
+- [x] BIOS and UEFI QEMU boot verification
 
-### Phase 3: Advanced Features
-- [ ] Custom pacman repository
-- [ ] Transaction support
-- [ ] Multiple flavours
-- [ ] Mobile support
+### Phase 2 — Polish
+
+- [x] Documentation and GPL-3.0 license
+- [ ] Additional desktop defaults and first-run configuration
+- [ ] Custom archinstall configuration or guided installer
+- [ ] Persistence options for live media
+- [ ] Additional tested flavours
+
+### Phase 3 — Advanced features
+
+- [ ] Custom pacman repository for Lithos packages
+- [ ] Signed repository/database and release automation
+- [ ] Additional architectures or flavours (Hyprland, COSMIC, immutable, etc.)
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
+1. Fork the repository and create a feature branch.
+2. Run `make check` and, when possible, a QEMU boot test.
+3. Keep package lists limited to official repositories and keep documentation
+   accurate about what works.
+4. Commit your changes and open a pull request.
 
 ## License
 
-This project is licensed under the GPL v3 - see the LICENSE file for details.
+Lithos is licensed under the GNU General Public License v3.0 only
+(GPL-3.0-only). See [LICENSE](LICENSE) for the full text.
 
 ## Acknowledgments
 
-- Arch Linux for the base system
-- KDE Community for Plasma 6
-- The Linux community for inspiration
+- Arch Linux and the archiso project
+- KDE Plasma and the KDE community
+- The wider free software community

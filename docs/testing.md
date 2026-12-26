@@ -1,0 +1,87 @@
+# Testing in QEMU
+
+The repository provides Make targets for BIOS and UEFI boot tests.
+
+## Prerequisites
+
+- `qemu-desktop` (or another QEMU system x86_64 build with a display backend)
+- `edk2-ovmf` for UEFI tests
+- `/dev/kvm` writable for hardware acceleration (optional; without it QEMU uses
+  slow software emulation)
+
+The Makefile uses the 4 MiB OVMF images:
+
+- `/usr/share/edk2/x64/OVMF_CODE.4m.fd`
+- `/usr/share/edk2/x64/OVMF_VARS.4m.fd`
+
+The VARS image is copied to `$(WORK_DIR)/OVMF_VARS.4m.fd` for each run so the
+firmware's NVRAM can be modified without touching the packaged file.
+
+## Run the tests
+
+```bash
+# BIOS boot (default 4 GiB RAM, 4 vCPUs)
+make test-bios
+
+# UEFI boot
+make test-efi
+
+# Shortcut for BIOS
+make test
+```
+
+Set `ISO=/path/to/other.iso` to test a specific image, or override hardware:
+
+```bash
+make test-bios QEMU_MEM=8192 QEMU_SMP=8
+make test-efi OVMF_CODE=/path/to/OVMF_CODE.4m.fd OVMF_VARS=/path/to/OVMF_VARS.4m.fd
+```
+
+The Makefile detects KVM and available display backends. If only the headless
+`none` display backend is available, QEMU runs with `-display none -serial stdio`.
+You can pass extra QEMU arguments with `QEMU_EXTRA`, for example to use VNC:
+
+```bash
+make test-bios QEMU_DISPLAY=none QEMU_EXTRA="-vnc 127.0.0.1:1"
+```
+
+## What to verify
+
+For both BIOS and UEFI boots:
+
+1. The Lithos-branded Syslinux or GRUB boot menu appears, with boot and
+   `nomodeset` entries and a shutdown/reboot option.
+2. The kernel boots with `quiet splash`; Plymouth shows the Lithos boot theme.
+3. SDDM shows the Lithos login screen with background, logo, clock, user list,
+   and password field.
+4. Log in as `lithos` with password `lithos`.
+5. A Plasma 6 Wayland session starts.
+6. `sudo -n true` succeeds without a password for `lithos`.
+7. `lithpkg --version`, `lithpkg info bash`, and `lithpkg doctor` run inside the
+   live environment; `lithpkg install foo.deb` is rejected with a clear message.
+8. `lithos-install --help` (or `sudo archinstall --help`) launches the
+   installer entry point.
+
+You can also inspect the ISO without booting it:
+
+```bash
+make iso-info
+xorriso -indev out/lithos-1.0.0-x86_64.iso -report_el_torito plain
+```
+
+## Debugging tips
+
+- Add a serial console to the kernel command line at build time:
+  `make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"`. Then run QEMU with
+  `-serial stdio` (or capture the serial output with `-serial file:...`).
+- For a headless environment, QEMU's monitor can take screenshots and send
+  key presses:
+  `-monitor unix:/tmp/qemu-monitor.sock,server,nowait` then use `socat` or
+  `nc -U` with monitor commands such as `screendump /tmp/screen.ppm`.
+- If the ISO does not boot, inspect `out/` contents and check the mkarchiso log.
+- Ensure `WORK_DIR` is not a small tmpfs; `/var/tmp` is a better default than
+  `/tmp` on many systems.
+- If KVM is unavailable, force software emulation with `QEMU_ACCEL=tcg` (the
+  Makefile normally detects this automatically, but it may be slow).
+- To change the default QEMU VGA device, pass `QEMU_VGA=std` or another device
+  supported by your QEMU build.

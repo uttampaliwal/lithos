@@ -1,93 +1,203 @@
-#!/usr/bin/plymouth-script
+# Lithos Plymouth boot theme (script plugin)
+# The script plugin has its own small language - see the plymouth
+# documentation and the example "script" theme for reference.
 
-# Lithos Cyberpunk Boot Animation
+Window.SetBackgroundTopColor(0.016, 0.024, 0.070);
+Window.SetBackgroundBottomColor(0.008, 0.010, 0.028);
 
-# Colors
-define HEX_CYAN = 0x00d9ff;
-define HEX_MAGENTA = 0xff00ff;
-define HEX_DARK = 0x0a0a0a;
+# ---------------------------------------------------------------------------
+# Branding
+# ---------------------------------------------------------------------------
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.angle = 0;
+logo.sprite.SetOpacity(1);
 
-# Background
-WindowSetBackgroundTopColor(HEX_DARK);
-WindowSetBackgroundBottomColor(HEX_DARK);
+wordmark.image = Image("wordmark.png");
+wordmark.sprite = Sprite(wordmark.image);
+wordmark.sprite.SetOpacity(0.95);
 
-# Logo animation
-logo = Image("logo.png");
-logo_width = ImageGetWidth(logo);
-logo_height = ImageGetHeight(logo);
-
+# ---------------------------------------------------------------------------
 # Progress bar
-progress_bar = Image("progress.png");
-progress_width = ImageGetWidth(progress_bar);
-progress_height = ImageGetHeight(progress_bar);
+# ---------------------------------------------------------------------------
+progress_box.image = Image("progress_box.png");
+progress_box.sprite = Sprite(progress_box.image);
+progress_box.sprite.SetPosition(
+    Window.GetX() + Window.GetWidth() / 2 - progress_box.image.GetWidth() / 2,
+    Window.GetY() + Window.GetHeight() * 0.75 - progress_box.image.GetHeight() / 2,
+    0);
 
-# Animation state
-boot_time = 0;
-pulse_intensity = 0;
+progress_bar.original_image = Image("progress_bar.png");
+progress_bar.sprite = Sprite();
+progress_bar.width = progress_bar.original_image.GetWidth();
+progress_bar.x = Window.GetX() + Window.GetWidth() / 2 - progress_bar.width / 2;
+progress_bar.y = Window.GetY() + Window.GetHeight() * 0.75 - progress_bar.original_image.GetHeight() / 2 + (progress_box.image.GetHeight() - progress_bar.original_image.GetHeight()) / 2;
+progress_bar.sprite.SetPosition(progress_bar.x, progress_bar.y, 1);
+progress_bar.sprite.SetOpacity(0);
 
-fun refresh_callback () {
-    global boot_time;
-    global pulse_intensity;
-    
-    # Calculate animation values
-    boot_time = boot_time + 0.016;  # ~60fps
-    pulse_intensity = (Math.Sin(boot_time * 2) + 1) / 2;  # Pulse between 0 and 1
-    
-    # Get window dimensions
-    window_width = WindowGetWidth();
-    window_height = WindowGetHeight();
-    
-    # Draw logo
-    logo_x = (window_width - logo_width) / 2;
-    logo_y = (window_height - logo_height) / 2 - 50;
-    ImageDraw(logo, logo_x, logo_y);
-    
-    # Draw progress bar background
-    progress_x = (window_width - 300) / 2;
-    progress_y = logo_y + logo_height + 30;
-    BoxDraw(progress_x, progress_y, progress_x + 300, progress_y + 4, 0x333333);
-    
-    # Draw progress bar fill
-    progress = PlymouthGetBootProgress();
-    fill_width = int(300 * progress);
-    if (fill_width > 0) {
-        BoxDraw(progress_x, progress_y, progress_x + fill_width, progress_y + 4, HEX_CYAN);
+status = "normal";
+
+fun refresh_callback ()
+{
+    if (status == "normal")
+    {
+        # Gentle breathing glow on the emblem
+        logo.angle += ((2 * 3.14) / 120) * 0.5;
+        logo_opacity = ((Math.Cos(logo.angle) + 1) / 2) * 0.25 + 0.75;
+        logo.sprite.SetOpacity(logo_opacity);
+        wordmark.sprite.SetOpacity(logo_opacity * 0.95);
+
+        logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+        logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 30);
+
+        wordmark.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - wordmark.image.GetWidth() / 2);
+        wordmark.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 + 80);
+
+        progress_box.sprite.SetPosition(
+            Window.GetX() + Window.GetWidth() / 2 - progress_box.image.GetWidth() / 2,
+            Window.GetY() + Window.GetHeight() * 0.75 - progress_box.image.GetHeight() / 2,
+            0);
+        progress_bar.sprite.SetPosition(
+            Window.GetX() + Window.GetWidth() / 2 - progress_bar.width / 2,
+            Window.GetY() + Window.GetHeight() * 0.75 - progress_bar.original_image.GetHeight() / 2 + (progress_box.image.GetHeight() - progress_bar.original_image.GetHeight()) / 2,
+            1);
     }
-    
-    # Draw pulsing border around logo
-    border_size = 2;
-    border_opacity = 0.3 + (pulse_intensity * 0.4);
-    
-    # Top border
-    BoxDraw(logo_x - border_size, logo_y - border_size, 
-            logo_x + logo_width + border_size, logo_y, 
-            HEX_CYAN);
-    
-    # Bottom border
-    BoxDraw(logo_x - border_size, logo_y + logo_height, 
-            logo_x + logo_width + border_size, logo_y + logo_height + border_size, 
-            HEX_CYAN);
-    
-    # Left border
-    BoxDraw(logo_x - border_size, logo_y - border_size, 
-            logo_x, logo_y + logo_height + border_size, 
-            HEX_CYAN);
-    
-    # Right border
-    BoxDraw(logo_x + logo_width, logo_y - border_size, 
-            logo_x + logo_width + border_size, logo_y + logo_height + border_size, 
-            HEX_CYAN);
 }
 
-fun boot_animation_setup () {
-    WindowSetRefreshFunction(refresh_callback);
-    WindowSetDirty();
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun progress_callback (duration, progress)
+{
+    if (progress > 1)
+        progress = 1;
+    if (progress < 0)
+        progress = 0;
+
+    scaled_width = Math.Int(progress_bar.width * progress);
+    if (scaled_width > 1)
+    {
+        progress_bar.image = progress_bar.original_image.Scale(
+            scaled_width, progress_bar.original_image.GetHeight());
+        progress_bar.sprite.SetImage(progress_bar.image);
+        progress_bar.sprite.SetOpacity(1);
+    }
+    else
+    {
+        progress_bar.sprite.SetOpacity(0);
+    }
 }
 
-fun display_normal () {
-    boot_animation_setup();
+Plymouth.SetBootProgressFunction(progress_callback);
+
+# ---------------------------------------------------------------------------
+# Password / question dialogue
+# ---------------------------------------------------------------------------
+fun dialog_setup ()
+{
+    local.box;
+    local.lock;
+    local.entry;
+
+    box.image = Image("box.png");
+    lock.image = Image("lock.png");
+    entry.image = Image("entry.png");
+
+    box.sprite = Sprite(box.image);
+    box.x = Window.GetX() + Window.GetWidth() / 2 - box.image.GetWidth() / 2;
+    box.y = Window.GetY() + Window.GetHeight() / 2 - box.image.GetHeight() / 2;
+    box.z = 10000;
+    box.sprite.SetPosition(box.x, box.y, box.z);
+
+    lock.sprite = Sprite(lock.image);
+    lock.x = box.x + box.image.GetWidth() / 2 - (lock.image.GetWidth() + entry.image.GetWidth()) / 2;
+    lock.y = box.y + box.image.GetHeight() / 2 - lock.image.GetHeight() / 2;
+    lock.z = box.z + 1;
+    lock.sprite.SetPosition(lock.x, lock.y, lock.z);
+
+    entry.sprite = Sprite(entry.image);
+    entry.x = lock.x + lock.image.GetWidth();
+    entry.y = box.y + box.image.GetHeight() / 2 - entry.image.GetHeight() / 2;
+    entry.z = box.z + 1;
+    entry.sprite.SetPosition(entry.x, entry.y, entry.z);
+
+    global.dialog.box = box;
+    global.dialog.lock = lock;
+    global.dialog.entry = entry;
+    global.dialog.bullet_image = Image("bullet.png");
+    dialog_opacity(1);
 }
 
-fun display_normal_update () {
-    WindowSetDirty();
+fun dialog_opacity (opacity)
+{
+    dialog.box.sprite.SetOpacity(opacity);
+    dialog.lock.sprite.SetOpacity(opacity);
+    dialog.entry.sprite.SetOpacity(opacity);
+    for (index = 0; dialog.bullet[index]; index++)
+    {
+        dialog.bullet[index].sprite.SetOpacity(opacity);
+    }
 }
+
+fun display_normal_callback ()
+{
+    global.status = "normal";
+    logo.sprite.SetOpacity(1);
+    wordmark.sprite.SetOpacity(0.95);
+    if (global.dialog)
+        dialog_opacity(0);
+}
+
+fun display_password_callback (prompt, bullets)
+{
+    global.status = "password";
+    if (!global.dialog)
+        dialog_setup();
+    else
+        dialog_opacity(1);
+
+    for (index = 0; dialog.bullet[index] || index < bullets; index++)
+    {
+        if (!dialog.bullet[index])
+        {
+            dialog.bullet[index].sprite = Sprite(dialog.bullet_image);
+            dialog.bullet[index].x = dialog.entry.x + index * dialog.bullet_image.GetWidth();
+            dialog.bullet[index].y = dialog.entry.y + dialog.entry.image.GetHeight() / 2 - dialog.bullet_image.GetHeight() / 2;
+            dialog.bullet[index].z = dialog.entry.z + 1;
+            dialog.bullet[index].sprite.SetPosition(dialog.bullet[index].x, dialog.bullet[index].y, dialog.bullet[index].z);
+        }
+        if (index < bullets)
+            dialog.bullet[index].sprite.SetOpacity(1);
+        else
+            dialog.bullet[index].sprite.SetOpacity(0);
+    }
+}
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+# ---------------------------------------------------------------------------
+# Quit / message handling
+# ---------------------------------------------------------------------------
+fun quit_callback ()
+{
+    logo.sprite.SetOpacity(1);
+}
+
+Plymouth.SetQuitFunction(quit_callback);
+
+message_sprite = Sprite();
+message_sprite.SetPosition(10, 10, 10000);
+
+fun display_message_callback (text)
+{
+    my_image = Image.Text(text, 0.85, 0.92, 1);
+    message_sprite.SetImage(my_image);
+}
+
+fun hide_message_callback ()
+{
+    message_sprite.SetImage(Image.Text("", 0, 0, 0));
+}
+
+Plymouth.SetDisplayMessageFunction(display_message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);

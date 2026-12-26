@@ -1,0 +1,82 @@
+# Lithos Cyberpunk GRUB Theme
+
+# Global settings
+title-text: ""
+desktop-color: "#05060f"
+desktop-image: "background.png"
+terminal-font: "DejaVu Sans Regular 12"
+message-font: "DejaVu Sans Regular 12"
+message-color: "#e6ecff"
+message-bg-color: "#05060f"
+
+# Title
++ label {
+    top = 22%
+    left = 20%
+    width = 60%
+    height = 10%
+    text = "LITHOS"
+    font = "DejaVu Sans Bold 48"
+    color = "#e6f7ff"
+    align = "center"
+}
+
+# Subtitle
++ label {
+    top = 32%
+    left = 20%
+    width = 60%
+    height = 4%
+    text = "A Futuristic Linux Distribution"
+    font = "DejaVu Sans Regular 16"
+    color = "#8b9bbd"
+    align = "center"
+}
+
+# Boot menu
++ boot_menu {
+    left = 20%
+    width = 60%
+    top = 40%
+    height = 36%
+    menu_pixmap_style = "boot_menu_*.png"
+    selected_item_pixmap_style = "select_*.png"
+    item_font = "DejaVu Sans Regular 16"
+    selected_item_font = "DejaVu Sans Bold 16"
+    item_color = "#c6d4f0"
+    selected_item_color = "#e6f7ff"
+    item_height = 36
+    item_padding = 4
+    item_spacing = 10
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    scrollbar = false
+}
+
+# Timeout / countdown progress bar
++ progress_bar {
+    id = "__timeout__"
+    left = 20%
+    width = 60%
+    top = 85%
+    height = 18
+    font = "DejaVu Sans Regular 12"
+    text_color = "#8b9bbd"
+    fg_color = "#00d9ff"
+    bg_color = "#0a1022"
+    border_color = "#1e3a5f"
+    text = "@TIMEOUT_NOTIFICATION_LONG@"
+}
+
+# Footer
++ label {
+    top = 92%
+    left = 20%
+    width = 60%
+    height = 4%
+    text = "LITHOS LINUX 1.0  //  LIVE MEDIUM"
+    font = "DejaVu Sans Regular 12"
+    color = "#5f7295"
+    align = "center"
+}

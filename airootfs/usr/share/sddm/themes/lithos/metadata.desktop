@@ -1,12 +1,13 @@
-[General]
+[SddmGreeterTheme]
 Name=Lithos Cyberpunk
-Description=Cyberpunk-themed login screen for Lithos
+Description=Cyberpunk login screen for Lithos Linux
+Type=sddm-theme
 Author=Lithos Project
 Copyright=2026 Lithos Project
 License=GPL-3.0
 Version=1.0.0
-
-[Greeter]
-ThemeDir=/usr/share/sddm/themes/lithos
+MainScript=Main.qml
 ConfigFile=theme.conf
-ThemeEngine=qt6
+QtVersion=6
+Theme-Id=lithos
+Theme-API=2.0

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Wallpaper/Images",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Lithos Project"
+            }
+        ],
+        "Description": "Lithos cyberpunk wallpaper",
+        "Id": "lithos",
+        "License": "GPL-3.0-only",
+        "Name": "Lithos"
+    }
+}

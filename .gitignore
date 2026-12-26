@@ -1,0 +1,18 @@
+# Build outputs
+/out/
+/out.old/
+/work/
+*.iso
+*.iso.sha256
+
+# Temporary or generated files
+__pycache__/
+*.py[cod]
+*.swp
+*.swo
+*~
+
+# Editors and desktop metadata
+.idea/
+.vscode/
+.DS_Store

@@ -1,139 +1,180 @@
 # Lithos Build System
-# Makefile for building the Lithos ISO using archiso
+# Builds the Lithos live ISO using the archiso profile in this directory.
+# Run as a regular user: mkarchiso uses an unprivileged user namespace when
+# it is not run as root.
 
-# Configuration
-DISTRO_NAME = Lithos
-DISTRO_VERSION = 1.0
-ARCH = x86_64
-WORK_DIR = /tmp/lithos-work
-OUT_DIR = out
+SHELL := /bin/bash
 
-# Colors for output
-RED = \033[0;31m
-GREEN = \033[0;32m
-YELLOW = \033[1;33m
-BLUE = \033[0;34m
-NC = \033[0m
+DISTRO_NAME := Lithos
+VERSION := 1.0.0
+ARCH := x86_64
 
-.PHONY: help clean build test install-deps update-mirrorlist
+# Package variant: minimal (default) or full
+VARIANT ?= minimal
+
+# Work directory must have plenty of free disk space and must not be tmpfs.
+WORK_DIR ?= /var/tmp/lithos-work
+OUT_DIR ?= out
+
+# Override for debugging, e.g. KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+KERNEL_PARAMS ?= quiet splash cow_spacesize=50%
+
+# ISO selection for test/iso-info targets; can be overridden on the command line.
+ISO ?= $(firstword $(wildcard $(OUT_DIR)/*.iso))
+
+# QEMU configuration
+QEMU ?= qemu-system-x86_64
+QEMU_MEM ?= 4096
+QEMU_SMP ?= 4
+QEMU_VGA ?= std
+QEMU_ACCEL := $(shell test -w /dev/kvm && echo kvm || echo tcg)
+QEMU_CPU := $(if $(filter kvm,$(QEMU_ACCEL)),host,max)
+QEMU_DISPLAY ?= $(shell if $(QEMU) -display help 2>&1 | grep -qw gtk; then echo gtk; elif $(QEMU) -display help 2>&1 | grep -qw sdl; then echo sdl; else echo none; fi)
+QEMU_DISPLAY_ARGS := $(if $(filter none,$(QEMU_DISPLAY)),-display none -serial stdio,-display $(QEMU_DISPLAY))
+QEMU_EXTRA ?=
+
+# UEFI firmware (4 MiB OVMF images)
+OVMF_CODE ?= /usr/share/edk2/x64/OVMF_CODE.4m.fd
+OVMF_VARS ?= /usr/share/edk2/x64/OVMF_VARS.4m.fd
+OVMF_VARS_RUN ?= $(WORK_DIR)/OVMF_VARS.4m.fd
+
+ifneq ($(filter $(VARIANT),minimal full),$(VARIANT))
+$(error VARIANT must be 'minimal' or 'full' (got '$(VARIANT)'))
+endif
+
+.PHONY: help check check-packages build iso-info test test-bios test-efi clean install-deps
 
 help: ## Show this help message
-	@echo "$(BLUE)$(DISTRO_NAME) Build System$(NC)"
+	@echo "$(DISTRO_NAME) $(VERSION) build system"
 	@echo ""
-	@echo "$(GREEN)Available targets:$(NC)"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
-
-clean: ## Clean build artifacts
-	@echo "$(RED)Cleaning build directory...$(NC)"
-	sudo rm -rf $(WORK_DIR) $(OUT_DIR)
-	@echo "$(GREEN)Clean complete$(NC)"
-
-build: ## Build the Lithos ISO
-	@echo "$(YELLOW)Building $(DISTRO_NAME) ISO...$(NC)"
-	@echo "$(BLUE)This may take 30-60 minutes depending on your system$(NC)"
-	@echo "$(BLUE)Working directory: $(WORK_DIR)$(NC)"
-	@echo "$(BLUE)Output directory: $(OUT_DIR)$(NC)"
+	@echo "Targets:"
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 	@echo ""
-	@echo "$(GREEN)[1/3] Creating work directory...$(NC)"
-	mkdir -p $(WORK_DIR) $(OUT_DIR)
-	@echo "$(GREEN)[2/3] Running mkarchiso...$(NC)"
-	sudo mkarchiso -v -w $(WORK_DIR) -o $(OUT_DIR) .
-	@echo "$(GREEN)[3/3] Build complete!$(NC)"
-	@echo ""
-	@echo "$(GREEN)ISO files:$(NC)"
-	ls -lh $(OUT_DIR)/*.iso 2>/dev/null || echo "No ISO files found"
+	@echo "Variables: VARIANT=minimal|full WORK_DIR=$(WORK_DIR) OUT_DIR=$(OUT_DIR)"
+	@echo "           ISO=$(ISO)"
 
-test: ## Test ISO in QEMU
-	@echo "$(YELLOW)Testing ISO in QEMU...$(NC)"
-	@if [ ! -f $(OUT_DIR)/*.iso ]; then \
-		echo "$(RED)No ISO found. Run 'make build' first$(NC)"; \
-		exit 1; \
+check: ## Run static checks (shell/Python/GRUB/QML/package lists)
+	@set -euo pipefail; \
+		echo "Checking shell syntax..."; \
+		bash -n profiledef.sh airootfs/root/customize_airootfs.sh airootfs/usr/local/bin/lithos-install setup.sh; \
+		echo "Checking Python syntax and lithpkg mirror..."; \
+		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py", "airootfs/usr/local/bin/lithpkg")]'; \
+		cmp tools/lithpkg/lithpkg.py airootfs/usr/local/bin/lithpkg; \
+		python3 tools/lithpkg/lithpkg.py --version; \
+		if command -v grub-script-check >/dev/null 2>&1; then \
+			echo "Checking GRUB configuration syntax..."; \
+			grub-script-check grub/grub.cfg; \
+			grub-script-check grub/loopback.cfg; \
+		else \
+			echo "grub-script-check not found; skipping GRUB syntax check"; \
+		fi; \
+		if command -v qmllint >/dev/null 2>&1; then \
+			echo "Checking SDDM QML syntax..."; \
+			qmllint airootfs/usr/share/sddm/themes/lithos/Main.qml; \
+		else \
+			echo "qmllint not found; skipping QML syntax check"; \
+		fi; \
+		echo "Checking package lists for duplicates..."; \
+		for list in packages.x86_64.minimal packages.x86_64; do \
+			dups=$$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$$/d' "$$list" | sort | uniq -d); \
+			if [ -n "$$dups" ]; then \
+				echo "Duplicate packages in $$list: $$dups" >&2; \
+				exit 1; \
+			fi; \
+		done; \
+		echo "Static checks passed."
+
+check-packages: ## Verify every package exists in the configured Arch repositories
+	@set -uo pipefail; fail=0; \
+		for list in packages.x86_64.minimal packages.x86_64; do \
+			while IFS= read -r pkg; do \
+				[ -z "$$pkg" ] && continue; \
+				if ! pacman --config pacman.conf -Si "$$pkg" >/dev/null 2>&1; then \
+					echo "Missing from repositories ($$list): $$pkg" >&2; \
+					fail=1; \
+				fi; \
+			done < <(sed -e 's/#.*//' -e '/^[[:space:]]*$$/d' "$$list" | awk '{print $$1}'); \
+		done; \
+		if [ $$fail -ne 0 ]; then exit 1; fi; \
+		echo "All packages exist in configured Arch repositories."
+
+build: ## Build the ISO (VARIANT=minimal|full)
+	@set -euo pipefail; \
+	if [ -z "$(WORK_DIR)" ]; then echo "WORK_DIR must not be empty" >&2; exit 1; fi; \
+	if [ -d "$(WORK_DIR)" ]; then \
+		echo "Cleaning previous work directory: $(WORK_DIR)"; \
+		if [ "$$(id -u)" -eq 0 ]; then \
+			rm -rf -- "$(WORK_DIR)"; \
+		elif unshare --map-auto --map-root-user -- true 2>/dev/null; then \
+			unshare --map-auto --map-root-user -- rm -rf -- "$(WORK_DIR)"; \
+		else \
+			rm -rf -- "$(WORK_DIR)"; \
+		fi; \
+	fi; \
+	mkdir -p "$(OUT_DIR)"
+	@echo "Building $(DISTRO_NAME) $(VERSION) ($(VARIANT), arch $(ARCH))..."
+	@echo "Work directory: $(WORK_DIR)"
+	@echo "Output directory: $(OUT_DIR)"
+	LITHOS_VARIANT="$(VARIANT)" LITHOS_KERNEL_PARAMS="$(KERNEL_PARAMS)" \
+		mkarchiso -v -w "$(WORK_DIR)" -o "$(OUT_DIR)" .
+	@echo "Build complete:"
+	@ls -lh "$(OUT_DIR)"/*.iso
+
+iso-info: ## Show built ISO size and SHA-256 checksum
+	@if [ -z "$(ISO)" ] || [ ! -f "$(ISO)" ]; then \
+		echo "No ISO found in $(OUT_DIR)/. Run 'make build' first." >&2; exit 1; \
 	fi
-	qemu-system-x86_64 \
-		-m 8192 \
-		-smp 8 \
-		-cpu host \
-		-enable-kvm \
-		-drive file=$(wildcard $(OUT_DIR)/*.iso),media=cdrom,if=ide \
-		-boot d \
-		-net nic,model=virtio \
-		-net user \
-		-vga virtio \
-		-display gtk
+	@ls -lh "$(ISO)"
+	@sha256sum "$(ISO)"
 
-test-bios: ## Test ISO in QEMU (BIOS mode)
-	@echo "$(YELLOW)Testing ISO in QEMU (BIOS)...$(NC)"
-	@if [ ! -f $(OUT_DIR)/*.iso ]; then \
-		echo "$(RED)No ISO found. Run 'make build' first$(NC)"; \
-		exit 1; \
+test: test-bios ## Alias for test-bios
+
+test-bios: ## Boot the ISO in QEMU using BIOS
+	@if [ -z "$(ISO)" ] || [ ! -f "$(ISO)" ]; then \
+		echo "No ISO found in $(OUT_DIR)/. Run 'make build' first." >&2; exit 1; \
 	fi
-	qemu-system-x86_64 \
-		-m 8192 \
-		-smp 8 \
-		-cpu host \
-		-enable-kvm \
-		-drive file=$(wildcard $(OUT_DIR)/*.iso),media=cdrom,if=ide \
-		-boot d \
-		-net nic,model=virtio \
-		-net user \
-		-vga virtio \
-		-display gtk \
-		-bios /usr/share/qemu/OVMF.fd
+	@echo "Booting $(ISO) in QEMU (BIOS, accel=$(QEMU_ACCEL), display=$(QEMU_DISPLAY))..."
+	$(QEMU) \
+		-m $(QEMU_MEM) -smp $(QEMU_SMP) \
+		-machine q35,accel=$(QEMU_ACCEL) -cpu $(QEMU_CPU) \
+		-drive file="$(ISO)",media=cdrom,if=ide -boot d \
+		-netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
+		-vga $(QEMU_VGA) $(QEMU_DISPLAY_ARGS) $(QEMU_EXTRA)
 
-test-efi: ## Test ISO in QEMU (UEFI mode)
-	@echo "$(YELLOW)Testing ISO in QEMU (UEFI)...$(NC)"
-	@if [ ! -f $(OUT_DIR)/*.iso ]; then \
-		echo "$(RED)No ISO found. Run 'make build' first$(NC)"; \
-		exit 1; \
+test-efi: ## Boot the ISO in QEMU using UEFI (OVMF)
+	@if [ -z "$(ISO)" ] || [ ! -f "$(ISO)" ]; then \
+		echo "No ISO found in $(OUT_DIR)/. Run 'make build' first." >&2; exit 1; \
 	fi
-	qemu-system-x86_64 \
-		-m 8192 \
-		-smp 8 \
-		-cpu host \
-		-enable-kvm \
-		-drive file=$(wildcard $(OUT_DIR)/*.iso),media=cdrom,if=ide \
-		-boot d \
-		-net nic,model=virtio \
-		-net user \
-		-vga virtio \
-		-display gtk \
-		-bios /usr/share/edk2/x64/OVMF_CODE.fd
-
-install-deps: ## Install build dependencies
-	@echo "$(YELLOW)Installing build dependencies...$(NC)"
-	sudo pacman -S --needed --noconfirm \
-		archiso \
-		cpio \
-		gzip \
-		xorriso \
-		mtools \
-		fdisk \
-		grub \
-		efibootmgr \
-		squashfs-tools \
-		qemu-full \
-		edk2-ovmf
-	@echo "$(GREEN)Dependencies installed$(NC)"
-
-update-mirrorlist: ## Update pacman mirrorlist
-	@echo "$(YELLOW)Updating mirrorlist...$(NC)"
-	sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
-	@echo "$(GREEN)Mirrorlist updated$(NC)"
-
-iso-info: ## Show ISO information
-	@if [ -f $(OUT_DIR)/*.iso ]; then \
-		echo "$(GREEN)ISO Files:$(NC)"; \
-		ls -lh $(OUT_DIR)/*.iso; \
-		echo ""; \
-		echo "$(GREEN)ISO Checksum:$(NC)"; \
-		sha256sum $(OUT_DIR)/*.iso; \
-	else \
-		echo "$(RED)No ISO found$(NC)"; \
+	@if [ ! -f "$(OVMF_CODE)" ] || [ ! -f "$(OVMF_VARS)" ]; then \
+		echo "OVMF firmware not found ($(OVMF_CODE), $(OVMF_VARS)). Install edk2-ovmf." >&2; exit 1; \
 	fi
+	@mkdir -p "$(WORK_DIR)"
+	@cp -f "$(OVMF_VARS)" "$(OVMF_VARS_RUN)"
+	@echo "Booting $(ISO) in QEMU (UEFI, accel=$(QEMU_ACCEL), display=$(QEMU_DISPLAY))..."
+	$(QEMU) \
+		-m $(QEMU_MEM) -smp $(QEMU_SMP) \
+		-machine q35,accel=$(QEMU_ACCEL) -cpu $(QEMU_CPU) \
+		-drive if=pflash,format=raw,readonly=on,file="$(OVMF_CODE)" \
+		-drive if=pflash,format=raw,file="$(OVMF_VARS_RUN)" \
+		-drive file="$(ISO)",media=cdrom,if=ide -boot d \
+		-netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
+		-vga $(QEMU_VGA) $(QEMU_DISPLAY_ARGS) $(QEMU_EXTRA)
 
-create-usb: ## Create bootable USB (DANGEROUS - will destroy data)
-	@echo "$(RED)WARNING: This will destroy all data on the target USB drive!$(NC)"
-	@read -p "Enter USB device (e.g., /dev/sdb): " usb_device; \
-	echo "$(YELLOW)Writing ISO to $$usb_device...$(NC)"; \
-	sudo dd if=$(wildcard $(OUT_DIR)/*.iso) of=$$usb_device bs=4M status=progress oflag=sync
-	@echo "$(GREEN)USB created successfully!$(NC)"
+clean: ## Remove build work and output directories (no sudo)
+	@set -euo pipefail; \
+	remove_tree() { \
+		if [ -z "$$1" ]; then echo "Refusing to remove an empty path" >&2; return 1; fi; \
+		if [ "$$(id -u)" -eq 0 ]; then \
+			rm -rf -- "$$1"; \
+		elif unshare --map-auto --map-root-user -- true 2>/dev/null; then \
+			unshare --map-auto --map-root-user -- rm -rf -- "$$1"; \
+		else \
+			rm -rf -- "$$1"; \
+		fi; \
+	}; \
+	remove_tree "$(WORK_DIR)"; \
+	remove_tree "$(OUT_DIR)"
+
+install-deps: ## Install build dependencies on Arch Linux (runs setup.sh)
+	./setup.sh

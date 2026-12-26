@@ -8,6 +8,9 @@
 
 base
 linux
+intel-ucode
+amd-ucode
+mkinitcpio-archiso
 linux-firmware
 grub
 efibootmgr
@@ -15,6 +18,7 @@ syslinux
 
 # Filesystem (keep only what you need)
 dosfstools
+exfatprogs
 ntfs-3g
 btrfs-progs
 
@@ -26,6 +30,7 @@ unzip
 
 # Core utilities
 sudo
+python
 which
 htop
 fastfetch
@@ -62,12 +67,12 @@ qt6-wayland
 # ──────────────────────────────────────────────────────────────
 
 # Core Plasma (meta-package includes most)
-plasma
 plasma-desktop
 plasma-workspace
 plasma-nm
 plasma-pa
 plasma-systemmonitor
+breeze
 
 # Display Manager
 sddm
@@ -89,6 +94,7 @@ qt6-declarative
 
 pipewire
 pipewire-pulse
+pipewire-alsa
 wireplumber
 pamixer
 
@@ -116,7 +122,6 @@ bluedevil
 # ──────────────────────────────────────────────────────────────
 
 power-profiles-daemon
-tlp
 
 # ──────────────────────────────────────────────────────────────
 # ESSENTIAL APPS (Minimal)
@@ -140,6 +145,10 @@ gnome-disk-utility
 # ──────────────────────────────────────────────────────────────
 
 flatpak
+
+# System installer
+archinstall
+arch-install-scripts
 
 # ──────────────────────────────────────────────────────────────
 # THEMING (Minimal cyberpunk)

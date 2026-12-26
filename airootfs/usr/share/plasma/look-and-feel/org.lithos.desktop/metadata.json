@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Lithos Project"
+            }
+        ],
+        "Description": "Lithos desktop theme",
+        "Id": "org.lithos.desktop",
+        "License": "GPL-3.0-only",
+        "Name": "Lithos"
+    }
+}
