@@ -46,7 +46,7 @@ The custom assets from this repository are installed at:
 
 ## Enabled services
 
-`customize_airootfs.sh` enables:
+`iso/airootfs/root/customize_airootfs.sh` enables:
 
 - `sddm.service` (default target: `graphical.target`)
 - `NetworkManager.service`
@@ -61,8 +61,9 @@ mount at `/etc/pacman.d/gnupg`. The live environment uses the official Arch
 repositories with HTTPS mirrors from `/etc/pacman.d/mirrorlist`.
 
 Flatpak support is installed (`flatpak` package). During the build,
-`customize_airootfs.sh` attempts to add the system Flathub remote. If the build
-or chroot had no network access, add it in the live session:
+`iso/airootfs/root/customize_airootfs.sh` attempts to add the system Flathub
+remote. If the build or chroot had no network access, add it in the live
+session:
 
 ```bash
 sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo

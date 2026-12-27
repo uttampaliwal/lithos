@@ -39,9 +39,9 @@ This file is the **single source of truth** for AI coding agents and human contr
 
 **Always check the live repository before assuming target directories exist.**
 
-- **Current layout (root-level archiso profile)**: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`, `tools/lithpkg/lithpkg.py`, `scripts/qemu-smoke.sh`, `tests/unit/test_lithpkg.py`, `Makefile`, `setup.sh`, `docs/`.
-- **Target layout (remaining Phase 0 migration — deferred to a dedicated follow-up branch)**: `iso/` (archiso profile), `packages/` (PKGBUILDs for `[lithos]` repo), `installer/` (Calamares config & modules), `tools/` (`lithpkg`, `lithos-welcome`, `lithos-assistant`, `lithos-doctor`), `configs/` (shared base config templates), `scripts/` (build, repo, sign, smoke-test helpers), `tests/` (unit, integration, QEMU smoke), `docs/`.
-- See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-target-monorepo-structure--migration-plan) for the exact migration procedure.
+- **Current layout (monorepo)**: `iso/` (archiso profile: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`), `tools/lithpkg/lithpkg.py`, `scripts/qemu-smoke.sh`, `scripts/setup-host.sh`, root `setup.sh` wrapper, `tests/unit/test_lithpkg.py`, `Makefile`, `docs/`.
+- **Planned subsystems (Phases 1–2+)**: `packages/` (PKGBUILDs for `[lithos]` repo), `installer/` (Calamares config & modules), `configs/` (shared base config templates), plus future `tools/` apps (`lithos-welcome`, `lithos-assistant`, `lithos-doctor`) and `tests/{integration,qemu}` helpers.
+- See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-target-monorepo-structure--migration-plan) for the monorepo layout details.
 
 ### Active Uncommitted / In-Flight Build Guardrail
 
@@ -56,13 +56,13 @@ Before running `make build`, `make clean`, or moving profile files:
 
 ### 3.1 Honesty & Verification
 1. **Never fabricate features, package names, repo URLs, flags, or test results.**
-   - Verify Arch package names against configured repos (`pacman --config pacman.conf -Si <pkg>` or `make check-packages`).
+   - Verify Arch package names against configured repos (`pacman --config iso/pacman.conf -Si <pkg>` or `make check-packages`).
    - Do not claim an ISO boots on physical hardware, supports Secure Boot, persists changes, or installs Lithos branding until you actually implement and verify it.
 2. **If a format or capability is unsupported, fail explicitly with a helpful message** (as `lithpkg` does for `.deb`, `.rpm`, `.lpk`, `.snap`).
 3. **Update docs in the same change** whenever behavior, credentials, commands, packages, or directory layout changes.
 
 ### 3.2 PKGBUILD-First & Single Source of Truth
-1. **No new sprawling blobs in `airootfs/` for features that belong on the installed system.**
+1. **No new sprawling blobs in `iso/airootfs/` for features that belong on the installed system.**
    - Target rule (enforced starting Phase 1): branding, themes, skel dotfiles, `lithpkg`, hooks, mirrorlists, keyring, welcome app, and installer configs live in `packages/` as proper Arch `PKGBUILD`s and are installed into **both** the live ISO and target disk via `[lithos]` pacman repo.
 2. **Live-only files must stay strictly live-only** and MUST never leak onto installed systems:
    - Passwordless sudo (`/etc/sudoers.d/lithos`: `%wheel ALL=(ALL:ALL) NOPASSWD: ALL`)
@@ -70,7 +70,7 @@ Before running `make build`, `make clean`, or moving profile files:
    - `pacman-init.service` and `etc-pacman.d-gnupg.mount` (tmpfs keyring)
    - `mkinitcpio` `archiso` / `archiso_loop_mnt` hooks
    - SDDM live-credential hint banner
-3. **No unverified file duplication**: while `tools/lithpkg/lithpkg.py` is mirrored at `airootfs/usr/local/bin/lithpkg`, always edit `tools/lithpkg/lithpkg.py` and keep them byte-identical (`make check` verifies with `cmp`) until `lithpkg` moves to a `PKGBUILD`.
+3. **No unverified file duplication**: while `tools/lithpkg/lithpkg.py` is mirrored at `iso/airootfs/usr/local/bin/lithpkg`, always edit `tools/lithpkg/lithpkg.py` and keep them byte-identical (`make check` verifies with `cmp`) until `lithpkg` moves to a `PKGBUILD`.
 
 ### 3.3 Security & Credentials
 1. **Never commit private GPG keys, Secure Boot private keys, signing tokens, SSH keys, API keys, or user passwords** (the only allowed plaintext password in git is the documented live ISO credential `lithos` / `lithos`).
@@ -101,7 +101,7 @@ Before running `make build`, `make clean`, or moving profile files:
 ## 4. Standard Commands (Current Repo Layout)
 
 ```bash
-# 1. Install build & test dependencies on Arch host (does not modify host lithpkg/Flatpak)
+# 1. Install build & test dependencies on Arch host (wrapper for scripts/setup-host.sh)
 ./setup.sh
 
 # 2. Static validation (shell, Python, lithpkg mirror, GRUB, QML, duplicate packages, unit tests when pytest is present)
@@ -137,9 +137,9 @@ scripts/qemu-smoke.sh efi
 The config audit bugs from [docs/ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found) are fixed in `0.2.0` (see the status column there). Remaining items:
 
 1. Live-only vs. installed-system files are not separated yet (Phase 1; critical before any installer copies files to disk).
-2. `airootfs/usr/local/bin/lithpkg` is still a verbatim mirror of `tools/lithpkg/lithpkg.py` until `lithpkg` is packaged in Phase 1.
+2. `iso/airootfs/usr/local/bin/lithpkg` is still a verbatim mirror of `tools/lithpkg/lithpkg.py` until `lithpkg` is packaged in Phase 1.
 3. Stock `archinstall` installs plain Arch and does not carry over Lithos branding, themes, or `lithpkg` (Phase 2 Calamares installer pending).
-4. Monorepo directory migration (`iso/`, `packages/`, `installer/`, etc.) is deferred to a dedicated follow-up branch.
+4. `packages/`, `installer/`, and `configs/` are not populated yet (Phases 1–2); the `iso/` profile migration is complete.
 5. `out.old/lithos-1.0.0-x86_64.iso` remains untouched pending explicit user confirmation before deletion.
 
 ---

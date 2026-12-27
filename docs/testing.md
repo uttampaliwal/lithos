@@ -49,8 +49,10 @@ make test-bios QEMU_DISPLAY=none QEMU_EXTRA="-vnc 127.0.0.1:1"
 
 `scripts/qemu-smoke.sh` boots an ISO headlessly in QEMU, connects to the serial
 console, logs in as `lithos` / `lithos`, and checks basic live-system health
-(`/etc/os-release`, live user, `graphical.target`, SDDM, NetworkManager, and
-`lithpkg`).
+(`/etc/os-release`, live user, `graphical.target`, SDDM, NetworkManager,
+`lithpkg`, passwordless `sudo -n true`, and clean rejection of unsupported
+`.deb` packages). When `SMOKE_SCREENDUMP_DIR` is set, it captures `sddm.ppm`
+after `sddm.service` is confirmed active.
 
 The ISO must include `console=ttyS0` in its boot configuration. Rebuild it with
 a serial-enabled kernel command line first:
@@ -61,13 +63,13 @@ scripts/qemu-smoke.sh bios
 scripts/qemu-smoke.sh efi
 ```
 
-Pass an explicit ISO path as the second argument if needed. The script copies
-`OVMF_VARS` to a temporary directory for UEFI runs, applies a timeout, and fails
-fast with rebuild guidance if the ISO lacks `console=ttyS0`. Optional
-environment variables:
+Pass an explicit ISO path as the second argument, especially when `out/`
+contains more than one ISO. The script copies `OVMF_VARS` to a temporary
+directory for UEFI runs, applies a timeout, and fails fast with rebuild guidance
+if the ISO lacks `console=ttyS0`. Optional environment variables:
 
 - `SMOKE_TIMEOUT` — total QEMU timeout in seconds (default `240`)
-- `SMOKE_SCREENDUMP_DIR` — save a PPM screenshot of the login prompt
+- `SMOKE_SCREENDUMP_DIR` — save a PPM screenshot of the SDDM greeter after `sddm.service` is active
 - `SMOKE_LOG` — save the serial transcript
 - `QEMU_MEM` — guest RAM in MiB (default `2048`)
 - `OVMF_CODE`, `OVMF_VARS` — override the 4 MiB OVMF firmware paths

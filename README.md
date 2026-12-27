@@ -58,7 +58,7 @@ implemented yet.
 ## Features
 
 - **Arch Linux base, official repositories only** — `core`, `extra`, and
-  `multilib` configured in `pacman.conf`
+  `multilib` configured in `iso/pacman.conf`
 - **KDE Plasma 6** — current Arch Plasma packages; the session is Wayland
   (SDDM uses the X11 greeter to launch it)
 - **Custom branding** — SDDM greeter (`Main.qml`), Plymouth boot theme,
@@ -90,8 +90,8 @@ enabled services, `lithpkg` usage, and installation notes.
 
 | Variant | Package list | Direct packages | Notes |
 |---------|--------------|-----------------|-------|
-| `minimal` (default) | `packages.x86_64.minimal` | 78 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall` |
-| `full` | `packages.x86_64` | 186 | Adds KDE applications, Xorg packages, development tools, extra fonts, and more |
+| `minimal` (default) | `iso/packages.x86_64.minimal` | 78 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall` |
+| `full` | `iso/packages.x86_64` | 186 | Adds KDE applications, Xorg packages, development tools, extra fonts, and more |
 
 Select at build time:
 
@@ -158,9 +158,10 @@ disk.
 ## Building and testing
 
 Requirements: an Arch Linux x86_64 host, network access during the build, and
-enough disk space for the work directory and ISO. `setup.sh` installs `archiso`,
-QEMU (`qemu-desktop`), OVMF (`edk2-ovmf`), `grub`, `squashfs-tools`, `libisoburn`,
-`mtools`, `dosfstools`, `python`, `make`, and related tools.
+enough disk space for the work directory and ISO. `setup.sh` (a thin wrapper
+around `scripts/setup-host.sh`) installs `archiso`, QEMU (`qemu-desktop`), OVMF
+(`edk2-ovmf`), `grub`, `squashfs-tools`, `libisoburn`, `mtools`, `dosfstools`,
+`python`, `make`, and related tools.
 
 ```bash
 make check
@@ -200,49 +201,53 @@ Testing details, headless QEMU notes, and expected boot checks are in
 
 ```
 lithos/
-├── profiledef.sh                  # ISO metadata, boot modes, variant selection, permissions
-├── pacman.conf                    # Host/build pacman configuration (official repos)
-├── packages.x86_64.minimal        # Default minimal package list
-├── packages.x86_64                # Full package list
-├── airootfs/                      # Live filesystem overlay
-│   ├── etc/
-│   │   ├── mkinitcpio.conf.d/     # archiso initramfs hooks (Plymouth, archiso)
-│   │   ├── pacman.d/              # Live mirrorlist and build hook
-│   │   ├── plymouth/              # Plymouth daemon configuration
-│   │   ├── sddm.conf              # SDDM configuration (Lithos theme, no autologin)
-│   │   ├── sudoers.d/lithos       # Passwordless sudo for wheel in the live session
-│   │   ├── systemd/system/        # pacman-init service and keyring tmpfs mount
-│   │   └── resolv.conf            # Symlink to systemd-resolved stub at runtime
-│   ├── root/customize_airootfs.sh # Live user, services, initramfs, Flatpak setup
-│   ├── usr/local/bin/             # lithpkg and lithos-install launchers
-│   └── usr/share/
-│       ├── lithos/                # Shared pacman config and skel dotfiles
-│       ├── plymouth/themes/lithos # Boot splash theme and assets
-│       ├── sddm/themes/lithos     # Qt6 SDDM greeter theme
-│       └── wallpapers/lithos/     # Wallpaper assets
-├── grub/                          # UEFI GRUB menu, loopback config, and theme assets
-├── syslinux/                      # BIOS Syslinux menu and splash image
+├── iso/                           # Archiso profile
+│   ├── profiledef.sh              # ISO metadata, boot modes, variant selection, permissions
+│   ├── pacman.conf                # Build-time pacman configuration (official repos)
+│   ├── packages.x86_64.minimal    # Default minimal package list
+│   ├── packages.x86_64            # Full package list
+│   ├── airootfs/                  # Live filesystem overlay
+│   │   ├── etc/
+│   │   │   ├── mkinitcpio.conf.d/ # archiso initramfs hooks (Plymouth, archiso)
+│   │   │   ├── pacman.d/          # Live mirrorlist and build hook
+│   │   │   ├── plymouth/          # Plymouth daemon configuration
+│   │   │   ├── sddm.conf          # SDDM configuration (Lithos theme, no autologin)
+│   │   │   ├── sudoers.d/lithos   # Passwordless sudo for wheel in the live session
+│   │   │   ├── systemd/system/    # pacman-init service and keyring tmpfs mount
+│   │   │   └── resolv.conf        # Symlink to systemd-resolved stub at runtime
+│   │   ├── root/customize_airootfs.sh # Live user, services, initramfs, Flatpak setup
+│   │   ├── usr/local/bin/         # lithpkg and lithos-install launchers
+│   │   └── usr/share/
+│   │       ├── lithos/            # Shared pacman config and skel dotfiles
+│   │       ├── plymouth/themes/lithos # Boot splash theme and assets
+│   │       ├── sddm/themes/lithos # Qt6 SDDM greeter theme
+│   │       └── wallpapers/lithos/ # Wallpaper assets
+│   ├── grub/                      # UEFI GRUB menu, loopback config, and theme assets
+│   └── syslinux/                  # BIOS Syslinux menu and splash image
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
-├── scripts/qemu-smoke.sh          # Headless serial QEMU BIOS/UEFI smoke test
+├── scripts/
+│   ├── qemu-smoke.sh              # Headless serial QEMU BIOS/UEFI smoke test
+│   └── setup-host.sh              # Arch build dependency setup
 ├── tests/unit/test_lithpkg.py     # Offline lithpkg pytest suite
 ├── docs/                          # Building, live environment, and QEMU testing guides
 ├── Makefile                       # Checks, unit tests, build, ISO info, QEMU tests, clean
-├── setup.sh                       # Arch build dependency setup
+├── setup.sh                       # Compatibility wrapper for scripts/setup-host.sh
 ├── LICENSE                        # GNU GPL v3.0-only
 └── README.md
 ```
 
 ## Customization
 
-- **Packages**: edit `packages.x86_64.minimal` or `packages.x86_64`, then run
-  `make check` / `make check-packages` before building.
-- **Theming**: see `airootfs/usr/share/sddm/themes/lithos/`,
-  `airootfs/usr/share/plymouth/themes/lithos/`, and `grub/themes/lithos/`.
-  User dotfiles live in `airootfs/usr/share/lithos/skel/`.
+- **Packages**: edit `iso/packages.x86_64.minimal` or `iso/packages.x86_64`, then
+  run `make check` / `make check-packages` before building.
+- **Theming**: see `iso/airootfs/usr/share/sddm/themes/lithos/`,
+  `iso/airootfs/usr/share/plymouth/themes/lithos/`, and
+  `iso/grub/themes/lithos/`. User dotfiles live in
+  `iso/airootfs/usr/share/lithos/skel/`.
 - **ISO metadata**: edit `iso_name`, `iso_label`, `iso_version`, `iso_publisher`,
-  and `install_dir` in `profiledef.sh`.
-- **Live configuration**: edit `airootfs/root/customize_airootfs.sh` and files
-  under `airootfs/etc/`.
+  and `install_dir` in `iso/profiledef.sh`.
+- **Live configuration**: edit `iso/airootfs/root/customize_airootfs.sh` and
+  files under `iso/airootfs/etc/`.
 
 ## Roadmap
 

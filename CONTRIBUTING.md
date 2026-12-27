@@ -12,7 +12,7 @@ Thank you for helping build Lithos Linux. Before submitting changes, read [AGENT
    - `docs/<short-name>`
    - `chore/<short-name>`
 3. **Keep changes focused**: avoid mixing unrelated refactors, asset churn, or package upgrades with functional fixes.
-4. **Follow PKGBUILD-first architecture** (Phase 1+): do not add installed-system features directly as loose blobs in `airootfs/`.
+4. **Follow PKGBUILD-first architecture** (Phase 1+): do not add installed-system features directly as loose blobs in `iso/airootfs/`.
 5. **Run checks before opening a PR**:
    - `make check`
    - `make check-packages` (when modifying package lists)

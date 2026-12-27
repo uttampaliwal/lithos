@@ -39,15 +39,15 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 - [x] Finish verifying the in-flight minimal ISO build (with SDDM credential hint) and commit current `Main.qml`, `README.md`, `docs/live-environment.md` changes
 - [ ] Clean up stale `out.old/` (confirm with user before deleting)
 - [x] Fix Phase 0 config audit bugs from [ARCHITECTURE.md §2](ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found):
-  - Remove `TrustAll` from live `pacman.conf`; align `Architecture = auto`; guard `CheckSpace`
+  - Remove `TrustAll` from live `iso/airootfs/usr/share/lithos/config/pacman.conf`; align `Architecture = auto`; guard `CheckSpace`
   - Fix `.bashrc` (`\u@\h`, remove global Wayland/KDE exports, add `pciutils` or remove `lspci` dependency)
-  - Fix `.config/micro/settings.json` (valid JSON)
+  - Fix `.config/micro/settings.json` (valid JSON matching micro 2.x options)
   - Fix `.config/Kvantum/kvantum.kvconfig` (valid installed theme or remove stub)
   - Fix `.config/nvim/init.lua` (`<leader>` mapping conflict)
   - Align icon theme (`papirus-icon-theme` vs `breeze-dark`) and Plasma look-and-feel defaults
-  - Reconcile stale comments in `packages.x86_64.minimal`
+  - Reconcile stale comments in `iso/packages.x86_64.minimal`
   - Remaining architectural items from §2 (live-only boundary, `lithpkg` packaging) are tracked under Phase 1
-- [ ] Restructure repo into target monorepo layout (`iso/`, `packages/`, `installer/`, `tools/`, `configs/`, `scripts/`, `tests/`, `docs/`) and update `Makefile` + CI paths (deferred to a dedicated follow-up branch after the 0.2.0 cleanup commits)
+- [ ] Move archiso profile under `iso/` and host setup under `scripts/setup-host.sh` (with root `setup.sh` wrapper); update `Makefile`, CI, and docs paths (`chore/monorepo-layout`, awaiting fresh `0.2.0` build + QEMU smoke verification)
 - [x] Add `shellcheck` + `pytest` unit tests for `lithpkg` (parsing, validation, unsupported-format rejection, doctor logic via mocks)
 - [x] Add automated headless QEMU serial smoke-test script (`scripts/qemu-smoke.sh`) verifying boot to login target + service health
 
@@ -60,7 +60,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 ## Phase 1 — Custom Signed `[lithos]` Repository & PKGBUILD-First Architecture
 
-**Goal**: Stop shipping installed-system files as loose `airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
+**Goal**: Stop shipping installed-system files as loose `iso/airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
 
 ### Deliverables
 - [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git)
@@ -72,7 +72,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - `lithos-plymouth-theme` (Plymouth boot splash)
   - `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs)
   - `lithos-skel` (shared clean dotfiles installed to `/etc/skel`)
-  - `lithpkg` (canonical CLI package replacing the `airootfs/usr/local/bin/lithpkg` mirror)
+  - `lithpkg` (canonical CLI package replacing the `iso/airootfs/usr/local/bin/lithpkg` mirror)
   - `lithos-hooks` (pacman hooks: kernel/mkinitcpio/grub/snapshot hooks, clean cache notices)
 - [ ] Add `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`)
 - [ ] Host `[lithos]` repo (initial: GitHub Releases for repository artifacts and metadata per ADR-0013, with an external mirror/object-storage plan for ISOs because GitHub Releases caps assets at 2 GiB and the minimal ISO already exceeds that)
@@ -82,7 +82,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 ### Exit Gate
 - Every Lithos-branded file on a system comes from an installed pacman package (`pacman -Qo`)
 - `pacman -Syu` cleanly upgrades a Lithos package from `[lithos]` with valid GPG signature (`SigLevel = Required DatabaseOptional`)
-- `tools/lithpkg/lithpkg.py` duplicate copy in `airootfs/` is deleted
+- `tools/lithpkg/lithpkg.py` duplicate copy in `iso/airootfs/` is deleted
 - `namcap` reports zero critical errors on all PKGBUILDs
 
 ---

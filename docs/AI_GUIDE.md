@@ -40,10 +40,10 @@ Copy-paste these prompts when starting a new AI session on Lithos:
 
 | Trap | Why it happens | Required Guard |
 |------|----------------|----------------|
-| Hallucinating Arch package names | Training data staleness / AUR vs official confusion | Verify with `pacman --config pacman.conf -Si <pkg>` or `make check-packages` |
+| Hallucinating Arch package names | Training data staleness / AUR vs official confusion | Verify with `pacman --config iso/pacman.conf -Si <pkg>` or `make check-packages` |
 | Adding `NOPASSWD` or `lithos:lithos` to installed configs | Mixing live ISO files with installer files | Enforce ADR-0007 live-vs-installed boundary |
 | Cargo-cult kernel/`sysctl` tweaks | Copying blog posts without measurements | Require benchmark script + before/after data (ADR-0008) |
-| Moving `airootfs/` while `mkarchiso` is running | Not checking active work directory | Check `git status` + `/var/tmp/lithos-work` before structural edits |
+| Moving `iso/airootfs/` while `mkarchiso` is running | Not checking active work directory | Check `git status` + `/var/tmp/lithos-work` before structural edits |
 | Marking roadmap items `[x]` on code-only edits | Skipping QEMU/hardware verification | Only check off after running & reporting real verification |
 | Mixing Rust `no_std` kernel experiments into this repo | Same project name ("Lithos") | Enforce ADR-0009 (separate repo!) |
 | Writing non-JSON into `.json` or breaking QML API | Not validating with real parser | Always validate syntax (Python `json`/`tomllib`, `qmllint`, `grub-script-check`, `bash -n`) |

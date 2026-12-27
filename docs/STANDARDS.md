@@ -30,8 +30,8 @@ Every package in `packages/<pkgname>/`:
 - **No AUR packages** built or fetched during ISO creation.
 - **HTTPS-only mirrors** in mirrorlists; never disable TLS verification.
 - Keep package lists sorted/grouped logically with **accurate comments** and zero duplicates (`make check` enforces uniqueness).
-- Every package added to `packages.x86_64.minimal` needs a clear justification (keeps ISO small and fast on 8 GiB RAM machines).
-- Every file under `airootfs/` must have explicit permissions in `profiledef.sh` if security-sensitive (`/etc/sudoers.d/*`, `/root`, executables, configs).
+- Every package added to `iso/packages.x86_64.minimal` needs a clear justification (keeps ISO small and fast on 8 GiB RAM machines).
+- Every file under `iso/airootfs/` must have explicit permissions in `iso/profiledef.sh` if security-sensitive (`/etc/sudoers.d/*`, `/root`, executables, configs).
 - Boot menus (`grub.cfg`, `loopback.cfg`, `syslinux.cfg`) must always include:
   - Normal boot
   - Basic graphics (`nomodeset`) fallback
@@ -115,7 +115,7 @@ set -euo pipefail
   - `build(iso): enable persistent cow_label entry`
 - **Versioning**:
   - Packages: SemVer or upstream version + Arch `pkgrel` (`1.0.0-1`).
-  - Distro/ISO releases: SemVer during Alpha starting at `0.2.0` (`0.2.0`, `0.3.0`, ..., `1.0.0`); migrate to CalVer later via a superseding ADR (ADR-0012). Keep distro version strings synchronized across `profiledef.sh`, `Makefile`, `/usr/lib/os-release`, and UI/docs; tool versions such as `lithpkg` stay independent.
+  - Distro/ISO releases: SemVer during Alpha starting at `0.2.0` (`0.2.0`, `0.3.0`, ..., `1.0.0`); migrate to CalVer later via a superseding ADR (ADR-0012). Keep distro version strings synchronized across `iso/profiledef.sh`, `Makefile`, `/usr/lib/os-release`, and UI/docs; tool versions such as `lithpkg` stay independent.
 - **Release artifacts** (Phase 6+):
   - `lithos-<version>-x86_64.iso`
   - `lithos-<version>-x86_64.iso.sha256`

@@ -15,9 +15,9 @@ To change an **Accepted** decision, add a new ADR that supersedes it rather than
   - *Pure archiso respin with no repo*: cannot deliver Lithos updates to installed systems; forces copy-hack installers.
 - **Consequences**: Must maintain GPG key hygiene, clean chroot builds (`devtools`), and watch Arch manual-intervention news.
 
-## ADR-0002: PKGBUILD-First Distribution (Shrink `airootfs/` to Live-Only)
+## ADR-0002: PKGBUILD-First Distribution (Shrink `iso/airootfs/` to Live-Only)
 - **Status**: Accepted (enforced starting Phase 1)
-- **Context**: Currently branding, skel, `lithpkg`, SDDM theme, and Plymouth theme live as loose files inside `airootfs/` and `customize_airootfs.sh`, causing duplication and preventing installed systems from receiving clean updates.
+- **Context**: Currently branding, skel, `lithpkg`, SDDM theme, and Plymouth theme live as loose files inside `iso/airootfs/` and `customize_airootfs.sh`, causing duplication and preventing installed systems from receiving clean updates.
 - **Decision**: Package every installed-system component as a `PKGBUILD` in `packages/` served from `[lithos]`. Reserve `iso/airootfs/` exclusively for live-medium concerns (`lithos` live user, `NOPASSWD` sudo, `pacman-init`, `archiso` hooks, live login hint).
 - **Consequences**: Initial setup effort in Phase 1 pays off massively in installer cleanliness, upgradeability, and zero drift.
 
@@ -86,7 +86,7 @@ To change an **Accepted** decision, add a new ADR that supersedes it rather than
 - **Status**: Accepted
 - **Context**: The pre-production ISO previously carried version `1.0.0`, which overstated maturity. A clear scheme is needed for alpha snapshots and future releases.
 - **Decision**: Use **SemVer** for the distro/ISO starting at **`0.2.0`** during the Alpha phase (`0.2.0`, `0.3.0`, ..., up to `1.0.0`). Revisit and migrate to **CalVer** (for example `YYYY.MM`) via a superseding ADR once the release cadence is established. Tool and package versions remain independent (for example `lithpkg` keeps its own version).
-- **Consequences**: All distro identity strings (`profiledef.sh`, `Makefile`, `/usr/lib/os-release`, GRUB/SDDM UI, docs) stay synchronized at `0.2.0`. `lithpkg`'s `__version__` is not tied to the distro version.
+- **Consequences**: All distro identity strings (`iso/profiledef.sh`, `Makefile`, `/usr/lib/os-release`, GRUB/SDDM UI, docs) stay synchronized at `0.2.0`. `lithpkg`'s `__version__` is not tied to the distro version.
 
 ## ADR-0013: GitHub Releases as Initial Hosting & 2 GiB Asset Limit
 - **Status**: Accepted

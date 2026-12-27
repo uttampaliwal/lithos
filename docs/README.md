@@ -20,7 +20,7 @@ One-stop documentation hub for **Lithos Linux** (and the handoff plan to the fut
 
 | Document | Purpose |
 |----------|---------|
-| [building.md](building.md) | Host prerequisites, `setup.sh`, `make build`, variants, `WORK_DIR`, static checks |
+| [building.md](building.md) | Host prerequisites, `setup.sh` (`scripts/setup-host.sh`), `iso/` profile layout, `make build`, variants, `WORK_DIR`, static checks |
 | [live-environment.md](live-environment.md) | Booting (USB/Ventoy), live credentials, SDDM/Plasma 6 Wayland, enabled services, `lithpkg`, `archinstall` |
 | [testing.md](testing.md) | QEMU BIOS/UEFI boot testing, automated serial smoke test, verification checklist, headless/serial debugging |
 

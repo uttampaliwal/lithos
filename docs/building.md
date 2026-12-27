@@ -19,7 +19,8 @@ The work directory **must not be on a small tmpfs**. The Makefile defaults to
 ./setup.sh
 ```
 
-`setup.sh` installs the build and QEMU test packages with `pacman`. It does not
+`setup.sh` is a thin compatibility wrapper around `scripts/setup-host.sh`,
+which installs the build and QEMU test packages with `pacman`. It does not
 install `lithpkg` into `/usr/local/bin`, does not change your host mirrorlist,
 and does not configure host Flatpak remotes.
 
@@ -38,11 +39,11 @@ Choose a package list with `VARIANT`:
 
 | Variant | Package list | Description |
 |---------|--------------|-------------|
-| `minimal` (default) | `packages.x86_64.minimal` | Minimal Plasma 6 Wayland live environment with core tools, Firefox, Flatpak, and `archinstall` |
-| `full` | `packages.x86_64` | Larger Plasma 6 environment with extra KDE applications, development tools, Xorg packages, and extra fonts |
+| `minimal` (default) | `iso/packages.x86_64.minimal` | Minimal Plasma 6 Wayland live environment with core tools, Firefox, Flatpak, and `archinstall` |
+| `full` | `iso/packages.x86_64` | Larger Plasma 6 environment with extra KDE applications, development tools, Xorg packages, and extra fonts |
 
-`profiledef.sh` maps `LITHOS_VARIANT` to the package list. Both lists use only
-packages from the configured official Arch repositories (`core`, `extra`,
+`iso/profiledef.sh` maps `LITHOS_VARIANT` to the package list. Both lists use
+only packages from the configured official Arch repositories (`core`, `extra`,
 `multilib`).
 
 ## Build the ISO
@@ -67,13 +68,15 @@ the Makefile uses the same mapping when cleaning up files owned by subordinate
 UIDs.
 
 Output: `out/lithos-0.2.0-x86_64.iso` (the exact name may include the version
-from `profiledef.sh`).
+from `iso/profiledef.sh`).
 
+The archiso profile is located under `iso/` (`PROFILE_DIR=iso` is the default).
 Useful Make variables:
 
 ```bash
 make build VARIANT=minimal WORK_DIR=/var/tmp/lithos-work OUT_DIR=out
 make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+make build PROFILE_DIR=iso
 make iso-info
 make clean
 ```
@@ -90,9 +93,9 @@ output, initramfs generation, bootloader setup, and ISO creation.
 
 ## What the build does
 
-1. Copies `airootfs/` into the new root filesystem.
+1. Copies `iso/airootfs/` into the new root filesystem.
 2. Installs the packages from the selected list with `pacstrap`.
-3. Runs `airootfs/root/customize_airootfs.sh` inside the chroot to:
+3. Runs `iso/airootfs/root/customize_airootfs.sh` inside the chroot to:
    - write Lithos identity, locale, and pacman configuration
    - build initramfs images with Plymouth and archiso hooks
    - create and configure the live `lithos` user and passwordless-wheel sudo rule

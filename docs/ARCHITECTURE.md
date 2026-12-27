@@ -12,23 +12,23 @@ This document covers:
 
 ```mermaid
 flowchart LR
-    A["packages.x86_64(.minimal)"] --> B["mkarchiso (non-root userns)"]
-    C["pacman.conf"] --> B
-    D["airootfs/ + grub/ + syslinux/"] --> B
-    E["profiledef.sh"] --> B
+    A["iso/packages.x86_64(.minimal)"] --> B["mkarchiso (non-root userns)"]
+    C["iso/pacman.conf"] --> B
+    D["iso/airootfs/ + iso/grub/ + iso/syslinux/"] --> B
+    E["iso/profiledef.sh"] --> B
     B --> F["pacstrap + customize_airootfs.sh"]
     F --> G["mkinitcpio (plymouth + kms + archiso)"]
     G --> H["airootfs.sfs (zstd -19)"]
     H --> I["Hybrid ISO (BIOS Syslinux + UEFI GRUB)"]
 ```
 
-- **Build entry point**: `Makefile` wraps `mkarchiso -v -w $(WORK_DIR) -o $(OUT_DIR) .`
+- **Build entry point**: `Makefile` wraps `mkarchiso -v -w $(WORK_DIR) -o $(OUT_DIR) $(PROFILE_DIR)` (`PROFILE_DIR` defaults to `iso`)
 - **Current Alpha version**: `0.2.0` (SemVer during Alpha; see ADR-0012)
 - **Variants**: `VARIANT=minimal` (default, 78 direct packages) and `VARIANT=full` (186 direct packages)
-- **Boot**: BIOS via Syslinux (`syslinux/syslinux.cfg`), UEFI via GRUB (`grub/grub.cfg` + `grub/loopback.cfg`)
+- **Boot**: BIOS via Syslinux (`iso/syslinux/syslinux.cfg`), UEFI via GRUB (`iso/grub/grub.cfg` + `iso/grub/loopback.cfg`)
 - **Live desktop**: SDDM (X11 greeter, custom Qt6 theme) → KDE Plasma 6 (Wayland session)
 - **Installer today**: `lithos-install` launches stock `archinstall` (installs vanilla Arch; does **not** carry over Lithos branding, themes, `lithpkg`, or skel)
-- **Package manager wrapper**: `tools/lithpkg/lithpkg.py` (duplicated at `airootfs/usr/local/bin/lithpkg`)
+- **Package manager wrapper**: `tools/lithpkg/lithpkg.py` (duplicated at `iso/airootfs/usr/local/bin/lithpkg`)
 
 ---
 
@@ -38,17 +38,17 @@ These issues were identified directly by inspecting the current repository files
 
 | # | Severity | File | Finding | Fix (Phase 0) | Status |
 |---|----------|------|---------|---------------|--------|
-| 1 | **High** | `airootfs/usr/share/lithos/config/pacman.conf` | Sets `LocalFileSigLevel = Optional TrustAll`, hardcodes `Architecture = x86_64`, enables `CheckSpace` (breaks in chroots), drifts completely from root `pacman.conf`. | Align with root `pacman.conf`; remove `TrustAll` (`LocalFileSigLevel = Optional`); use `Architecture = auto`. | **Fixed** (0.2.0) |
-| 2 | **High** | `airootfs/etc/sudoers.d/lithos` & `airootfs/root/customize_airootfs.sh` | No architectural boundary between **live-only** settings (`NOPASSWD: ALL`, `lithos:lithos`, `root:lithos`, `pacman-init`, `archiso` hooks) and **installed-system** assets. | Separate `live-only` overlays from shared `packages/` PKGBUILDs before building any installer that copies files. | **Open** (Phase 1) |
-| 3 | **Medium** | `airootfs/usr/share/lithos/skel/.bashrc` | Hardcodes `lithos@\h` in `PS1`; globally exports `QT_QPA_PLATFORM=wayland`, `GDK_BACKEND=wayland`, `XDG_CURRENT_DESKTOP=KDE`, `XDG_SESSION_TYPE=wayland` (breaks X11 apps, SSH, other DEs); `sysinfo()` calls `lspci` though `pciutils` is missing from `packages.x86_64.minimal`; `extract()` calls `unrar`/`7z` absent from minimal. | Use `\u@\h`; remove desktop env exports from `.bashrc`; guard optional commands or install `pciutils`; remove surprise `rm -i`/`cp -i` aliases if unwanted. | **Fixed** (0.2.0) |
-| 4 | **Medium** | `airootfs/usr/share/lithos/skel/.config/micro/settings.json` | Contains INI-style text (`[general]`, `autosave true`), **not valid JSON** — `micro` fails to parse it. | Rewrite as valid JSON matching `micro` schema. | **Fixed** (0.2.0): flat valid JSON plus bundled `lithos-cyberpunk` colorscheme |
-| 5 | **Medium** | `airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. | **Fixed** (0.2.0): unused stub removed |
-| 6 | **Medium** | `airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
-| 7 | **Low** | `airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
-| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Open** (Phase 1 packaging) |
-| 9 | **Low** | `packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
+| 1 | **High** | `iso/airootfs/usr/share/lithos/config/pacman.conf` | Sets `LocalFileSigLevel = Optional TrustAll`, hardcodes `Architecture = x86_64`, enables `CheckSpace` (breaks in chroots), drifts completely from `iso/pacman.conf`. | Align with `iso/pacman.conf`; remove `TrustAll` (`LocalFileSigLevel = Optional`); use `Architecture = auto`. | **Fixed** (0.2.0) |
+| 2 | **High** | `iso/airootfs/etc/sudoers.d/lithos` & `iso/airootfs/root/customize_airootfs.sh` | No architectural boundary between **live-only** settings (`NOPASSWD: ALL`, `lithos:lithos`, `root:lithos`, `pacman-init`, `archiso` hooks) and **installed-system** assets. | Separate `live-only` overlays from shared `packages/` PKGBUILDs before building any installer that copies files. | **Open** (Phase 1) |
+| 3 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.bashrc` | Hardcodes `lithos@\h` in `PS1`; globally exports `QT_QPA_PLATFORM=wayland`, `GDK_BACKEND=wayland`, `XDG_CURRENT_DESKTOP=KDE`, `XDG_SESSION_TYPE=wayland` (breaks X11 apps, SSH, other DEs); `sysinfo()` calls `lspci` though `pciutils` is missing from `iso/packages.x86_64.minimal`; `extract()` calls `unrar`/`7z` absent from minimal. | Use `\u@\h`; remove desktop env exports from `.bashrc`; guard optional commands or install `pciutils`; remove surprise `rm -i`/`cp -i` aliases if unwanted. | **Fixed** (0.2.0) |
+| 4 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/micro/settings.json` | Contains INI-style text (`[general]`, `autosave true`), **not valid JSON** — `micro` fails to parse it. | Rewrite as valid JSON matching `micro` schema. | **Fixed** (0.2.0): flat valid JSON plus bundled `lithos-cyberpunk` colorscheme; verified against `micro` 2.0.15 |
+| 5 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `iso/airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. | **Fixed** (0.2.0): unused stub removed |
+| 6 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
+| 7 | **Low** | `iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `iso/packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
+| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Open** (Phase 1 packaging) |
+| 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0): CI JSON/TOML validation, shellcheck, offline `lithpkg` unit tests, and QEMU smoke script added; monorepo layout and package repo remain follow-up / Phase 1 |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0): CI JSON/TOML validation, shellcheck, offline `lithpkg` unit tests, QEMU smoke script, and `iso/` monorepo layout added; package repo remains Phase 1 |
 
 ---
 
@@ -120,7 +120,11 @@ flowchart TD
 
 ## 4. Target Monorepo Structure & Migration Plan
 
-### Target Directory Layout (Phase 0 Migration)
+### Target Directory Layout
+
+**Phase 0 status**: The archiso profile now lives under `iso/` and host setup
+lives at `scripts/setup-host.sh` (the root `setup.sh` remains a thin wrapper).
+`packages/`, `installer/`, and `configs/` are populated in Phases 1–2.
 
 ```text
 lithos/
@@ -204,20 +208,21 @@ lithos/
     └── testing.md
 ```
 
-### Safe Migration Plan (Do NOT Execute While an ISO Build Is Running!)
+### Migration Procedure (Phase 0 — applied)
 
-1. **Wait for active rebuild to complete** and verify the rebuilt minimal ISO in QEMU.
-2. **Commit** the verified SDDM credential hint changes (`Main.qml`, `README.md`, `docs/live-environment.md`) plus this governance/docs foundation.
-3. **Branch**: `git checkout -b chore/monorepo-layout`.
-4. **Move archiso profile with `git mv`** (preserves full git history!):
+> **Never move profile files while an `mkarchiso` build is running.**
+
+1. **Wait for any active rebuild to complete** and verify the minimal ISO in QEMU.
+2. **Branch**: `git checkout -b chore/monorepo-layout`.
+3. **Move archiso profile with `git mv`** (preserves full git history):
    - `profiledef.sh`, `pacman.conf`, `packages.x86_64*`, `airootfs/`, `grub/`, `syslinux/` → `iso/`
-   - `setup.sh` → `scripts/setup-host.sh` (optionally keep a thin `./setup.sh` shim calling `scripts/setup-host.sh` so muscle memory & docs keep working)
-5. **Update paths in**:
+   - `setup.sh` → `scripts/setup-host.sh`, with a thin root `./setup.sh` wrapper calling `scripts/setup-host.sh`
+4. **Update paths in**:
    - `Makefile` (`PROFILE_DIR ?= iso`, `mkarchiso ... "$(PROFILE_DIR)"`)
    - `.github/workflows/ci.yml`
-   - `docs/building.md`, `docs/testing.md`, `AGENTS.md`, `README.md`
-6. **Verify**:
+   - `docs/building.md`, `docs/testing.md`, `docs/live-environment.md`, `AGENTS.md`, `README.md`
+5. **Verify and merge**:
    - `make check` passes
    - `make build VARIANT=minimal` builds cleanly from `iso/`
-   - `make test-bios` & `make test-efi` boot cleanly
-7. **Merge** to `master` before starting Phase 1 PKGBUILDs.
+   - `scripts/qemu-smoke.sh bios <iso>` and `scripts/qemu-smoke.sh efi <iso>` pass
+   - Merge to `master` before starting Phase 1 PKGBUILDs.

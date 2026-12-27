@@ -1,5 +1,5 @@
 # Lithos Build System
-# Builds the Lithos live ISO using the archiso profile in this directory.
+# Builds the Lithos live ISO using the archiso profile in iso/.
 # Run as a regular user: mkarchiso uses an unprivileged user namespace when
 # it is not run as root.
 
@@ -11,6 +11,9 @@ ARCH := x86_64
 
 # Package variant: minimal (default) or full
 VARIANT ?= minimal
+
+# Archiso profile directory
+PROFILE_DIR ?= iso
 
 # Work directory must have plenty of free disk space and must not be tmpfs.
 WORK_DIR ?= /var/tmp/lithos-work
@@ -51,32 +54,32 @@ help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 	@echo ""
-	@echo "Variables: VARIANT=minimal|full WORK_DIR=$(WORK_DIR) OUT_DIR=$(OUT_DIR)"
+	@echo "Variables: VARIANT=minimal|full PROFILE_DIR=$(PROFILE_DIR) WORK_DIR=$(WORK_DIR) OUT_DIR=$(OUT_DIR)"
 	@echo "           ISO=$(ISO)"
 
 check: ## Run static checks (shell/Python/GRUB/QML/package lists)
 	@set -euo pipefail; \
 		echo "Checking shell syntax..."; \
-		bash -n profiledef.sh airootfs/root/customize_airootfs.sh airootfs/usr/local/bin/lithos-install setup.sh; \
+		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/qemu-smoke.sh; \
 		echo "Checking Python syntax and lithpkg mirror..."; \
-		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py", "airootfs/usr/local/bin/lithpkg")]'; \
-		cmp tools/lithpkg/lithpkg.py airootfs/usr/local/bin/lithpkg; \
+		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py", "iso/airootfs/usr/local/bin/lithpkg")]'; \
+		cmp tools/lithpkg/lithpkg.py iso/airootfs/usr/local/bin/lithpkg; \
 		python3 tools/lithpkg/lithpkg.py --version; \
 		if command -v grub-script-check >/dev/null 2>&1; then \
 			echo "Checking GRUB configuration syntax..."; \
-			grub-script-check grub/grub.cfg; \
-			grub-script-check grub/loopback.cfg; \
+			grub-script-check iso/grub/grub.cfg; \
+			grub-script-check iso/grub/loopback.cfg; \
 		else \
 			echo "grub-script-check not found; skipping GRUB syntax check"; \
 		fi; \
 		if command -v qmllint >/dev/null 2>&1; then \
 			echo "Checking SDDM QML syntax..."; \
-			qmllint airootfs/usr/share/sddm/themes/lithos/Main.qml; \
+			qmllint iso/airootfs/usr/share/sddm/themes/lithos/Main.qml; \
 		else \
 			echo "qmllint not found; skipping QML syntax check"; \
 		fi; \
 		echo "Checking package lists for duplicates..."; \
-		for list in packages.x86_64.minimal packages.x86_64; do \
+		for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
 			dups=$$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$$/d' "$$list" | sort | uniq -d); \
 			if [ -n "$$dups" ]; then \
 				echo "Duplicate packages in $$list: $$dups" >&2; \
@@ -100,10 +103,10 @@ test-unit: ## Run lithpkg unit tests (requires pytest)
 
 check-packages: ## Verify every package exists in the configured Arch repositories
 	@set -uo pipefail; fail=0; \
-		for list in packages.x86_64.minimal packages.x86_64; do \
+		for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
 			while IFS= read -r pkg; do \
 				[ -z "$$pkg" ] && continue; \
-				if ! pacman --config pacman.conf -Si "$$pkg" >/dev/null 2>&1; then \
+				if ! pacman --config iso/pacman.conf -Si "$$pkg" >/dev/null 2>&1; then \
 					echo "Missing from repositories ($$list): $$pkg" >&2; \
 					fail=1; \
 				fi; \
@@ -130,7 +133,7 @@ build: ## Build the ISO (VARIANT=minimal|full)
 	@echo "Work directory: $(WORK_DIR)"
 	@echo "Output directory: $(OUT_DIR)"
 	LITHOS_VARIANT="$(VARIANT)" LITHOS_KERNEL_PARAMS="$(KERNEL_PARAMS)" \
-		mkarchiso -v -w "$(WORK_DIR)" -o "$(OUT_DIR)" .
+		mkarchiso -v -w "$(WORK_DIR)" -o "$(OUT_DIR)" "$(PROFILE_DIR)"
 	@echo "Build complete:"
 	@ls -lh "$(OUT_DIR)"/*.iso
 
@@ -189,5 +192,5 @@ clean: ## Remove build work and output directories (no sudo)
 	remove_tree "$(WORK_DIR)"; \
 	remove_tree "$(OUT_DIR)"
 
-install-deps: ## Install build dependencies on Arch Linux (runs setup.sh)
+install-deps: ## Install build dependencies on Arch Linux (runs ./setup.sh wrapper)
 	./setup.sh
