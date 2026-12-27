@@ -71,6 +71,9 @@ implemented yet.
   NetworkManager, Bluetooth, PipeWire, Flatpak, Firefox, and common tools
 - **`lithpkg`** — a clear wrapper around `pacman` and `flatpak`
 - **Installer access** — `lithos-install` launches `archinstall`
+- **Package pipeline foundation** — initial PKGBUILDs under `packages/`
+  (`lithpkg`, `lithos-branding`, `lithos-skel`) and `scripts/repo-build.sh`
+  build a local pacman repository; the ISO does not yet consume `[lithos]`
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -135,9 +138,11 @@ Unsupported formats are rejected explicitly rather than silently emulated:
 | `.snap` | Snap/snapd is not installed or supported |
 | Local `.pkg.tar.*` | Use `sudo pacman -U <file>` directly |
 
-The canonical source is `tools/lithpkg/lithpkg.py`; an identical executable copy
-is installed at `/usr/local/bin/lithpkg` in the live ISO. `make check` verifies
-that the copies match.
+The canonical source is `tools/lithpkg/lithpkg.py`. The live ISO currently
+installs an identical executable copy at `/usr/local/bin/lithpkg`; the
+`packages/lithpkg/PKGBUILD` package is ready to install it at `/usr/bin/lithpkg`
+once the ISO migrates to `[lithos]` in Phase 1B. `make check` verifies that the
+live copies still match.
 
 ## Installing Lithos to disk
 
@@ -161,11 +166,13 @@ Requirements: an Arch Linux x86_64 host, network access during the build, and
 enough disk space for the work directory and ISO. `setup.sh` (a thin wrapper
 around `scripts/setup-host.sh`) installs `archiso`, QEMU (`qemu-desktop`), OVMF
 (`edk2-ovmf`), `grub`, `squashfs-tools`, `libisoburn`, `mtools`, `dosfstools`,
-`python`, `make`, and related tools.
+`base-devel`, `devtools`, `namcap`, `shellcheck`, `python-pytest`, `python`,
+`make`, and related tools.
 
 ```bash
 make check
 make test-unit
+make repo-build REPO_ARGS=--local   # local package repo in build/repo/x86_64
 make build VARIANT=minimal
 make iso-info
 make test-bios
@@ -224,9 +231,14 @@ lithos/
 │   │       └── wallpapers/lithos/ # Wallpaper assets
 │   ├── grub/                      # UEFI GRUB menu, loopback config, and theme assets
 │   └── syslinux/                  # BIOS Syslinux menu and splash image
+├── packages/                      # Initial PKGBUILDs for the future [lithos] repo
+│   ├── lithpkg/                   # /usr/bin/lithpkg
+│   ├── lithos-branding/           # os-release, wallpaper, branding hook
+│   └── lithos-skel/               # dotfiles under /usr/share/lithos/skel/
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
 ├── scripts/
 │   ├── qemu-smoke.sh              # Headless serial QEMU BIOS/UEFI smoke test
+│   ├── repo-build.sh              # Build local packages + repo-add DB
 │   └── setup-host.sh              # Arch build dependency setup
 ├── tests/unit/test_lithpkg.py     # Offline lithpkg pytest suite
 ├── docs/                          # Building, live environment, and QEMU testing guides
@@ -243,9 +255,12 @@ lithos/
 - **Theming**: see `iso/airootfs/usr/share/sddm/themes/lithos/`,
   `iso/airootfs/usr/share/plymouth/themes/lithos/`, and
   `iso/grub/themes/lithos/`. User dotfiles live in
-  `iso/airootfs/usr/share/lithos/skel/`.
+  `iso/airootfs/usr/share/lithos/skel/` and are symlinked into
+  `packages/lithos-skel/`.
 - **ISO metadata**: edit `iso_name`, `iso_label`, `iso_version`, `iso_publisher`,
-  and `install_dir` in `iso/profiledef.sh`.
+  and `install_dir` in `iso/profiledef.sh`; keep `Makefile`,
+  `packages/lithos-branding/os-release`, and
+  `packages/lithos-branding/branding.json` in sync (`make check` verifies).
 - **Live configuration**: edit `iso/airootfs/root/customize_airootfs.sh` and
   files under `iso/airootfs/etc/`.
 

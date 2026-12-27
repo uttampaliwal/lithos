@@ -37,9 +37,16 @@ echo ""
 #   grub - UEFI GRUB image and config syntax tools
 #   qemu-desktop + edk2-ovmf - BIOS and UEFI test VMs
 #   make, git, python - build automation, source control, lithpkg/checks
+#   base-devel, devtools - clean-chroot PKGBUILD builds (extra-x86_64-build)
+#   namcap, shellcheck, python-pytest - optional package/lint/unit checks
 HOST_PACKAGES=(
     archiso
     arch-install-scripts
+    base-devel
+    devtools
+    namcap
+    shellcheck
+    python-pytest
     cpio
     gzip
     zstd
@@ -64,7 +71,8 @@ echo -e "${GREEN}[2/3] Verifying required commands...${NC}"
 missing=()
 for cmd in mkarchiso pacstrap arch-chroot xorriso mksquashfs mkfs.fat mmd mcopy \
            bsdtar grub-mkstandalone grub-script-check python3 make unshare \
-           qemu-system-x86_64; do
+           qemu-system-x86_64 makepkg repo-add extra-x86_64-build namcap \
+           shellcheck pytest; do
     if ! command -v "${cmd}" >/dev/null 2>&1; then
         missing+=("${cmd}")
     fi
@@ -93,6 +101,8 @@ echo "  2. Build the minimal live ISO:    ${YELLOW}make build VARIANT=minimal${N
 echo "  3. Inspect the output:            ${YELLOW}make iso-info${NC}"
 echo "  4. Test BIOS boot in QEMU:        ${YELLOW}make test-bios${NC}"
 echo "  5. Test UEFI boot in QEMU:        ${YELLOW}make test-efi${NC}"
+echo "  6. Build local packages (no sudo): ${YELLOW}make repo-build REPO_ARGS=--local${NC}"
+echo "     Clean-chroot package build:    ${YELLOW}make repo-build${NC} (uses sudo + devtools)"
 echo ""
 echo "Default work directory: /var/tmp/lithos-work (must not be tmpfs)"
 echo "Default output:         out/lithos-0.2.0-x86_64.iso"

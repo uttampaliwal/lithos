@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = lithos-branding
+
+[Action]
+Description = Updating /usr/lib/os-release with Lithos branding...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/lithos-os-release

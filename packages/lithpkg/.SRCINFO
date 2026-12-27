@@ -1,0 +1,15 @@
+pkgbase = lithpkg
+	pkgdesc = Honest package management front-end for pacman and Flatpak
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/uttampaliwal/lithos
+	arch = any
+	license = GPL-3.0-only
+	depends = python
+	depends = pacman
+	optdepends = flatpak: Flatpak application management
+	optdepends = sudo: run privileged operations as a regular user
+	source = lithpkg.py
+	sha256sums = 7d27fd2576de53961686a9597e3ea3eb1985ee26bf4752ba590aed966e7198c4
+
+pkgname = lithpkg

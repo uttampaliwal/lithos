@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Copy Lithos branding over /usr/lib/os-release after filesystem changes.
+# /usr/lib/os-release is owned by the filesystem package; this hook script
+# replaces its contents atomically without packaging the file directly.
+set -eu
+
+src=/usr/share/lithos/os-release
+dst=/usr/lib/os-release
+
+if [ ! -r "$src" ]; then
+    exit 0
+fi
+
+tmp="$(mktemp "${dst}.XXXXXX")"
+trap 'rm -f "$tmp"' EXIT
+install -m 0644 "$src" "$tmp"
+mv -f "$tmp" "$dst"

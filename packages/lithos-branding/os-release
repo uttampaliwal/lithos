@@ -1,0 +1,12 @@
+NAME="Lithos"
+PRETTY_NAME="Lithos Linux 0.2.0"
+ID=lithos
+ID_LIKE=arch
+VERSION_ID="0.2.0"
+BUILD_ID=rolling
+ANSI_COLOR="38;2;0;217;255"
+HOME_URL="https://github.com/uttampaliwal/lithos"
+DOCUMENTATION_URL="https://github.com/uttampaliwal/lithos/blob/master/README.md"
+SUPPORT_URL="https://github.com/uttampaliwal/lithos/issues"
+BUG_REPORT_URL="https://github.com/uttampaliwal/lithos/issues"
+LOGO=lithos

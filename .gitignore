@@ -1,4 +1,5 @@
 # Build outputs
+/build/
 /out/
 /out.old/
 /work/

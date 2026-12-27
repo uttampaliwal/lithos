@@ -42,7 +42,7 @@ The custom assets from this repository are installed at:
 - SDDM theme: `/usr/share/sddm/themes/lithos/` (selected in `/etc/sddm.conf`)
 - Plymouth theme: `/usr/share/plymouth/themes/lithos/` (selected in `/etc/plymouth/plymouthd.conf`)
 - Wallpaper: `/usr/share/wallpapers/lithos/contents/images/1920x1080.png`
-- Shared user dotfiles: `/usr/share/lithos/skel/` (copied to `/etc/skel` and `/home/lithos`)
+- Shared user dotfiles: `/usr/share/lithos/skel/` (copied to `/etc/skel` and `/home/lithos`; packaged for future `[lithos]` installs by `packages/lithos-skel/`)
 
 ## Enabled services
 
@@ -93,7 +93,9 @@ disk.
 `lithpkg` is a thin front-end over the package tools Lithos actually ships. It
 is available in the live environment at `/usr/local/bin/lithpkg` and in the
 repository at `tools/lithpkg/lithpkg.py` (the build copies are verified to be
-identical by `make check`).
+identical by `make check`). The `packages/lithpkg/` PKGBUILD installs it as
+`/usr/bin/lithpkg` for the future `[lithos]` package; the live ISO still uses
+`/usr/local/bin/lithpkg` until Phase 1B.
 
 Supported backends:
 

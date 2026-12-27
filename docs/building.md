@@ -32,6 +32,8 @@ The required host tools are:
 - `grub` (`grub-mkstandalone`, `grub-script-check`)
 - `qemu-desktop` and `edk2-ovmf` for BIOS/UEFI QEMU testing
 - `make`, `git`, `python`
+- `base-devel` and `devtools` (`extra-x86_64-build`) for clean-chroot package builds
+- `namcap`, `shellcheck`, and `python-pytest` for optional/CI checks
 
 ## Package variants
 
@@ -45,6 +47,54 @@ Choose a package list with `VARIANT`:
 `iso/profiledef.sh` maps `LITHOS_VARIANT` to the package list. Both lists use
 only packages from the configured official Arch repositories (`core`, `extra`,
 `multilib`).
+
+## Local package repository (Phase 1 Batch 1A)
+
+The first PKGBUILDs live under `packages/`: `lithpkg`, `lithos-branding`, and
+`lithos-skel` (see [packages/README.md](../packages/README.md)). Build them into
+a local pacman repository under `build/repo/x86_64/` (gitignored):
+
+```bash
+# Quick local build without sudo (makepkg -s --noconfirm)
+make repo-build REPO_ARGS=--local
+
+# Clean-chroot build; default when extra-x86_64-build (devtools) is installed.
+# This mode uses sudo to manage the chroot.
+make repo-build
+
+# Build selected packages and regenerate their .SRCINFO files
+scripts/repo-build.sh --local --srcinfo lithpkg lithos-branding
+
+# Write to an alternate repo directory
+scripts/repo-build.sh --local --repo-dir /path/to/repo/x86_64
+```
+
+`scripts/repo-build.sh`:
+
+- validates each PKGBUILD with `bash -n` and `makepkg --printsrcinfo`, and only
+  updates `.SRCINFO` when `--srcinfo` is passed
+- runs `namcap` on the PKGBUILD and built package archives when `namcap` is
+  installed
+- builds in a clean chroot with `extra-x86_64-build` when available (or uses
+  `--clean-chroot` to require it), with `--local` forcing local `makepkg`
+- creates `lithos.db.tar.gz` / `lithos.files.tar.gz` with `repo-add`
+- signs package archives and the database only when `LITHOS_GPG_KEY` is set to
+  a GPG key ID/fingerprint (`gpg` detached signatures + `repo-add -s -v`).
+  When unset, it prints an explicit **unsigned local-development-only** warning
+- runs as a regular user; `--clean-chroot` invokes `extra-x86_64-build` with
+  `sudo` internally
+
+```bash
+# Signed repository (ephemeral test key example; do not commit private keys)
+LITHOS_GPG_KEY=0123456789ABCDEF scripts/repo-build.sh --local
+```
+
+The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
+package lists still use only official Arch repositories, and the live ISO still
+ships `/usr/local/bin/lithpkg`. Production signing keys and the ISO switch are
+Phase 1B work. Distro versions stay synced in `Makefile`,
+`iso/profiledef.sh`, `packages/lithos-branding/os-release`, and
+`packages/lithos-branding/branding.json`; `make check` verifies this.
 
 ## Build the ISO
 
@@ -108,15 +158,20 @@ output, initramfs generation, bootloader setup, and ISO creation.
 ## Static checks
 
 ```bash
-make check          # shell/Python/GRUB/QML syntax, lithpkg mirror, duplicate packages, unit tests if pytest is available
+make check          # shell/Python/PKGBUILD/GRUB/QML/version-sync checks, lithpkg mirror, duplicate packages, optional shellcheck/namcap/pytest
 make test-unit      # lithpkg unit tests (requires pytest / python-pytest)
 make check-packages # verify every package list entry exists in the Arch repos
 ```
 
-`make check` skips `grub-script-check`, `qmllint`, or the pytest unit tests if
-those optional tools are not installed (install `python-pytest` to run them
-locally; CI runs `make test-unit` explicitly). `make check-packages` needs a
-synced host pacman database (`sudo pacman -Sy` if it is stale or missing).
+`make check` validates every `packages/*/PKGBUILD` with `bash -n` and
+`makepkg --printsrcinfo`, fails if a committed `.SRCINFO` is stale, and checks
+distro version sync. It skips `namcap`, `shellcheck`, `grub-script-check`,
+`qmllint`, or the pytest unit tests if those optional tools are not installed
+(install `namcap`, `shellcheck`, and `python-pytest` to run them locally; CI
+runs `make check` and `make test-unit` explicitly). Because `makepkg` refuses to
+run as root, CI runs the Makefile checks as an unprivileged user.
+`make check-packages` needs a synced host pacman database (`sudo pacman -Sy` if
+it is stale or missing).
 
 The automated headless smoke test in `scripts/qemu-smoke.sh` needs an ISO built
 with `console=ttyS0`; see [Testing in QEMU](testing.md#automated-serial-smoke-test).
@@ -127,11 +182,12 @@ with `console=ttyS0`; see [Testing in QEMU](testing.md#automated-serial-smoke-te
 make clean
 ```
 
-This removes `$(WORK_DIR)` and `$(OUT_DIR)` without `sudo`. Files created by
-an unprivileged `mkarchiso` run may be owned by subordinate UIDs, so
-`make clean` removes them inside `unshare --map-auto --map-root-user` when user
-namespaces are available. If the work or output directory was created by a
-root build, remove it yourself or choose another path.
+This removes `$(WORK_DIR)`, the repository `build/` directory, and `$(OUT_DIR)`
+without `sudo`. Files created by an unprivileged `mkarchiso` run may be owned by
+subordinate UIDs, so `make clean` removes them inside
+`unshare --map-auto --map-root-user` when user namespaces are available. If
+the work or output directory was created by a root build, remove it yourself or
+choose another path.
 
 ## Documentation
 

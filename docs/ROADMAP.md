@@ -62,6 +62,14 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 **Goal**: Stop shipping installed-system files as loose `iso/airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
 
+> **Batch 1A progress (local repo pipeline + 3 initial PKGBUILDs):**
+> `packages/lithpkg`, `packages/lithos-branding`, and `packages/lithos-skel`
+> plus `scripts/repo-build.sh` exist, and local `makepkg` builds populate an
+> unsigned `build/repo/x86_64/` database; the opt-in signing path was exercised
+> with an ephemeral test key. This does **not** complete Phase 1: clean-chroot
+> execution still needs host verification, and production GPG keys, remaining
+> packages, `[lithos]` ISO integration, and live-only cleanup remain pending.
+
 ### Deliverables
 - [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git)
 - [ ] Author initial `packages/` PKGBUILDs:

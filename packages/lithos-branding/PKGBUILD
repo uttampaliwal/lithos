@@ -1,0 +1,42 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-branding
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos identity files, wallpapers, and os-release pacman hook"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+depends=('bash')
+source=(
+    'os-release'
+    'branding.json'
+    'lithos-os-release.hook'
+    'lithos-os-release'
+    'lithos-wallpaper-1920x1080.png'
+    'lithos-wallpaper-metadata.json'
+)
+sha256sums=(
+    'c458b24d82e1d5b8ca34bcb5e087918c117c4fa990176f81a9471330a0a0a864'
+    'db33b8536b72a75bb108c5df022473dae2039552f6cc9998ca150093ff0b5938'
+    '0a7d20f817039b6d2f0c570534389d464dc163b762862df70413c2d9ca6ac279'
+    '01f470952ca22ba096d39d0ed75a6ed4e5a6496355f97fe2b68c7acfa1019798'
+    '0958d24be59ac4a57b17c2f687fbf6f3303b74fef47a02bb1ced3cd8d6f55ced'
+    '3ea628057cb58b8503eaf6c2f49754395516b2fa5714b82a5babac7d7bff599c'
+)
+
+package() {
+    install -Dm0644 "$srcdir/os-release" \
+        "$pkgdir/usr/share/lithos/os-release"
+    install -Dm0644 "$srcdir/branding.json" \
+        "$pkgdir/usr/share/lithos/branding.json"
+    install -Dm0644 "$srcdir/lithos-os-release.hook" \
+        "$pkgdir/usr/share/libalpm/hooks/lithos-os-release.hook"
+    install -Dm0755 "$srcdir/lithos-os-release" \
+        "$pkgdir/usr/share/libalpm/scripts/lithos-os-release"
+    install -Dm0644 "$srcdir/lithos-wallpaper-1920x1080.png" \
+        "$pkgdir/usr/share/wallpapers/lithos/contents/images/1920x1080.png"
+    install -Dm0644 "$srcdir/lithos-wallpaper-metadata.json" \
+        "$pkgdir/usr/share/wallpapers/lithos/metadata.json"
+}

@@ -1,0 +1,13 @@
+{
+    "id": "lithos",
+    "name": "Lithos Linux",
+    "vendor": "Lithos Project",
+    "version": "0.2.0",
+    "homepage": "https://github.com/uttampaliwal/lithos",
+    "license": "GPL-3.0-only",
+    "colors": {
+        "primary": "#00d9ff",
+        "accent": "#00ff88",
+        "background": "#0a0a0a"
+    }
+}

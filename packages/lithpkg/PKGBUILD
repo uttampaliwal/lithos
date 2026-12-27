@@ -1,0 +1,21 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithpkg
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Honest package management front-end for pacman and Flatpak"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+depends=('python' 'pacman')
+optdepends=(
+    'flatpak: Flatpak application management'
+    'sudo: run privileged operations as a regular user'
+)
+source=('lithpkg.py')
+sha256sums=('7d27fd2576de53961686a9597e3ea3eb1985ee26bf4752ba590aed966e7198c4')
+
+package() {
+    install -Dm0755 "$srcdir/lithpkg.py" "$pkgdir/usr/bin/lithpkg"
+}

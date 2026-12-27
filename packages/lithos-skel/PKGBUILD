@@ -1,0 +1,49 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-skel
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos shared user skeleton dotfiles under /usr/share/lithos/skel"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+source=(
+    'skel-bashrc'
+    'skel-alacritty.toml'
+    'skel-kdeglobals'
+    'skel-kitty.conf'
+    'skel-lithos-cyberpunk.micro'
+    'skel-micro-settings.json'
+    'skel-nvim-init.lua'
+    'skel-LithosCyberpunk.colors'
+)
+sha256sums=(
+    '8675dfa1811f1ef86084860c51bfd0dde571add903325ce0878e4f9da476c390'
+    '24e7fa94c30c9300f7c8788d1308af4090b8b97510d23afcbcddd0c1c41cda04'
+    '9d7238c14289b3d45498f09d1b533b4548c1b3f72270aa47c791bcefb99e7c2e'
+    '1e95b645e15dfcb3b07da7203d75ad226b08c22664233c6e4c80fcfa755493a2'
+    '85fa81cab50d78c18fa13be676dfcb672e19e9e9277161e94e2775ce2dde9398'
+    '3cc3273d632ec2ae7c0a4e39a41cc8024fc91baba121651865a7437d0557ca2e'
+    '62a55d60a9757d29558326ef816c5ace94c95ea93c58488c9667db550f7d5bf6'
+    'fbefa9092f132efe76f5a8304a4177c0d2090efc0dbdbbf039cfd0b4166729da'
+)
+
+package() {
+    install -Dm0644 "$srcdir/skel-bashrc" \
+        "$pkgdir/usr/share/lithos/skel/.bashrc"
+    install -Dm0644 "$srcdir/skel-alacritty.toml" \
+        "$pkgdir/usr/share/lithos/skel/.config/alacritty/alacritty.toml"
+    install -Dm0644 "$srcdir/skel-kdeglobals" \
+        "$pkgdir/usr/share/lithos/skel/.config/kdeglobals"
+    install -Dm0644 "$srcdir/skel-kitty.conf" \
+        "$pkgdir/usr/share/lithos/skel/.config/kitty/kitty.conf"
+    install -Dm0644 "$srcdir/skel-lithos-cyberpunk.micro" \
+        "$pkgdir/usr/share/lithos/skel/.config/micro/colorschemes/lithos-cyberpunk.micro"
+    install -Dm0644 "$srcdir/skel-micro-settings.json" \
+        "$pkgdir/usr/share/lithos/skel/.config/micro/settings.json"
+    install -Dm0644 "$srcdir/skel-nvim-init.lua" \
+        "$pkgdir/usr/share/lithos/skel/.config/nvim/init.lua"
+    install -Dm0644 "$srcdir/skel-LithosCyberpunk.colors" \
+        "$pkgdir/usr/share/lithos/skel/.local/share/color-schemes/LithosCyberpunk.colors"
+}

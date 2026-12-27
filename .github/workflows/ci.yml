@@ -21,21 +21,29 @@ jobs:
       - name: Install check tools
         run: |
           pacman -Syu --noconfirm --needed \
-            bash make python coreutils diffutils sed gawk \
-            grub qt6-declarative shellcheck python-pytest ruff
+            base-devel bash make python coreutils diffutils sed gawk \
+            grub qt6-declarative shellcheck python-pytest ruff namcap
 
       - name: Run Makefile static checks
-        run: make check
+        run: |
+          # makepkg refuses to run as root; validate package metadata as an
+          # unprivileged user in a writable copy of the repository.
+          useradd -m -s /bin/bash builder
+          cp -a . /tmp/lithos-src
+          chown -R builder:builder /tmp/lithos-src
+          su - builder -c 'cd /tmp/lithos-src && make check'
 
       - name: Run shellcheck on scripts
         run: |
           shellcheck -S warning \
             setup.sh \
             scripts/setup-host.sh \
+            scripts/repo-build.sh \
             iso/profiledef.sh \
             iso/airootfs/root/customize_airootfs.sh \
             iso/airootfs/usr/local/bin/lithos-install \
-            scripts/qemu-smoke.sh
+            scripts/qemu-smoke.sh \
+            packages/lithos-branding/lithos-os-release
 
       - name: Validate JSON and TOML dotfiles
         run: |
