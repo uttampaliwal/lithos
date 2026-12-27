@@ -12,7 +12,7 @@
 #
 # Environment:
 #   SMOKE_TIMEOUT=240          Total QEMU timeout in seconds
-#   SMOKE_SCREENDUMP_DIR=      Optional directory for PPM screenshots (sddm.ppm)
+#   SMOKE_SCREENDUMP_DIR=      Optional directory for PPM screenshot (sddm.ppm)
 #   SMOKE_LOG=                 Optional path to save the serial transcript
 #   QEMU_MEM=2048              Guest RAM in MiB
 #   OVMF_CODE / OVMF_VARS      UEFI firmware paths (4 MiB images)
@@ -28,7 +28,7 @@ console=ttyS0 in its boot configuration (pass KERNEL_PARAMS at build time).
 
 Environment:
   SMOKE_TIMEOUT=240       Total QEMU timeout in seconds
-  SMOKE_SCREENDUMP_DIR=   Save a PPM screenshot at the login prompt
+  SMOKE_SCREENDUMP_DIR=   Save a PPM screenshot of SDDM once sddm.service is active
   SMOKE_LOG=              Save the serial transcript to this file
   QEMU_MEM=2048           Guest memory in MiB
   OVMF_CODE, OVMF_VARS    UEFI firmware paths (4 MiB images)
@@ -362,7 +362,6 @@ def main() -> int:
 
         wait_for(r"login: ", 180.0, "serial login prompt")
         print("Login prompt reached.", flush=True)
-        screendump("sddm")
 
         send("lithos\n")
         wait_for(r"Password: ", 30.0, "password prompt")
@@ -398,15 +397,31 @@ def main() -> int:
             "systemctl is-active --quiet sddm.service && echo SDDM_ACTIVE",
             "SDDM_ACTIVE",
         )
+        # SDDM runs on the graphical VT; capture it once the service is up.
+        time.sleep(1.0)
+        screendump("sddm")
         command_check(
             "NetworkManager service is active",
             "systemctl is-active --quiet NetworkManager.service && echo NM_ACTIVE",
             "NM_ACTIVE",
         )
         command_check(
+            "passwordless sudo works for live user",
+            "sudo -n true && echo SUDO_NOPASSWD_OK",
+            "SUDO_NOPASSWD_OK",
+        )
+        command_check(
             "lithpkg runs",
             "lithpkg --version",
             "lithpkg ",
+        )
+        rc, output = run("lithpkg install foo.deb")
+        check(
+            "lithpkg rejects unsupported .deb packages cleanly",
+            rc != 0
+            and "not supported" in output.lower()
+            and "debian" in output.lower(),
+            f"rc={rc}",
         )
 
         if check_failed:

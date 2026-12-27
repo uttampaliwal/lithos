@@ -66,7 +66,10 @@ alias mv='mv -i'
 alias mkdir='mkdir -pv'
 
 # Custom functions
-mkcd() { mkdir -p "$1" && cd "$1"; }
+mkcd() {
+    mkdir -p "$1" || return
+    cd "$1" || return
+}
 extract() {
     if [ -f "$1" ]; then
         case "$1" in
