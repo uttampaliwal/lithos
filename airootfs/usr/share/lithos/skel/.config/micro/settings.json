@@ -1,114 +1,29 @@
-# Micro Editor Configuration - Lithos Cyberpunk
-
-[general]
-autosave true
-colorcolumn 80
-cursorline true
-fastdirty true
-hardwrap false
-infobar true
-keepautoindent true
-matchbrace true
-matchbraceboth false
-matchbracket true
-matchbracketboth false
-matchbracepreview false
-mouse true
-preservefileinfo false
-relativeruler true
-ruler true
-savecursor true
-savehistory true
-saveundo true
-scrollbar true
-scrollbarmultiplier 3
-scrollspeed 5
-smartpaste true
-softwrap false
-splitbottom true
-splitsright true
-syntax true
-tabmovement false
-tabsize 4
-tabstospaces false
-termcursor block
-termcursorcolor false
-xterm true
-
-[color]
-# Cyberpunk color scheme
-# Default colors
-default-fg #e0e0e0
-default-bg #0a0a0a
-
-# Sign column
-signcolumn-fg #333333
-signcolumn-bg #0a0a0a
-
-# Status bar
-statusbar-fg #0a0a0a
-statusbar-bg #00d9ff
-
-# Tab bar
-tabbar-fg #6c7086
-tabbar-bg #1a1a2e
-tabbar-active-fg #0a0a0a
-tabbar-active-bg #00d9ff
-
-# Message bar
-message-fg #e0e0e0
-message-bg #1a1a2e
-
-# Line numbers
-diff-fg #00d9ff
-diff-bg #0a0a0a
-
-# Cursor line
-cursorline-bg #1a1a2e
-
-# Selection
-selected-fg #0a0a0a
-selected-bg #00d9ff
-
-# Matching brackets
-match-fg #ff00ff
-match-bg #0a0a0a
-
-# Comment
-comment #6c7086
-
-# Constant
-constant #00d9ff
-
-# String
-string #00ff88
-
-# Number
-number #ff00ff
-
-# Boolean
-boolean #ff0055
-
-# Function
-function #00d9ff
-
-# Keyword
-keyword #ff00ff
-
-# Operator
-operator #e0e0e0
-
-# Type
-type #ffff00
-
-# Identifier
-identifier #e0e0e0
-
-# Preprocessor
-preprocessor #00d9ff
-
-# Error
-error #ff0055
-
-# Todo
-todo #ffff00
+{
+    "autosave": true,
+    "colorcolumn": 80,
+    "colorscheme": "lithos-cyberpunk",
+    "cursorline": true,
+    "fastdirty": true,
+    "infobar": true,
+    "keepautoindent": true,
+    "matchbrace": true,
+    "mouse": true,
+    "relativeruler": true,
+    "ruler": true,
+    "savecursor": true,
+    "savehistory": true,
+    "saveundo": true,
+    "scrollbar": true,
+    "scrollspeed": 5,
+    "smartpaste": true,
+    "softwrap": false,
+    "splitbottom": true,
+    "splitright": true,
+    "statusline": true,
+    "syntax": true,
+    "tabmovement": false,
+    "tabsize": 4,
+    "tabstospaces": false,
+    "truecolor": "auto",
+    "xterm": true
+}

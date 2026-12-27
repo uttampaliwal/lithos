@@ -112,7 +112,7 @@ map("n", "<S-l>", ":bnext<CR>", opts)
 map("n", "<S-h>", ":bprevious<CR>", opts)
 
 -- Clear search highlight
-map("n", "<leader>", ":nohlsearch<CR>", opts)
+map("n", "<leader>h", ":nohlsearch<CR>", opts)
 
 -- Save and quit
 map("n", "<leader>w", ":w<CR>", opts)
@@ -131,8 +131,5 @@ map("n", "N", "Nzzzv", opts)
 -- Better paste
 map("x", "<leader>p", '"_dP', opts)
 
--- Telescope (if installed)
-map("n", "<leader>ff", ":Telescope find_files<CR>", opts)
-map("n", "<leader>fg", ":Telescope live_grep<CR>", opts)
-map("n", "<leader>fb", ":Telescope buffers<CR>", opts)
-map("n", "<leader>fh", ":Telescope help_tags<CR>", opts)
+-- Telescope mappings are intentionally not defined: Telescope is not part of
+-- the default Lithos package set. Add them in your own config when installed.

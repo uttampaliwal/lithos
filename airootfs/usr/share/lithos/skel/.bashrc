@@ -73,14 +73,28 @@ extract() {
             *.tar.bz2)   tar xjf "$1"   ;;
             *.tar.gz)    tar xzf "$1"   ;;
             *.bz2)       bunzip2 "$1"   ;;
-            *.rar)       unrar x "$1"   ;;
+            *.rar)
+                if command -v unrar >/dev/null 2>&1; then
+                    unrar x "$1"
+                else
+                    echo "unrar is not installed" >&2
+                    return 1
+                fi
+                ;;
             *.gz)        gunzip "$1"    ;;
             *.tar)       tar xf "$1"    ;;
             *.tbz2)      tar xjf "$1"   ;;
             *.tgz)       tar xzf "$1"   ;;
             *.zip)       unzip "$1"     ;;
             *.Z)         uncompress "$1";;
-            *.7z)        7z x "$1"      ;;
+            *.7z)
+                if command -v 7z >/dev/null 2>&1; then
+                    7z x "$1"
+                else
+                    echo "7z is not installed" >&2
+                    return 1
+                fi
+                ;;
             *)           echo "'$1' cannot be extracted via extract()" ;;
         esac
     else
@@ -99,13 +113,17 @@ sysinfo() {
     echo -e "\033[0;33mCPU:\033[0m     $(lscpu | grep 'Model name' | cut -d: -f2 | xargs)"
     echo -e "\033[0;33mMemory:\033[0m  $(free -h | awk '/^Mem:/ {print $3 "/" $2}')"
     echo -e "\033[0;33mDisk:\033[0m    $(df -h / | awk 'NR==2 {print $3 "/" $2 " (" $5 " used)"}')"
-    echo -e "\033[0;33mGPU:\033[0m     $(lspci | grep VGA | cut -d: -f3 | xargs)"
+    local gpu="unavailable"
+    if command -v lspci >/dev/null 2>&1; then
+        gpu="$(lspci | grep VGA | cut -d: -f3 | xargs)"
+    fi
+    echo -e "\033[0;33mGPU:\033[0m     $gpu"
     echo ""
 }
 
 # Custom prompt
 PS1='\n\[\033[0;36m\]╔══════════════════════════════════════════════════╗\033[0m\n'
-PS1+='\[\033[0;36m\]║\033[0m \[\033[0;33m\]lithos\033[0m@\033[0;33m\h\033[0m \[\033[0;36m\]║\033[0m \[\033[0;33m\]\w\033[0m\n'
+PS1+='\[\033[0;36m\]║\033[0m \[\033[0;33m\]\u\033[0m@\033[0;33m\h\033[0m \[\033[0;36m\]║\033[0m \[\033[0;33m\]\w\033[0m\n'
 PS1+='\[\033[0;36m\]╚══════════════════════════════════════════════════╝\033[0m\n'
 PS1+='\[\033[0;36m\]❯\033[0m '
 
@@ -116,13 +134,6 @@ export LESSHISTFILE=-
 # Default editor
 export EDITOR='nvim'
 export VISUAL='nvim'
-
-# Wayland environment
-export QT_QPA_PLATFORM=wayland
-export GDK_BACKEND=wayland
-export XDG_CURRENT_DESKTOP=KDE
-export XDG_SESSION_TYPE=wayland
-export MOZ_ENABLE_WAYLAND=1
 
 # Local bin
 if [ -d "$HOME/.local/bin" ] ; then

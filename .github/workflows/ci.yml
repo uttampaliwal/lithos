@@ -47,15 +47,7 @@ jobs:
               except Exception as exc:
                   errors.append(f"Invalid TOML {path}: {exc}")
 
-          # Note: airootfs/usr/share/lithos/skel/.config/micro/settings.json is a
-          # known Phase 0 bug tracked in docs/ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found.
-          known_invalid = {
-              pathlib.Path("airootfs/usr/share/lithos/skel/.config/micro/settings.json")
-          }
           for path in sorted(pathlib.Path(".").rglob("*.json")):
-              if path in known_invalid:
-                  print(f"WARNING: skipping known Phase 0 bug: {path}")
-                  continue
               try:
                   json.loads(path.read_text(encoding="utf-8"))
               except Exception as exc:

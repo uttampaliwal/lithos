@@ -1,6 +1,6 @@
 # Lithos Minimal Package List
-# Optimized for limited hardware (256-512GB, 8GB RAM, integrated GPU)
-# ~120 packages instead of 170+
+# Low-footprint variant for machines with 8 GB RAM and integrated graphics.
+# Keep the direct package count in sync with README.md and docs/ARCHITECTURE.md.
 
 # ──────────────────────────────────────────────────────────────
 # BASE SYSTEM (Essentials only)
@@ -36,6 +36,7 @@ htop
 fastfetch
 lm_sensors
 usbutils
+pciutils
 
 # ──────────────────────────────────────────────────────────────
 # NETWORKING (Essentials only)
@@ -166,6 +167,5 @@ ttf-dejavu
 ttf-cascadia-code
 noto-fonts
 
-# Plymouth
+# Plymouth (Lithos ships its own theme; breeze-plymouth is not needed)
 plymouth
-breeze-plymouth
