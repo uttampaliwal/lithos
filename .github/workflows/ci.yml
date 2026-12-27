@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    name: Static Checks (Arch Linux)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install check tools
+        run: |
+          pacman -Syu --noconfirm --needed \
+            bash make python coreutils diffutils sed gawk \
+            grub qt6-declarative shellcheck python-pytest ruff
+
+      - name: Run Makefile static checks
+        run: make check
+
+      - name: Run shellcheck on scripts
+        run: |
+          shellcheck -S warning \
+            setup.sh \
+            profiledef.sh \
+            airootfs/root/customize_airootfs.sh \
+            airootfs/usr/local/bin/lithos-install
+
+      - name: Validate JSON and TOML dotfiles
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys, tomllib
+
+          errors = []
+          for path in sorted(pathlib.Path(".").rglob("*.toml")):
+              try:
+                  tomllib.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"Invalid TOML {path}: {exc}")
+
+          # Note: airootfs/usr/share/lithos/skel/.config/micro/settings.json is a
+          # known Phase 0 bug tracked in docs/ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found.
+          known_invalid = {
+              pathlib.Path("airootfs/usr/share/lithos/skel/.config/micro/settings.json")
+          }
+          for path in sorted(pathlib.Path(".").rglob("*.json")):
+              if path in known_invalid:
+                  print(f"WARNING: skipping known Phase 0 bug: {path}")
+                  continue
+              try:
+                  json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"Invalid JSON {path}: {exc}")
+
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          print("All validated JSON/TOML files parsed cleanly.")
+          PY
+
+      - name: Run unit tests (when tests/unit exists)
+        run: |
+          if [ -d tests/unit ]; then
+            pytest -q tests/unit
+          else
+            echo "No tests/unit directory yet (scheduled for Phase 0)."
+          fi
+
+# Future jobs (Phase 0/1/6 — see docs/ROADMAP.md):
+# - package-build: clean chroot PKGBUILD build + namcap for packages/*
+# - iso-smoke: build minimal ISO and run scripts/qemu-smoke.sh (BIOS + UEFI serial checks)

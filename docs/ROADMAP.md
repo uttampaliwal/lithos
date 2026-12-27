@@ -1,0 +1,252 @@
+# Lithos Master Roadmap
+
+This roadmap takes Lithos from a **working Alpha live ISO** to a **serious, daily-driver EndeavourOS/CachyOS-grade Arch Linux distribution**, and then cleanly launches the **separate from-scratch Rust OS** project.
+
+> **Guiding Principle**: Ship working, reproducible, honest milestones. Never jump to Phase N+1 until Phase N's **Exit Gate** passes.
+
+---
+
+## Executive Snapshot
+
+| Track | Current Status | Target Definition of Success |
+|-------|---------------|------------------------------|
+| **Track A — Lithos Linux** (this repo) | Alpha live ISO (BIOS/UEFI, Plasma 6 Wayland, `lithpkg`, stock `archinstall`) | Installable, branded, snapshot-capable, signed-repo rolling distro with Calamares, hardware/GPU handling, Welcome/Assistant apps, automated CI & QEMU smoke tests, tested on real hardware |
+| **Track B — Scratch Rust OS** (future **separate** repo) | Not started (intentionally deferred) | Bootable `x86_64` `no_std` Rust kernel in QEMU + real hardware with memory management, preemptive scheduling, syscalls, VFS, IPC, userspace shell, and basic graphics |
+
+### Timeline Guidance (Solo / AI-Assisted Pace)
+
+Treat phases as **capability gates**, not calendar promises. Approximate effort for a solo developer working with AI assistance:
+- Phase 0 (Stabilize & Restructure): **1–2 weeks**
+- Phase 1 (Custom Signed Repo & PKGBUILD-First): **2–4 weeks**
+- Phase 2 (Real Installer — Calamares + Btrfs/LUKS2): **3–5 weeks**
+- Phase 3 (Daily-Driver OS Experience — EndeavourOS Parity): **4–6 weeks**
+- Phase 4 (Performance & Hardware Polish — CachyOS Parity): **4–8 weeks**
+- Phase 5 (Security, Persistence & Secure Boot): **3–5 weeks**
+- Phase 6 (CI/CD, Automation, Releases & Real Hardware QA): **3–4 weeks**
+- Phase 7 (Multi-Flavour Ecosystem & Community Readiness): **ongoing**
+- Track B (Scratch Rust OS, separate repo): **start after Phase 2 or Phase 3** (or whenever Track A reaches stable daily-driver usability)
+
+---
+
+## Phase 0 — Stabilize, Fix Audit Bugs & Professionalize Repo
+
+**Goal**: Eliminate current config drift/bugs, establish AI rules & CI, and move to a clean monorepo layout **after** the current ISO rebuild finishes and uncommitted changes are committed.
+
+### Deliverables
+- [x] `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`
+- [x] Core planning docs (`ROADMAP.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `STANDARDS.md`, `AI_GUIDE.md`, `RUST_OS_BRIDGE.md`)
+- [x] Baseline GitHub Actions CI workflow (`.github/workflows/ci.yml`)
+- [x] Finish verifying the in-flight minimal ISO build (with SDDM credential hint) and commit current `Main.qml`, `README.md`, `docs/live-environment.md` changes
+- [ ] Clean up stale `out.old/` (confirm with user before deleting)
+- [ ] Fix every concrete bug listed in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found):
+  - Remove `TrustAll` from live `pacman.conf`; align `Architecture = auto`; guard `CheckSpace`
+  - Fix `.bashrc` (`\u@\h`, remove global Wayland/KDE exports, add `pciutils` or remove `lspci` dependency)
+  - Fix `.config/micro/settings.json` (valid JSON)
+  - Fix `.config/Kvantum/kvantum.kvconfig` (valid installed theme or remove stub)
+  - Fix `.config/nvim/init.lua` (`<leader>` mapping conflict)
+  - Align icon theme (`papirus-icon-theme` vs `breeze-dark`) and Plasma look-and-feel defaults
+  - Reconcile stale comments in `packages.x86_64.minimal`
+- [ ] Restructure repo into target monorepo layout (`iso/`, `packages/`, `installer/`, `tools/`, `configs/`, `scripts/`, `tests/`, `docs/`) and update `Makefile` + CI paths
+- [ ] Add `shellcheck` + `pytest` unit tests for `lithpkg` (parsing, validation, unsupported-format rejection, doctor logic via mocks)
+- [ ] Add automated headless QEMU serial smoke-test script (`scripts/qemu-smoke.sh`) verifying boot to login target + service health
+
+### Exit Gate
+- `make check`, `make check-packages`, `pytest`, and `shellcheck` all pass in CI
+- Minimal ISO builds cleanly from the new `iso/` layout and boots in QEMU BIOS + UEFI
+- Zero known config syntax bugs in shipped dotfiles
+
+---
+
+## Phase 1 — Custom Signed `[lithos]` Repository & PKGBUILD-First Architecture
+
+**Goal**: Stop shipping installed-system files as loose `airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
+
+### Deliverables
+- [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git)
+- [ ] Author initial `packages/` PKGBUILDs:
+  - `lithos-keyring` (public GPG key + trusted pacman-key setup)
+  - `lithos-mirrorlist` (Lithos repo mirrors, HTTPS only)
+  - `lithos-branding` (`/usr/lib/os-release`, logos, wallpapers, desktop branding)
+  - `lithos-sddm-theme` (Qt6 SDDM theme — without live-only credential hint on installed systems!)
+  - `lithos-plymouth-theme` (Plymouth boot splash)
+  - `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs)
+  - `lithos-skel` (shared clean dotfiles installed to `/etc/skel`)
+  - `lithpkg` (canonical CLI package replacing the `airootfs/usr/local/bin/lithpkg` mirror)
+  - `lithos-hooks` (pacman hooks: kernel/mkinitcpio/grub/snapshot hooks, clean cache notices)
+- [ ] Add `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`)
+- [ ] Host `[lithos]` repo (initial: GitHub Releases / Cloudflare R2 / static HTTPS mirror with CDN)
+- [ ] Update `iso/pacman.conf` and `iso/packages.x86_64.*` to install Lithos components **from `[lithos]`**
+- [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner)
+
+### Exit Gate
+- Every Lithos-branded file on a system comes from an installed pacman package (`pacman -Qo`)
+- `pacman -Syu` cleanly upgrades a Lithos package from `[lithos]` with valid GPG signature (`SigLevel = Required DatabaseOptional`)
+- `tools/lithpkg/lithpkg.py` duplicate copy in `airootfs/` is deleted
+- `namcap` reports zero critical errors on all PKGBUILDs
+
+---
+
+## Phase 2 — Production Installer (Calamares + Btrfs/LUKS2 + Offline/Online)
+
+**Goal**: Make installing Lithos to disk genuinely match **EndeavourOS / CachyOS** — branded, reliable, safe, and carrying over full Lithos identity, desktop, tools, and defaults.
+
+### Deliverables
+- [ ] Package `lithos-calamares` & `lithos-calamares-config` in `packages/` (or `installer/calamares/`)
+- [ ] Implement **Offline Install** mode (copies curated live Plasma 6 system without needing internet — fast & rock-solid)
+- [ ] Implement **Online Install** mode (netinstall via `pacstrap`/Calamares `netinstall` module — chooses DE/WM, kernel, shell, browser, dev tools, office, gaming packs)
+- [ ] Disk partitioning & filesystem presets:
+  - **Btrfs** (default, with `@`, `@home`, `@log`, `@pkg`, `@snapshots` subvolumes, `zstd:3` compression, `noatime`)
+  - **ext4** (classic option)
+  - Optional **LUKS2 full-disk encryption** (with proper `/etc/crypttab` + bootloader integration)
+  - Swap: `zram-generator` default + optional swapfile/partition
+- [ ] Bootloader choice: **systemd-boot** (recommended default on UEFI, EndeavourOS-style) and **GRUB** (BIOS fallback + UEFI Btrfs snapshot menu via `grub-btrfs`)
+- [ ] Hardware-aware post-install module (in Calamares `shellprocess` / Python job):
+  - Detect CPU microcode (`intel-ucode` / `amd-ucode`)
+  - Detect GPU (Intel / AMD / NVIDIA) and install right driver stack
+  - Detect VM (QEMU/KVM, VirtualBox, VMware) and enable guest tools
+  - **Never copy live-only files**: strip `NOPASSWD` sudo, delete `lithos` live user, remove `pacman-init.service`, regenerate `/etc/machine-id`, reset SDDM config (no live password hint, no autologin unless user checked it)
+- [ ] Keep `lithos-install` pointing to Calamares on GUI, with optional `--cli` fallback pointing to a **Lithos-configured** `archinstall` profile (for SSH/headless installs)
+
+### Exit Gate
+- Clean install succeeds end-to-end in **QEMU UEFI (systemd-boot + Btrfs + LUKS2)** and **QEMU BIOS (GRUB + ext4)**
+- First boot after removing ISO shows branded Plymouth → branded SDDM (NO live creds banner) → Plasma 6 Wayland with user's created account, standard `sudo` password prompt, working network, `lithpkg doctor` healthy, and `pacman -Syu` clean
+- Freshly installed system survives a full rolling `pacman -Syu` upgrade and reboot
+
+---
+
+## Phase 3 — Daily-Driver OS Experience (EndeavourOS Parity)
+
+**Goal**: Everything that makes a user say *"this feels like a real, thoughtful, maintained distro."*
+
+### Deliverables
+- [ ] **Lithos Welcome** app (`tools/lithos-welcome`, Qt6/QML or Rust+GTK4/Slint):
+  - First-boot greeting (checkbox to disable autostart)
+  - Quick actions: Update system, Rank mirrors (`reflector` or `rate-mirrors`), Choose/manage drivers, Install curated software bundles, Launch `lithos-assistant`, System docs/troubleshooting
+- [ ] **Lithos Assistant / Doctor** (`tools/lithos-doctor` + GUI wrapper):
+  - One-click mirror ranking, orphan cleanup, pacman cache retention (`paccache`), broken service check, keyring repair, `btrfs` scrub/balance check, boot entry check, log bundle generator (`lithos-bugreport` with **automatic secret redaction** for forums/GitHub issues!)
+- [ ] **Btrfs Snapshot & Rollback** out of the box:
+  - `snapper` + `snap-pac` (automatic pre/post snapshots on every pacman upgrade!) + `grub-btrfs` / `btrfs-assistant` (or Limine snapshots if evaluated)
+- [ ] **Sane Desktop & System Defaults**:
+  - `zram-generator` (fast compressed RAM swap)
+  - `firewalld` or `ufw` enabled with safe desktop defaults (document ADR choice)
+  - `fstrim.timer`, `paccache.timer`, `systemd-timesyncd`, `systemd-oomd` (or earlyoom tuned safely)
+  - Printing (`cups` + `system-config-printer` / optional toggle in installer)
+  - Media codecs, fonts (emoji, CJK, programming fonts), archive tools, `xdg-user-dirs`
+  - Power management (`power-profiles-daemon` / laptop battery care notes)
+  - Clean KDE Plasma 6 layout, keyboard shortcuts, Dolphin defaults, Spectacle, discover/Flatpak integration notes
+- [ ] **Upgrade `lithpkg`**:
+  - Clean separation: pacman + Flatpak + optional AUR adapter (explicit opt-in, e.g. `paru`/`yay`, **never** silently installed if user doesn't want it)
+  - `--json` machine-readable output for GUI/AI integration
+  - Snapper/transaction awareness & clearer error recovery hints (e.g. `.pacnew` diff helper via `pacdiff`)
+  - Honest local `.pkg.tar.*` guidance or explicit `lithpkg install-local` wrapper calling `pacman -U`
+
+### Exit Gate
+- A non-contributor friend can install Lithos, update mirrors, install apps, break something in an update, **roll back from the boot menu**, and recover without reading Arch Wiki for 3 hours
+- `lithos-bugreport` produces a clean, redacted diagnostic tarball
+- Automated tests cover `lithpkg` and `lithos-doctor` checks
+
+---
+
+## Phase 4 — Performance & Hardware Excellence (CachyOS Parity)
+
+**Goal**: Differentiate Lithos technically with measured, real performance and first-class hardware support — **never** cargo-cult tweaks.
+
+### Deliverables
+- [ ] **Hardware Detection Tool** (`lithos-hwdetect` / CHWD-style profiles):
+  - Auto-detect Intel, AMD, NVIDIA (Turing+/open vs legacy), hybrid Optimus laptops (`switcheroo-control` / PRIME), Wi-Fi chipsets, Bluetooth, audio codecs, Thunderbolt, fingerprint readers
+  - Re-runnable post-install CLI for GPU swaps
+- [ ] **Kernel Strategy** (backed by benchmark ADR):
+  - Default: Arch `linux` + optional `linux-lts` fallback (always installed or selectable in Calamares)
+  - Optional **Lithos Performance Kernel** (`linux-lithos` built in CI: e.g. BORE/EEVDF tuning, `x86_64-v3` option, `scx` sched-ext support, `zstd` modules, thinLTO if benchmarked worthwhile)
+  - Do **not** blindly claim faster performance: publish reproducible benchmark script + numbers (`sysbench`, `phoronix`, boot time via `systemd-analyze`, frame pacing)
+- [ ] **Optional `x86_64-v3` / Optimized Package Tier** (only if Phase 1 repo infra has stable CI capacity):
+  - Keep base `x86_64` compatible everywhere; opt-in `v3` repo detected by CPU flags (`ld.so --help`)
+- [ ] **System Tuning Package** (`lithos-settings`):
+  - Evidence-based `sysctl`, `udev` I/O schedulers (NVMe vs SATA SSD vs HDD), `ananicy-cpp` (optional toggle, tested), PipeWire low-latency defaults, gaming meta-package (`steam`, `gamemode`, `mangohud`, `gamescope`, `wine` — opt-in in installer)
+- [ ] **Wayland & Display Polish**:
+  - SDDM Wayland greeter migration test (when stable on target GPUs/QEMU)
+  - Fractional scaling, HDR (where supported), multi-monitor persistence, screen sharing portals
+
+### Exit Gate
+- Verified boot & desktop on **at least 3 real physical hardware profiles** (e.g., Intel laptop, AMD desktop/laptop, NVIDIA/hybrid GPU system)
+- Published benchmark comparison: stock Arch vs Lithos default vs Lithos performance kernel
+- Zero unmeasured placebo kernel flags or risky `sysctl` overrides
+
+---
+
+## Phase 5 — Security, Live Persistence & Secure Boot
+
+**Goal**: Close the remaining production-readiness gaps for real-world deployment.
+
+### Deliverables
+- [ ] **Live USB Persistence**:
+  - Archiso `cow_label=` / persistent ext4 partition option in GRUB/Syslinux menus (plus helper script `scripts/make-live-usb.sh` to create a Ventoy- or dd-compatible USB with optional persistence partition)
+- [ ] **Secure Boot Support**:
+  - Documented ADR choosing between **self-enrollment (`sbctl` post-install)** vs **signed Shim** (note: Microsoft UEFI CA shim signing has legal/process overhead; `sbctl` + UKI works reliably on personal hardware first)
+  - Optional UKI (`systemd-stub` / `mkinitcpio` UKI preset) generation for installed systems
+  - Live ISO Secure Boot path (evaluated & tested in OVMF Secure Boot VM)
+- [ ] **System Hardening Baseline**:
+  - AppArmor evaluation & decision ADR (default-on with tested profiles vs opt-in)
+  - LUKS2 + TPM2 auto-unlock guide/tool (opt-in, with recovery key mandatory)
+  - Hardened `systemd` unit checks (`systemd-analyze security`) on Lithos-shipped services
+- [ ] **Ventoy & Multi-Boot Compatibility Matrix**:
+  - Test direct `dd`, Rufus/BalenaEtcher, Ventoy normal mode, Ventoy GRUB2 mode on real UEFI & legacy BIOS firmware
+
+### Exit Gate
+- Live persistence survives reboot in QEMU & physical USB
+- Secure Boot OVMF test passes with documented enrollment flow
+- Security audit checklist in `SECURITY.md` updated to reflect verified state
+
+---
+
+## Phase 6 — Release Engineering, CI/CD & Production QA
+
+**Goal**: Reproducible, hands-off, trustworthy releases.
+
+### Deliverables
+- [ ] **Automated CI** (GitHub Actions / self-hosted Arch runner):
+  - Static checks (`make check`, `shellcheck`, `ruff`, `pytest`, `qmllint`, `grub-script-check`, `namcap`)
+  - Automated PKGBUILD build & repo check
+  - Nightly/weekly ISO build + **automated QEMU BIOS & UEFI smoke tests** (serial console assertions + screenshot capture artifacts)
+- [ ] **Signed Release Pipeline**:
+  - Tag-triggered release (`v1.0.0`, `v1.1.0`, ...)
+  - Generates `lithos-<ver>-x86_64.iso`, `.sha256`, `.sig` (detached GPG), `pkglist.txt` (exact package versions SBOM/manifest), and release notes changelog
+  - Publishes checksums + GPG fingerprints
+- [ ] **Physical Hardware QA Matrix**:
+  - Standardized test checklist covering: UEFI, Legacy BIOS, Secure Boot, Wi-Fi/Ethernet, Bluetooth, Suspend/Resume, Audio/Mic, GPU acceleration, Installer (Btrfs+LUKS2, ext4), Snapshot rollback, Rolling upgrade after 30 days
+- [ ] **Website / Download / Mirror Hygiene** (when going public):
+  - At least 2 independent HTTPS mirrors for `[lithos]` repo and ISO downloads
+  - Clear issue templates, support forum/Matrix/Discord, status/news feed (EndeavourOS-style arch news warnings before breaking updates!)
+
+### Exit Gate — "Lithos Linux 1.0 Production Ready"
+- All Phase 0–6 exit gates met
+- Reproducible release built & signed by pipeline (zero manual edits)
+- At least one full 30-day real daily-driver dogfooding cycle with no unrecoverable breakage
+
+---
+
+## Phase 7 — Flavours & Ecosystem (Ongoing)
+
+- [ ] Additional desktop flavours via Calamares online profiles & optional ISOs:
+  - **Plasma 6** (flagship, already started)
+  - **Hyprland** (keyboard-driven tiling Wayland flavour)
+  - **COSMIC** or **GNOME** (optional once mature/requested)
+  - **Server / Minimal CLI** (headless image)
+- [ ] **Lithos News & Update Notifier** (warns users of Arch manual interventions before `pacman -Syu`)
+- [ ] Community packaging guidelines & contributor onboarding
+
+---
+
+## Track B — Transition to Scratch Rust OS (Separate Repository)
+
+Do **not** build the scratch Rust OS inside this repository. Once Lithos Linux reaches **Phase 2 or Phase 3** (giving you a rock-solid daily-driver Linux dev environment built by *you*), initialize a fresh repo (e.g., `lithos-kernel` or `lithos-os`).
+
+See the complete technical blueprint in **[RUST_OS_BRIDGE.md](RUST_OS_BRIDGE.md)**:
+- R0: Dev environment & UEFI `no_std` boot ("Hello VGA/Framebuffer/Serial")
+- R1: GDT, IDT, Exceptions, PIC/APIC, Timer, Keyboard
+- R2: Physical Memory Manager, 4-level Paging, Virtual Memory, Kernel Heap
+- R3: ACPI, SMP multi-core bring-up, Preemptive Scheduler & Context Switching
+- R4: Syscall ABI, Ring 3 Userspace, ELF Loader, Process Isolation
+- R5: VFS, Storage Driver (AHCI/NVMe/virtio-blk), Filesystem, IPC
+- R6: Framebuffer/VirtIO-GPU Compositor & Userspace Shell/Coreutils
+- R7: Networking (virtio-net + TCP/IP), Security & Self-Hosting Goals

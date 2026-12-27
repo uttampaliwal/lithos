@@ -1,0 +1,222 @@
+# Lithos Architecture
+
+This document covers:
+1. **How Lithos works today** (verified from the repository)
+2. **Concrete audit findings & bugs** to fix immediately
+3. **Target EndeavourOS/CachyOS-grade architecture** (subsystems & data flow)
+4. **Target monorepo directory structure & safe migration plan**
+
+---
+
+## 1. Current Architecture (Alpha Live ISO)
+
+```mermaid
+flowchart LR
+    A["packages.x86_64(.minimal)"] --> B["mkarchiso (non-root userns)"]
+    C["pacman.conf"] --> B
+    D["airootfs/ + grub/ + syslinux/"] --> B
+    E["profiledef.sh"] --> B
+    B --> F["pacstrap + customize_airootfs.sh"]
+    F --> G["mkinitcpio (plymouth + kms + archiso)"]
+    G --> H["airootfs.sfs (zstd -19)"]
+    H --> I["Hybrid ISO (BIOS Syslinux + UEFI GRUB)"]
+```
+
+- **Build entry point**: `Makefile` wraps `mkarchiso -v -w $(WORK_DIR) -o $(OUT_DIR) .`
+- **Variants**: `VARIANT=minimal` (default, 78 direct packages) and `VARIANT=full` (186 direct packages)
+- **Boot**: BIOS via Syslinux (`syslinux/syslinux.cfg`), UEFI via GRUB (`grub/grub.cfg` + `grub/loopback.cfg`)
+- **Live desktop**: SDDM (X11 greeter, custom Qt6 theme) → KDE Plasma 6 (Wayland session)
+- **Installer today**: `lithos-install` launches stock `archinstall` (installs vanilla Arch; does **not** carry over Lithos branding, themes, `lithpkg`, or skel)
+- **Package manager wrapper**: `tools/lithpkg/lithpkg.py` (duplicated at `airootfs/usr/local/bin/lithpkg`)
+
+---
+
+## 2. Current-State Audit — Concrete Bugs Found
+
+These issues were identified directly by inspecting the current repository files:
+
+| # | Severity | File | Finding | Fix (Phase 0) |
+|---|----------|------|---------|---------------|
+| 1 | **High** | `airootfs/usr/share/lithos/config/pacman.conf` | Sets `LocalFileSigLevel = Optional TrustAll`, hardcodes `Architecture = x86_64`, enables `CheckSpace` (breaks in chroots), drifts completely from root `pacman.conf`. | Align with root `pacman.conf`; remove `TrustAll` (`LocalFileSigLevel = Optional`); use `Architecture = auto`. |
+| 2 | **High** | `airootfs/etc/sudoers.d/lithos` & `airootfs/root/customize_airootfs.sh` | No architectural boundary between **live-only** settings (`NOPASSWD: ALL`, `lithos:lithos`, `root:lithos`, `pacman-init`, `archiso` hooks) and **installed-system** assets. | Separate `live-only` overlays from shared `packages/` PKGBUILDs before building any installer that copies files. |
+| 3 | **Medium** | `airootfs/usr/share/lithos/skel/.bashrc` | Hardcodes `lithos@\h` in `PS1`; globally exports `QT_QPA_PLATFORM=wayland`, `GDK_BACKEND=wayland`, `XDG_CURRENT_DESKTOP=KDE`, `XDG_SESSION_TYPE=wayland` (breaks X11 apps, SSH, other DEs); `sysinfo()` calls `lspci` though `pciutils` is missing from `packages.x86_64.minimal`; `extract()` calls `unrar`/`7z` absent from minimal. | Use `\u@\h`; remove desktop env exports from `.bashrc`; guard optional commands or install `pciutils`; remove surprise `rm -i`/`cp -i` aliases if unwanted. |
+| 4 | **Medium** | `airootfs/usr/share/lithos/skel/.config/micro/settings.json` | Contains INI-style text (`[general]`, `autosave true`), **not valid JSON** — `micro` fails to parse it. | Rewrite as valid JSON matching `micro` schema. |
+| 5 | **Medium** | `airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. |
+| 6 | **Medium** | `airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. |
+| 7 | **Low** | `airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. |
+| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. |
+| 9 | **Low** | `packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. |
+| 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. |
+
+---
+
+## 3. Target System Architecture (EndeavourOS / CachyOS Grade)
+
+The single biggest architectural difference between a "hobby archiso respin" and a **real distro** is:
+
+> **The ISO does NOT define the distro. The signed `[lithos]` package repository + installer define the distro. The ISO is just one consumer of `[lithos]`.**
+
+```mermaid
+flowchart TD
+    subgraph Repo["1. Package Pipeline (packages/)"]
+        P1["PKGBUILDs (branding, themes, lithpkg, keyring, settings, kernel)"]
+        P2["Clean Chroot Build (pkgctl/devtools) + namcap"]
+        P3["GPG Sign + repo-add -s"]
+        P4["HTTPS [lithos] Repo + Mirrors"]
+        P1 --> P2 --> P3 --> P4
+    end
+
+    subgraph ISO["2. ISO Pipeline (iso/)"]
+        I1["archiso profile (minimal/flagship/flavours)"]
+        I2["Live-only overlay (live user, NOPASSWD, archiso hooks)"]
+        I3["Calamares + Offline SquashFS"]
+        I4["Signed Hybrid ISO + SHA256 + pkglist"]
+        P4 --> I1
+        I2 --> I1
+        I1 --> I3 --> I4
+    end
+
+    subgraph Install["3. Installed System (Target Disk)"]
+        T1["systemd-boot (UEFI) or GRUB (BIOS/Btrfs)"]
+        T2["Btrfs subvolumes + Snapper + snap-pac"]
+        T3["Optional LUKS2 + zram-generator"]
+        T4["lithos-hwdetect (GPU/CPU/VM drivers)"]
+        T5["Plasma 6 Wayland + Welcome/Doctor + lithpkg"]
+        I4 --> T1
+        T1 --> T2 --> T3 --> T4 --> T5
+        P4 -->|"Ongoing pacman -Syu"| T5
+    end
+```
+
+### Key Subsystems
+
+| Subsystem | Design | Why |
+|-----------|--------|-----|
+| **Repository (`[lithos]`)** | Signed pacman repo built cleanly from `packages/*/PKGBUILD` with offline GPG key | Installed systems receive branding, security, theme, kernel, and tool updates via `pacman -Syu` — identical to EndeavourOS/CachyOS |
+| **Installer (`installer/`)** | **Calamares** (offline + online netinstall modes) + optional `lithos-install --cli` (`archinstall` wrapper with Lithos JSON profile) | Best-in-class Arch installer UX, extensible Python/shell modules, clean separation of live-only artifacts |
+| **Filesystem & Recovery** | Btrfs default (`@`, `@home`, `@log`, `@pkg`, `@snapshots`, `zstd:3`) + `snapper` + `snap-pac` + bootable snapshots | Rolling-release safety net: broken update? Reboot into previous snapshot in 5 seconds |
+| **Bootloader** | `systemd-boot` (default UEFI, simple & fast) + `GRUB` (BIOS + optional UEFI Btrfs snapshot menu) | Matches EndeavourOS modern default while supporting legacy BIOS & snapshot boot |
+| **Hardware Detection** | `lithos-hwdetect` (detects CPU ucode, Intel/AMD/NVIDIA/hybrid GPUs, VMs, Wi-Fi quirks) | "Just works" out of the box across laptops, desktops, and VMs |
+| **Kernel Strategy** | Arch `linux` + optional `linux-lts` fallback; optional benchmarked `linux-lithos` (BORE/EEVDF, `sched-ext`) later in Phase 4 | Reliability first; performance differentiation backed by published numbers |
+| **User Tools** | `lithpkg` (pacman + Flatpak + optional AUR adapter), `lithos-welcome`, `lithos-doctor`, `lithos-bugreport` (redacted logs) | Smooth onboarding & self-service diagnostics without bloat |
+| **Testing & Release** | Unit tests (`pytest`) + `shellcheck` + `qmllint` + `namcap` + automated QEMU BIOS/UEFI serial smoke tests + signed release manifest | Prevents silent regressions across Arch rolling updates |
+
+### Live-Only vs. Installed Separation Rule
+
+| Component | Live ISO | Installed System |
+|-----------|----------|------------------|
+| `lithos-branding`, `lithos-skel`, `lithos-desktop-kde` | Yes (from `[lithos]`) | Yes (from `[lithos]`) |
+| `lithpkg`, `lithos-doctor`, `lithos-welcome` | Yes (from `[lithos]`) | Yes (from `[lithos]`) |
+| `lithos-keyring`, `lithos-mirrorlist`, `lithos-hooks` | Yes (from `[lithos]`) | Yes (from `[lithos]`) |
+| `lithos-sddm-theme` | Yes (+ live-hint config drop-in) | Yes (**no** live-hint drop-in!) |
+| `/etc/sudoers.d/lithos-live` (`NOPASSWD: ALL`) | **Live-only** | **NEVER** |
+| Default user `lithos:lithos` & `root:lithos` | **Live-only** | **NEVER** (created by installer) |
+| `pacman-init.service` & `etc-pacman.d-gnupg.mount` | **Live-only** | **NEVER** (real keyring on disk) |
+| `archiso` / `archiso_loop_mnt` mkinitcpio hooks | **Live-only** | **NEVER** (rebuilt for target disk) |
+
+---
+
+## 4. Target Monorepo Structure & Migration Plan
+
+### Target Directory Layout (Phase 0 Migration)
+
+```text
+lithos/
+├── AGENTS.md                       # Canonical AI & contributor rules (single source of truth)
+├── CLAUDE.md                       # Pointer to AGENTS.md
+├── CONTRIBUTING.md                 # Contribution workflow & PR checklist
+├── SECURITY.md                     # Security posture, key policy, vulnerability reporting
+├── LICENSE                         # GPL-3.0-only
+├── Makefile                        # Unified top-level orchestrator
+├── README.md                       # Public overview & quick start
+├── .github/
+│   ├── workflows/ci.yml            # Static checks, tests, future package/ISO CI
+│   └── ISSUE_TEMPLATE/             # Bug report & feature request templates (Phase 6)
+│
+├── iso/                            # Archiso profile (moved from repo root in Phase 0)
+│   ├── profiledef.sh
+│   ├── pacman.conf                 # Build-time pacman.conf (official + [lithos] repo)
+│   ├── packages.x86_64.minimal     # Minimal live variant
+│   ├── packages.x86_64             # Flagship Plasma 6 variant
+│   ├── grub/                       # UEFI GRUB configs & theme
+│   ├── syslinux/                   # BIOS Syslinux configs & splash
+│   └── airootfs/                   # STRICTLY live-only overlays (shrinks as packages/ grows!)
+│
+├── packages/                       # PKGBUILDs for the signed [lithos] repo (Phase 1+)
+│   ├── lithos-keyring/
+│   ├── lithos-mirrorlist/
+│   ├── lithos-branding/
+│   ├── lithos-sddm-theme/
+│   ├── lithos-plymouth-theme/
+│   ├── lithos-desktop-kde/
+│   ├── lithos-skel/
+│   ├── lithos-hooks/
+│   ├── lithos-settings/            # Measured sysctl / udev / zram defaults (Phase 3/4)
+│   ├── lithpkg/
+│   ├── lithos-welcome/
+│   ├── lithos-doctor/
+│   ├── lithos-calamares-config/
+│   └── linux-lithos/               # Optional custom kernel (Phase 4)
+│
+├── installer/                      # Installer configs & custom modules (Phase 2+)
+│   ├── calamares/
+│   │   ├── settings.conf
+│   │   ├── branding/lithos/
+│   │   └── modules/                # offline/online netinstall, hwdetect, cleanup jobs
+│   └── archinstall/                # Optional CLI/headless JSON profile
+│
+├── tools/                          # Source code for first-party tools
+│   ├── lithpkg/                    # Canonical Python (or later Rust) source
+│   ├── lithos-welcome/
+│   ├── lithos-doctor/
+│   └── lithos-hwdetect/
+│
+├── configs/                        # Shared non-live templates (single source for PKGBUILDs)
+│   ├── pacman/
+│   ├── skel/
+│   ├── security/
+│   └── desktop/
+│
+├── scripts/                        # Build, repo, signing, USB, and QA automation
+│   ├── setup-host.sh               # Moved from ./setup.sh (keep root wrapper if helpful)
+│   ├── repo-build.sh               # Clean chroot PKGBUILD builder + GPG sign + repo-add
+│   ├── make-live-usb.sh            # Safe USB writer with optional persistence partition
+│   ├── qemu-smoke.sh               # Automated headless BIOS/UEFI serial smoke test
+│   └── release.sh                  # Checksum, GPG sign, pkglist manifest, tag notes
+│
+├── tests/                          # Automated tests
+│   ├── unit/                       # pytest for lithpkg, lithos-doctor, installer helpers
+│   ├── integration/                # chroot / pacman config / PKGBUILD validation
+│   └── qemu/                       # Smoke-test assertions & fixtures
+│
+└── docs/                           # Complete project documentation
+    ├── README.md                   # Master index
+    ├── ROADMAP.md
+    ├── ARCHITECTURE.md
+    ├── DECISIONS.md
+    ├── STANDARDS.md
+    ├── AI_GUIDE.md
+    ├── RUST_OS_BRIDGE.md
+    ├── building.md
+    ├── live-environment.md
+    └── testing.md
+```
+
+### Safe Migration Plan (Do NOT Execute While an ISO Build Is Running!)
+
+1. **Wait for active rebuild to complete** and verify the rebuilt minimal ISO in QEMU.
+2. **Commit** the verified SDDM credential hint changes (`Main.qml`, `README.md`, `docs/live-environment.md`) plus this governance/docs foundation.
+3. **Branch**: `git checkout -b chore/monorepo-layout`.
+4. **Move archiso profile with `git mv`** (preserves full git history!):
+   - `profiledef.sh`, `pacman.conf`, `packages.x86_64*`, `airootfs/`, `grub/`, `syslinux/` → `iso/`
+   - `setup.sh` → `scripts/setup-host.sh` (optionally keep a thin `./setup.sh` shim calling `scripts/setup-host.sh` so muscle memory & docs keep working)
+5. **Update paths in**:
+   - `Makefile` (`PROFILE_DIR ?= iso`, `mkarchiso ... "$(PROFILE_DIR)"`)
+   - `.github/workflows/ci.yml`
+   - `docs/building.md`, `docs/testing.md`, `AGENTS.md`, `README.md`
+6. **Verify**:
+   - `make check` passes
+   - `make build VARIANT=minimal` builds cleanly from `iso/`
+   - `make test-bios` & `make test-efi` boot cleanly
+7. **Merge** to `master` before starting Phase 1 PKGBUILDs.

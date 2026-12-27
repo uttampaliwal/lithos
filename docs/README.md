@@ -1,0 +1,40 @@
+# Lithos Documentation Index
+
+One-stop documentation hub for **Lithos Linux** (and the handoff plan to the future separate **from-scratch Rust OS** project).
+
+> **New here or an AI agent?** Start with [AGENTS.md](../AGENTS.md) first, then pick your reading path below.
+
+## Core Strategy & Engineering Docs
+
+| Document | Purpose |
+|----------|---------|
+| [AGENTS.md](../AGENTS.md) | Canonical rules, invariants, commands, known bugs, and Definition of Done for AI agents & contributors |
+| [ROADMAP.md](ROADMAP.md) | Master phased plan: Alpha ISO → EndeavourOS/CachyOS-grade daily driver → separate scratch Rust OS |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Full audit of current codebase + exact bugs found + target monorepo structure + migration plan + subsystem designs |
+| [DECISIONS.md](DECISIONS.md) | Architecture Decision Records (ADR-0001 to ADR-0009) explaining every major technical choice |
+| [STANDARDS.md](STANDARDS.md) | Standards for PKGBUILDs, Archiso, Bash, Python, QML, Calamares, boot/Btrfs, security, commits, and CI |
+| [AI_GUIDE.md](AI_GUIDE.md) | How to collaborate effectively with AI coding agents (session startup, prompt templates, verification matrix) |
+| [RUST_OS_BRIDGE.md](RUST_OS_BRIDGE.md) | Detailed technical roadmap for the future **from-scratch Rust OS** (separate repo, decoupled from Lithos Linux) |
+
+## Operational Docs (Current Live ISO)
+
+| Document | Purpose |
+|----------|---------|
+| [building.md](building.md) | Host prerequisites, `setup.sh`, `make build`, variants, `WORK_DIR`, static checks |
+| [live-environment.md](live-environment.md) | Booting (USB/Ventoy), live credentials, SDDM/Plasma 6 Wayland, enabled services, `lithpkg`, `archinstall` |
+| [testing.md](testing.md) | QEMU BIOS/UEFI boot testing, verification checklist, headless/serial debugging |
+
+## Governance Docs
+
+| Document | Purpose |
+|----------|---------|
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Branching, PR checklist, licensing, architecture change process |
+| [SECURITY.md](../SECURITY.md) | Current Alpha security posture, key management rules, vulnerability reporting |
+| [LICENSE](../LICENSE) | GNU GPL v3.0-only |
+
+## Reading Paths
+
+- **AI coding agent starting a task**: `AGENTS.md` → `docs/AI_GUIDE.md` → relevant section of `docs/ARCHITECTURE.md` or `docs/ROADMAP.md`
+- **Building & testing today's ISO**: `docs/building.md` → `docs/testing.md` → `docs/live-environment.md`
+- **Designing a new subsystem (repo, installer, kernel, desktop)**: `docs/DECISIONS.md` → `docs/ARCHITECTURE.md` → `docs/STANDARDS.md`
+- **Planning the long-term Rust OS**: `docs/ROADMAP.md` (Exit Gate) → `docs/RUST_OS_BRIDGE.md`

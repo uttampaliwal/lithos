@@ -1,0 +1,36 @@
+# Security Policy
+
+## Scope
+
+This policy covers Lithos Linux (`lithos` repository), its build scripts, package repository tooling, installer configuration, and official release ISOs/packages.
+
+## Supported Versions
+
+Lithos is currently in **pre-production Alpha** (`1.0.0` live ISO milestone). Only the latest commit on `master` receives fixes. Do not deploy the current Alpha ISO as a production workstation or server without completing the hardening milestones in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Known Security Posture (Current Alpha)
+
+| Area | Current Status | Planned Fix |
+|------|----------------|-------------|
+| Live credentials | `lithos`/`lithos` and `root`/`lithos` with `NOPASSWD: ALL` for `wheel` (intentional on live ISO only) | Strict live-vs-installed separation in Phase 1; never copied to disk |
+| Package signatures | Remote repos require `SigLevel = Required DatabaseOptional`; live `pacman.conf` currently has `LocalFileSigLevel = Optional TrustAll` | Remove `TrustAll` in Phase 0; add signed `[lithos]` repo + `lithos-keyring` in Phase 1 |
+| Secure Boot | Not supported (disable in firmware to boot ISO) | `sbctl` / shim evaluation & signed UKI/bootloader plan in Phase 5 |
+| Installed firewall | `firewalld` installed in `full` only, not enabled by default | Enable safe default firewall profile (e.g. `ufw` or `firewalld`) on installed systems in Phase 3 |
+| MAC (AppArmor) | `apparmor` installed in `full` only, not configured | Evaluate default AppArmor profile vs simplicity ADR in Phase 3 |
+| Disk encryption | Only via stock `archinstall` prompts | First-class LUKS2 encryption (with optional TPM2 unlock) in Calamares (Phase 2) |
+| Release checksums | Local `sha256sum` via `make iso-info` | Automated SHA-256 + detached GPG signatures + reproducible build manifests in Phase 6 |
+
+## Key Management Rules
+
+1. **Private keys never enter git.** Signing keys for `[lithos]` pacman packages, ISO releases, and Secure Boot live exclusively in offline hardware-backed storage or protected CI secrets.
+2. Public keys are distributed via the versioned `lithos-keyring` package and published fingerprints on the project release page.
+3. Rotate signing keys immediately if compromise is suspected; follow a documented revocation/transition period in `lithos-keyring`.
+
+## Reporting a Vulnerability
+
+Do **not** open a public GitHub issue for exploitable security vulnerabilities (e.g., privilege escalation on installed systems, package signature bypass, installer command injection, compromised signing pipeline).
+
+Report privately via GitHub Security Advisories on the repository (`https://github.com/uttampaliwal/lithos/security/advisories`) or contact the repository maintainer directly. Include:
+- Affected component/file/commit
+- Reproduction steps or proof of concept
+- Potential impact and suggested mitigation (if known)

@@ -1,0 +1,71 @@
+# Architecture Decision Records (ADRs)
+
+Concise records of major technical decisions for Lithos. Status values: **Accepted**, **Proposed**, **Superseded**.
+
+To change an **Accepted** decision, add a new ADR that supersedes it rather than silently reversing it.
+
+---
+
+## ADR-0001: Arch Linux Rolling Base + Signed Custom `[lithos]` Repo
+- **Status**: Accepted
+- **Context**: Lithos needs fresh kernels, Plasma 6, Mesa/Vulkan, broad hardware support, and manageable maintenance for a small team.
+- **Decision**: Base on official Arch Linux repositories (`core`, `extra`, `multilib`) plus a small, GPG-signed `[lithos]` repository for Lithos-specific branding, configs, tools, installer assets, and optional kernel.
+- **Alternatives rejected**:
+  - *Debian/Ubuntu base*: slower desktop/kernel stack, weaker fit with rolling Plasma 6 & CachyOS-style goals.
+  - *Pure archiso respin with no repo*: cannot deliver Lithos updates to installed systems; forces copy-hack installers.
+- **Consequences**: Must maintain GPG key hygiene, clean chroot builds (`devtools`), and watch Arch manual-intervention news.
+
+## ADR-0002: PKGBUILD-First Distribution (Shrink `airootfs/` to Live-Only)
+- **Status**: Accepted (enforced starting Phase 1)
+- **Context**: Currently branding, skel, `lithpkg`, SDDM theme, and Plymouth theme live as loose files inside `airootfs/` and `customize_airootfs.sh`, causing duplication and preventing installed systems from receiving clean updates.
+- **Decision**: Package every installed-system component as a `PKGBUILD` in `packages/` served from `[lithos]`. Reserve `iso/airootfs/` exclusively for live-medium concerns (`lithos` live user, `NOPASSWD` sudo, `pacman-init`, `archiso` hooks, live login hint).
+- **Consequences**: Initial setup effort in Phase 1 pays off massively in installer cleanliness, upgradeability, and zero drift.
+
+## ADR-0003: Calamares as Primary Graphical Installer (+ `archinstall` CLI Fallback)
+- **Status**: Proposed (to confirm in Phase 2)
+- **Context**: Stock `archinstall` installs vanilla Arch and provides weak desktop branding/onboarding for users expecting EndeavourOS/CachyOS usability.
+- **Decision**: Adopt **Calamares** as the flagship GUI installer supporting both Offline (fast copy of curated Plasma 6 image) and Online (netinstall component selection) modes. Keep `lithos-install --cli` wrapping a Lithos-configured `archinstall` profile for headless/SSH installs.
+- **Alternatives rejected**:
+  - *Custom installer from scratch*: high risk of data loss bugs (partitioning/LUKS/EFI); poor ROI before distro is mature.
+  - *Stock `archinstall` only*: does not meet EndeavourOS/CachyOS UX bar.
+- **Consequences**: Must maintain `lithos-calamares-config` across Calamares/Qt6 updates.
+
+## ADR-0004: Default Filesystem & Bootloader Strategy
+- **Status**: Proposed (to confirm in Phase 2)
+- **Context**: Rolling-release users need safe rollback after bad updates, plus modern UEFI simplicity and legacy BIOS compatibility.
+- **Decision**:
+  - Default filesystem: **Btrfs** with standard subvolumes (`@`, `@home`, `@log`, `@pkg`, `@snapshots`), `zstd:3`, `noatime`, plus `snapper` + `snap-pac`. Offer **ext4** and **LUKS2** encryption.
+  - Bootloader: **systemd-boot** default on UEFI (simple, fast, Arch-idiomatic) with **GRUB** offered for BIOS and UEFI Btrfs-snapshot booting (`grub-btrfs`). Evaluate **Limine** later if snapshot-boot on unified loader becomes simpler.
+- **Consequences**: Calamares partitioning presets and post-install hooks must handle both bootloaders cleanly and be tested in CI QEMU.
+
+## ADR-0005: Desktop Strategy — Plasma 6 Wayland Flagship, Flavours Later
+- **Status**: Accepted
+- **Context**: Supporting 5 desktops early explodes QA surface and delays core installer/repo maturity.
+- **Decision**: **KDE Plasma 6 (Wayland)** is the flagship desktop until Phase 6 completes. SDDM stays on `DisplayServer=x11` greeter for stability until SDDM Wayland greeter passes hardware testing. Additional flavours (Hyprland, COSMIC/GNOME, Server) enter in Phase 7 via Calamares online profiles.
+- **Consequences**: Faster path to a rock-solid daily driver; clean modular `lithos-desktop-<flavour>` meta-packages enable expansion later.
+
+## ADR-0006: `lithpkg` Scope & Honesty Contract
+- **Status**: Accepted
+- **Context**: Many hobby distros ship deceptive wrappers claiming universal `.deb`/`.rpm`/`.snap` support.
+- **Decision**: `lithpkg` is an honest, minimal front-end over **pacman** and **Flatpak** (with optional opt-in AUR adapter in Phase 3, never silently forced). Unsupported formats (`.deb`, `.rpm`, `.lpk`, `.snap`) fail explicitly with clear migration guidance.
+- **Consequences**: High user trust, predictable debugging, zero silent breakage of the pacman database.
+
+## ADR-0007: Live-Only vs. Installed Security Boundary
+- **Status**: Accepted
+- **Context**: Live media needs `lithos:lithos` and `NOPASSWD: ALL` for frictionless testing; copying those to disk would be a severe security vulnerability.
+- **Decision**: Strict hard separation. Installed systems **never** receive live credentials, `NOPASSWD` sudo, `pacman-init.service`, tmpfs keyring mounts, live login hint banners, or `LocalFileSigLevel = TrustAll`.
+- **Consequences**: Installer post-install verification tests MUST explicitly assert these live artifacts do not exist on target disk.
+
+## ADR-0008: Evidence-Based Performance Tuning & Secure Boot Path
+- **Status**: Accepted
+- **Context**: CachyOS-style performance requires real engineering, not copy-pasted placebo `sysctl`/compiler flags. Secure Boot shim signing requires legal/Microsoft CA onboarding not feasible in Alpha.
+- **Decision**:
+  - Performance tweaks and any `linux-lithos` kernel require published reproducible benchmarks before becoming defaults.
+  - Secure Boot starts with documented `sbctl` + optional UKI self-enrollment (Phase 5) before considering external shim signing.
+- **Consequences**: Honest, reproducible engineering; clear upgrade path later.
+
+## ADR-0009: Complete Separation of Future From-Scratch Rust OS
+- **Status**: Accepted
+- **Context**: The user's long-term vision includes a completely from-scratch OS written in Rust. Mixing `no_std` kernel code, bootloaders, and OS images inside an Archiso Linux distro repo creates conflicting toolchains, CI, licensing/design goals, and AI context pollution.
+- **Decision**: Build the from-scratch Rust OS in a **separate repository** (e.g. `lithos-os` / `lithos-kernel`), starting once Lithos Linux is a stable daily driver (Phase 2/3+). Track the handoff blueprint in [RUST_OS_BRIDGE.md](RUST_OS_BRIDGE.md).
+- **Consequences**: Both projects stay focused, professional, and easy for humans and AI agents to navigate.
