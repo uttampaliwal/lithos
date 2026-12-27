@@ -255,7 +255,7 @@ for pkg_dir in "${package_dirs[@]}"; do
 
         if [[ -n "$GPG_KEY" ]]; then
             info "Signing $(basename -- "$pkgfile") with key $GPG_KEY"
-            gpg --yes --no-armor --detach-sign --use-agent \
+            gpg --yes --no-armor --detach-sign \
                 --local-user "$GPG_KEY" "$pkgfile"
         fi
 

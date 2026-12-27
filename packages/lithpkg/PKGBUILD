@@ -8,6 +8,8 @@ pkgdesc="Honest package management front-end for pacman and Flatpak"
 arch=('any')
 url="https://github.com/uttampaliwal/lithos"
 license=('GPL-3.0-only')
+# namcap flags 'pacman' as unused because lithpkg calls it via subprocess.run;
+# keep the explicit runtime dependency so pacman is guaranteed to be present.
 depends=('python' 'pacman')
 optdepends=(
     'flatpak: Flatpak application management'
