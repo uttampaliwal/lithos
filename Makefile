@@ -42,7 +42,7 @@ ifneq ($(filter $(VARIANT),minimal full),$(VARIANT))
 $(error VARIANT must be 'minimal' or 'full' (got '$(VARIANT)'))
 endif
 
-.PHONY: help check check-packages build iso-info test test-bios test-efi clean install-deps
+.PHONY: help check check-packages build iso-info test test-bios test-efi test-unit clean install-deps
 
 help: ## Show this help message
 	@echo "$(DISTRO_NAME) $(VERSION) build system"
@@ -83,7 +83,20 @@ check: ## Run static checks (shell/Python/GRUB/QML/package lists)
 				exit 1; \
 			fi; \
 		done; \
+		if command -v pytest >/dev/null 2>&1; then \
+			echo "Running lithpkg unit tests..."; \
+			pytest -q tests/unit; \
+		else \
+			echo "pytest not found; skipping unit tests (install python-pytest or use CI)"; \
+		fi; \
 		echo "Static checks passed."
+
+test-unit: ## Run lithpkg unit tests (requires pytest)
+	@if ! command -v pytest >/dev/null 2>&1; then \
+		echo "pytest is required for test-unit (install python-pytest)" >&2; \
+		exit 1; \
+	fi
+	@pytest -q tests/unit
 
 check-packages: ## Verify every package exists in the configured Arch repositories
 	@set -uo pipefail; fail=0; \

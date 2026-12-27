@@ -33,7 +33,8 @@ jobs:
             setup.sh \
             profiledef.sh \
             airootfs/root/customize_airootfs.sh \
-            airootfs/usr/local/bin/lithos-install
+            airootfs/usr/local/bin/lithos-install \
+            scripts/qemu-smoke.sh
 
       - name: Validate JSON and TOML dotfiles
         run: |
@@ -59,13 +60,8 @@ jobs:
           print("All validated JSON/TOML files parsed cleanly.")
           PY
 
-      - name: Run unit tests (when tests/unit exists)
-        run: |
-          if [ -d tests/unit ]; then
-            pytest -q tests/unit
-          else
-            echo "No tests/unit directory yet (scheduled for Phase 0)."
-          fi
+      - name: Run unit tests
+        run: make test-unit
 
 # Future jobs (Phase 0/1/6 — see docs/ROADMAP.md):
 # - package-build: clean chroot PKGBUILD build + namcap for packages/*

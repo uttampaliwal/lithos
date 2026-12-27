@@ -7,6 +7,7 @@
 
 # Temporary or generated files
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *.swp
 *.swo
