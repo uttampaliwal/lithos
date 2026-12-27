@@ -483,6 +483,27 @@ Rectangle {
                 onClicked: root.doLogin()
             }
 
+            // Live-session credential hint
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                radius: 7
+                color: Qt.rgba(0, 0.85, 1, 0.08)
+                border.color: Qt.rgba(0, 0.85, 1, 0.28)
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "LIVE LOGIN  //  username: lithos   password: lithos"
+                    color: root.accentSoft
+                    font.family: "Cascadia Code"
+                    font.pixelSize: 10
+                    font.letterSpacing: 0.6
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
             // Power actions (only shown when the greeter allows them)
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter

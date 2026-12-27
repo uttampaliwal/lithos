@@ -39,6 +39,22 @@ namespace when run as a regular user. Output is written to
 
 For full instructions, see [docs/building.md](docs/building.md).
 
+## Booting the ISO
+
+Write the ISO to a USB drive, boot it in a virtual machine, or copy it to a
+Ventoy USB drive and select it from the Ventoy menu. Both BIOS and UEFI boot
+are supported. Secure Boot is not supported; disable it if the firmware refuses
+to boot the ISO. If Ventoy's normal mode fails on a UEFI system, try Ventoy's
+GRUB2 mode. Verify the ISO checksum before booting.
+
+```bash
+# Example: write the default ISO to a USB device (replace /dev/sdX)
+sudo dd if=out/lithos-1.0.0-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```
+
+Live changes are in-memory only and are lost on reboot; persistence is not
+implemented yet.
+
 ## Features
 
 - **Arch Linux base, official repositories only** — `core`, `extra`, and
@@ -59,7 +75,8 @@ For full instructions, see [docs/building.md](docs/building.md).
 
 ## Live credentials
 
-Autologin is intentionally disabled so the SDDM login screen is shown.
+Autologin is intentionally disabled so the SDDM login screen is shown. The
+default live credentials are also displayed on the SDDM login card.
 
 | Account | Password | Notes |
 |---------|----------|-------|
@@ -132,7 +149,11 @@ lithos-install
 
 `lithos-install` elevates with `sudo` if needed and executes `archinstall`.
 There is no custom installer or unattended answer file yet; review
-`archinstall` prompts carefully before writing to a disk.
+`archinstall` prompts carefully before writing to a disk. `archinstall`
+installs a standard Arch Linux system with the packages and settings chosen in
+its prompts; it does not yet copy the Lithos live desktop theme, `lithpkg`,
+`/etc/os-release` branding, or other live-only customizations to the target
+disk.
 
 ## Building and testing
 

@@ -2,10 +2,19 @@
 
 This page describes what to expect after booting the Lithos ISO.
 
+## Boot media
+
+The ISO supports BIOS and UEFI boot and can be written directly to a USB drive
+or copied to a Ventoy USB drive and selected from the Ventoy menu. Secure Boot
+is not supported; disable it if the firmware refuses to boot the ISO. If
+Ventoy's normal mode fails on a UEFI system, try its GRUB2 mode. Live changes
+are in-memory only and are lost on reboot; persistence is not implemented yet.
+
 ## Login
 
 The live image boots to **SDDM** with the custom Lithos greeter theme. Autologin
-is intentionally disabled so the login screen and theme are exercised.
+is intentionally disabled so the login screen and theme are exercised. The
+default live credentials are also displayed on the SDDM login card.
 
 | Account | Password | Notes |
 |---------|----------|-------|
@@ -71,8 +80,12 @@ lithos-install
 `lithos-install` is a small wrapper that checks for `archinstall`, elevates with
 `sudo` when run as `lithos`, and passes all arguments through to `archinstall`.
 Lithos does not currently ship a custom installer or custom archinstall
-configuration, so follow `archinstall` prompts carefully. Installing to disk can
-destroy data; back up anything important and verify the selected disk.
+configuration, so follow `archinstall` prompts carefully. `archinstall` installs
+a standard Arch Linux system with the packages and settings chosen in its
+prompts; it does not yet copy the Lithos live theme, `lithpkg`, os-release
+branding, or other live-only customizations to the installed system. Installing
+to disk can destroy data; back up anything important and verify the selected
+disk.
 
 ## Package management with lithpkg
 
