@@ -38,7 +38,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 - [x] Baseline GitHub Actions CI workflow (`.github/workflows/ci.yml`)
 - [x] Finish verifying the in-flight minimal ISO build (with SDDM credential hint) and commit current `Main.qml`, `README.md`, `docs/live-environment.md` changes
 - [ ] Clean up stale `out.old/` (confirm with user before deleting)
-- [ ] Fix every concrete bug listed in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found):
+- [x] Fix Phase 0 config audit bugs from [ARCHITECTURE.md §2](ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found):
   - Remove `TrustAll` from live `pacman.conf`; align `Architecture = auto`; guard `CheckSpace`
   - Fix `.bashrc` (`\u@\h`, remove global Wayland/KDE exports, add `pciutils` or remove `lspci` dependency)
   - Fix `.config/micro/settings.json` (valid JSON)
@@ -46,9 +46,10 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - Fix `.config/nvim/init.lua` (`<leader>` mapping conflict)
   - Align icon theme (`papirus-icon-theme` vs `breeze-dark`) and Plasma look-and-feel defaults
   - Reconcile stale comments in `packages.x86_64.minimal`
-- [ ] Restructure repo into target monorepo layout (`iso/`, `packages/`, `installer/`, `tools/`, `configs/`, `scripts/`, `tests/`, `docs/`) and update `Makefile` + CI paths
-- [ ] Add `shellcheck` + `pytest` unit tests for `lithpkg` (parsing, validation, unsupported-format rejection, doctor logic via mocks)
-- [ ] Add automated headless QEMU serial smoke-test script (`scripts/qemu-smoke.sh`) verifying boot to login target + service health
+  - Remaining architectural items from §2 (live-only boundary, `lithpkg` packaging) are tracked under Phase 1
+- [ ] Restructure repo into target monorepo layout (`iso/`, `packages/`, `installer/`, `tools/`, `configs/`, `scripts/`, `tests/`, `docs/`) and update `Makefile` + CI paths (deferred to a dedicated follow-up branch after the 0.2.0 cleanup commits)
+- [x] Add `shellcheck` + `pytest` unit tests for `lithpkg` (parsing, validation, unsupported-format rejection, doctor logic via mocks)
+- [x] Add automated headless QEMU serial smoke-test script (`scripts/qemu-smoke.sh`) verifying boot to login target + service health
 
 ### Exit Gate
 - `make check`, `make check-packages`, `pytest`, and `shellcheck` all pass in CI
@@ -74,7 +75,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - `lithpkg` (canonical CLI package replacing the `airootfs/usr/local/bin/lithpkg` mirror)
   - `lithos-hooks` (pacman hooks: kernel/mkinitcpio/grub/snapshot hooks, clean cache notices)
 - [ ] Add `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`)
-- [ ] Host `[lithos]` repo (initial: GitHub Releases / Cloudflare R2 / static HTTPS mirror with CDN)
+- [ ] Host `[lithos]` repo (initial: GitHub Releases for repository artifacts and metadata per ADR-0013, with an external mirror/object-storage plan for ISOs because GitHub Releases caps assets at 2 GiB and the minimal ISO already exceeds that)
 - [ ] Update `iso/pacman.conf` and `iso/packages.x86_64.*` to install Lithos components **from `[lithos]`**
 - [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner)
 
@@ -128,14 +129,14 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - `snapper` + `snap-pac` (automatic pre/post snapshots on every pacman upgrade!) + `grub-btrfs` / `btrfs-assistant` (or Limine snapshots if evaluated)
 - [ ] **Sane Desktop & System Defaults**:
   - `zram-generator` (fast compressed RAM swap)
-  - `firewalld` or `ufw` enabled with safe desktop defaults (document ADR choice)
+  - `firewalld` enabled by default with safe desktop defaults on installed systems (ADR-0011)
   - `fstrim.timer`, `paccache.timer`, `systemd-timesyncd`, `systemd-oomd` (or earlyoom tuned safely)
   - Printing (`cups` + `system-config-printer` / optional toggle in installer)
   - Media codecs, fonts (emoji, CJK, programming fonts), archive tools, `xdg-user-dirs`
   - Power management (`power-profiles-daemon` / laptop battery care notes)
   - Clean KDE Plasma 6 layout, keyboard shortcuts, Dolphin defaults, Spectacle, discover/Flatpak integration notes
 - [ ] **Upgrade `lithpkg`**:
-  - Clean separation: pacman + Flatpak + optional AUR adapter (explicit opt-in, e.g. `paru`/`yay`, **never** silently installed if user doesn't want it)
+  - Clean separation: pacman + Flatpak + opt-in AUR adapter `paru` packaged in `[lithos]` (ADR-0010; **never** silently installed or invoked)
   - `--json` machine-readable output for GUI/AI integration
   - Snapper/transaction awareness & clearer error recovery hints (e.g. `.pacnew` diff helper via `pacdiff`)
   - Honest local `.pkg.tar.*` guidance or explicit `lithpkg install-local` wrapper calling `pacman -U`
@@ -212,6 +213,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - Tag-triggered release (`v1.0.0`, `v1.1.0`, ...)
   - Generates `lithos-<ver>-x86_64.iso`, `.sha256`, `.sig` (detached GPG), `pkglist.txt` (exact package versions SBOM/manifest), and release notes changelog
   - Publishes checksums + GPG fingerprints
+  - Respects GitHub Releases' 2 GiB per-asset limit (ADR-0013) or publishes ISO assets via external mirror/CDN
 - [ ] **Physical Hardware QA Matrix**:
   - Standardized test checklist covering: UEFI, Legacy BIOS, Secure Boot, Wi-Fi/Ethernet, Bluetooth, Suspend/Resume, Audio/Mic, GPU acceleration, Installer (Btrfs+LUKS2, ext4), Snapshot rollback, Rolling upgrade after 30 days
 - [ ] **Website / Download / Mirror Hygiene** (when going public):

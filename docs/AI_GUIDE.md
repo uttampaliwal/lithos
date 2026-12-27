@@ -56,11 +56,12 @@ Copy-paste these prompts when starting a new AI session on Lithos:
 |-------------|-------------------------------|
 | Docs only (`*.md`) | Check relative links exist, `git diff` clean |
 | Shell script | `bash -n`, `shellcheck` (if available) |
-| Python (`lithpkg`, helpers) | `ast.parse`, `pytest` (once added), CLI smoke (`--version`, `--help`) |
+| Python (`lithpkg`, helpers) | `ast.parse`, `pytest` (`make test-unit`), CLI smoke (`--version`, `--help`) |
 | Dotfiles / configs | Parse with real tool (`json.tool`, `tomllib`, etc.) |
 | Package lists | `make check` + `make check-packages` |
 | GRUB / Syslinux | `grub-script-check` + QEMU BIOS/UEFI boot |
 | SDDM / Plymouth / Plasma | `qmllint` + QEMU boot screenshot/visual verification |
+| Automated boot smoke | Build ISO with `console=ttyS0`; run `scripts/qemu-smoke.sh bios` and `scripts/qemu-smoke.sh efi` |
 | Installer / partitioning | Automated QEMU UEFI + BIOS install + post-install invariant checks |
 | Repo / signing (`packages/`) | Clean chroot build + `namcap` + `pacman -Syu` signature test |
 

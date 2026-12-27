@@ -13,7 +13,7 @@ This file is the **single source of truth** for AI coding agents and human contr
 | Fact | Value |
 |------|-------|
 | Project | Lithos Linux (x86_64 rolling release, `ID=lithos`, `ID_LIKE=arch`) |
-| Current stage | **Phase 0 / Alpha live ISO** — BIOS/UEFI boot, SDDM + Plasma 6 Wayland, `lithpkg`, stock `archinstall` launcher |
+| Current stage | **Phase 0 / Alpha 0.2.0 live ISO** — BIOS/UEFI boot, SDDM + Plasma 6 Wayland, `lithpkg`, stock `archinstall` launcher |
 | Target stage | **EndeavourOS / CachyOS-grade daily-driver distro** — signed `[lithos]` repo, PKGBUILD-first packages, Calamares installer, Btrfs + snapshots, Welcome/Assistant tools, hardware/GPU handling, automated CI/signing/QEMU smoke tests |
 | License | `GPL-3.0-only` |
 | Canonical docs index | [docs/README.md](docs/README.md) |
@@ -39,8 +39,8 @@ This file is the **single source of truth** for AI coding agents and human contr
 
 **Always check the live repository before assuming target directories exist.**
 
-- **Current layout (root-level archiso profile)**: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`, `tools/lithpkg/lithpkg.py`, `Makefile`, `setup.sh`, `docs/`.
-- **Target layout (Phase 0 migration — after active ISO build is finished & committed)**: `iso/` (archiso profile), `packages/` (PKGBUILDs for `[lithos]` repo), `installer/` (Calamares config & modules), `tools/` (`lithpkg`, `lithos-welcome`, `lithos-assistant`, `lithos-doctor`), `configs/` (shared base config templates), `scripts/` (build, repo, sign, smoke-test helpers), `tests/` (unit, integration, QEMU smoke), `docs/`.
+- **Current layout (root-level archiso profile)**: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`, `tools/lithpkg/lithpkg.py`, `scripts/qemu-smoke.sh`, `tests/unit/test_lithpkg.py`, `Makefile`, `setup.sh`, `docs/`.
+- **Target layout (remaining Phase 0 migration — deferred to a dedicated follow-up branch)**: `iso/` (archiso profile), `packages/` (PKGBUILDs for `[lithos]` repo), `installer/` (Calamares config & modules), `tools/` (`lithpkg`, `lithos-welcome`, `lithos-assistant`, `lithos-doctor`), `configs/` (shared base config templates), `scripts/` (build, repo, sign, smoke-test helpers), `tests/` (unit, integration, QEMU smoke), `docs/`.
 - See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-target-monorepo-structure--migration-plan) for the exact migration procedure.
 
 ### Active Uncommitted / In-Flight Build Guardrail
@@ -76,7 +76,7 @@ Before running `make build`, `make clean`, or moving profile files:
 1. **Never commit private GPG keys, Secure Boot private keys, signing tokens, SSH keys, API keys, or user passwords** (the only allowed plaintext password in git is the documented live ISO credential `lithos` / `lithos`).
 2. **Never weaken pacman signature verification** in production configs.
    - `SigLevel = Required DatabaseOptional` is mandatory for remote repos.
-   - Avoid `TrustAll` for `LocalFileSigLevel` on installed systems (known bug in current live `pacman.conf`; fix to `Optional` in Phase 0).
+   - Use `LocalFileSigLevel = Optional` for local package files; never ship `TrustAll` in live or installed pacman configs.
 3. **Never add `--overwrite '*'` by default**, disable TLS verification (`curl -k`, HTTP mirrors), or run unreviewed remote `curl | sh` scripts.
 4. **Never add `NOPASSWD: ALL` to installed systems.** Installed users get standard `%wheel ALL=(ALL:ALL) ALL`.
 5. **No arbitrary AUR execution during ISO build.** Official Arch repos + signed `[lithos]` repo only for ISO builds. AUR access on installed systems is opt-in (via documented helper or `makepkg`).
@@ -85,7 +85,7 @@ Before running `make build`, `make clean`, or moving profile files:
 - **Bash**: `#!/usr/bin/env bash`, `set -euo pipefail`, quote all variable expansions (`"$var"`), pass `bash -n` and `shellcheck` (when installed).
 - **Python**: Python 3.11+ style, type annotations, stdlib-first for core tools (`lithpkg`, build scripts), no bare `except:`, unit tests for pure logic.
 - **QML / SDDM**: Qt6-compatible QML (`Theme-API=2.0`, `QtVersion=6`), must pass `qmllint`. Never hardcode broken font/asset paths.
-- **JSON / TOML / INI**: Validate syntax! (Example bug already found: `.config/micro/settings.json` currently contains INI syntax instead of JSON.)
+- **JSON / TOML / INI**: Validate syntax! (For example, `.config/micro/settings.json` must remain valid flat JSON; CI validates all JSON/TOML.)
 - **Environment variables in `.bashrc`**: Never force `QT_QPA_PLATFORM=wayland`, `GDK_BACKEND=wayland`, or `XDG_CURRENT_DESKTOP=KDE` globally inside shell rc files — they break X11 apps, SSH, and alternative desktops/WMs. Put session env in proper session/display-manager files.
 - **Never hardcode username `lithos` in shared skel** (`PS1` must use `\u@\h`, not `lithos@\h`).
 
@@ -104,8 +104,9 @@ Before running `make build`, `make clean`, or moving profile files:
 # 1. Install build & test dependencies on Arch host (does not modify host lithpkg/Flatpak)
 ./setup.sh
 
-# 2. Static validation (shell, Python, lithpkg mirror, GRUB, QML, duplicate packages)
+# 2. Static validation (shell, Python, lithpkg mirror, GRUB, QML, duplicate packages, unit tests when pytest is present)
 make check
+make test-unit
 
 # 3. Verify every package exists in official Arch repos (needs synced host pacman db)
 make check-packages
@@ -120,32 +121,33 @@ make iso-info
 # 6. Boot tests in QEMU
 make test-bios
 make test-efi
+
+# 7. Automated headless serial smoke test (ISO must include console=ttyS0)
+make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+scripts/qemu-smoke.sh bios
+scripts/qemu-smoke.sh efi
 ```
 
 > Never run `make build` as `root` unless debugging a specific chroot issue; normal builds run unprivileged via `unshare`.
 
 ---
 
-## 5. Known Concrete Bugs in Current Code (Tracked Backlog)
+## 5. Remaining Known Architectural Gaps (Tracked Backlog)
 
-See full details and file links in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found):
+The config audit bugs from [docs/ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found) are fixed in `0.2.0` (see the status column there). Remaining items:
 
-1. `airootfs/usr/share/lithos/config/pacman.conf` uses `LocalFileSigLevel = Optional TrustAll`, `Architecture = x86_64`, and `CheckSpace` (drifts from root `pacman.conf`).
-2. `airootfs/usr/share/lithos/skel/.bashrc` hardcodes `lithos@\h` in `PS1`, exports Wayland/KDE vars globally, and calls `lspci` (`pciutils` missing from minimal list).
-3. `airootfs/usr/share/lithos/skel/.config/micro/settings.json` is not valid JSON.
-4. `airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` references missing `theme=Daemon2`.
-5. `airootfs/usr/share/lithos/skel/.config/nvim/init.lua` maps `<leader>` alone to `:nohlsearch<CR>`, conflicting with `<leader>w`, `<leader>q`, `<leader>ff`, etc.
-6. `airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` sets `breeze-dark` icons while minimal ships `papirus-icon-theme`, and uses `org.kde.breeze.desktop` splash.
-7. `airootfs/usr/local/bin/lithpkg` is a verbatim duplicate of `tools/lithpkg/lithpkg.py` instead of a package.
-8. Live-only vs installed-system files are not separated yet (critical before any installer copies files to disk).
-9. Zero unit tests, zero automated QEMU smoke tests, and stock `archinstall` installs plain Arch.
+1. Live-only vs. installed-system files are not separated yet (Phase 1; critical before any installer copies files to disk).
+2. `airootfs/usr/local/bin/lithpkg` is still a verbatim mirror of `tools/lithpkg/lithpkg.py` until `lithpkg` is packaged in Phase 1.
+3. Stock `archinstall` installs plain Arch and does not carry over Lithos branding, themes, or `lithpkg` (Phase 2 Calamares installer pending).
+4. Monorepo directory migration (`iso/`, `packages/`, `installer/`, etc.) is deferred to a dedicated follow-up branch.
+5. `out.old/lithos-1.0.0-x86_64.iso` remains untouched pending explicit user confirmation before deletion.
 
 ---
 
 ## 6. Definition of Done (Every PR / AI Task)
 
 Before concluding any change:
-- [ ] `make check` passes (and `shellcheck`, `pytest`, `namcap`, `makepkg --printsrcinfo` as applicable once added).
+- [ ] `make check` and `make test-unit` pass, CI `shellcheck` passes for scripts, and `namcap`/`makepkg --printsrcinfo` pass as applicable once packages exist.
 - [ ] If packages changed: `make check-packages` passes or package availability is explicitly noted as unverified (with reason).
 - [ ] If boot/SDDM/Plymouth/installer/desktop changed: QEMU BIOS + UEFI test plan executed or explicitly listed as pending user verification.
 - [ ] Docs and roadmap checklists updated honestly (no aspirational `[x]`).

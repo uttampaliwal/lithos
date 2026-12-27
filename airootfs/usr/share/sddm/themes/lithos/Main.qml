@@ -143,7 +143,7 @@ Rectangle {
                 font.letterSpacing: 4
             }
             Text {
-                text: "LIVE ENVIRONMENT  //  v1.0.0"
+                text: "LIVE ENVIRONMENT  //  v0.2.0"
                 color: root.textMuted
                 font.family: "Cascadia Code"
                 font.pixelSize: 10

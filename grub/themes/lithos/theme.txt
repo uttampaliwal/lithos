@@ -75,7 +75,7 @@ message-bg-color: "#05060f"
     left = 20%
     width = 60%
     height = 4%
-    text = "LITHOS LINUX 1.0  //  LIVE MEDIUM"
+    text = "LITHOS LINUX 0.2  //  LIVE MEDIUM"
     font = "DejaVu Sans Regular 12"
     color = "#5f7295"
     align = "center"

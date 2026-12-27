@@ -66,7 +66,7 @@ user, `mkarchiso` uses an unprivileged user namespace through `unshare`, and
 the Makefile uses the same mapping when cleaning up files owned by subordinate
 UIDs.
 
-Output: `out/lithos-1.0.0-x86_64.iso` (the exact name may include the version
+Output: `out/lithos-0.2.0-x86_64.iso` (the exact name may include the version
 from `profiledef.sh`).
 
 Useful Make variables:
@@ -105,13 +105,18 @@ output, initramfs generation, bootloader setup, and ISO creation.
 ## Static checks
 
 ```bash
-make check          # shell/Python/GRUB/QML syntax, lithpkg mirror, duplicate package check
+make check          # shell/Python/GRUB/QML syntax, lithpkg mirror, duplicate packages, unit tests if pytest is available
+make test-unit      # lithpkg unit tests (requires pytest / python-pytest)
 make check-packages # verify every package list entry exists in the Arch repos
 ```
 
-`make check` skips `grub-script-check` or `qmllint` if those optional tools are
-not installed. `make check-packages` needs a synced host pacman database
-(`sudo pacman -Sy` if it is stale or missing).
+`make check` skips `grub-script-check`, `qmllint`, or the pytest unit tests if
+those optional tools are not installed (install `python-pytest` to run them
+locally; CI runs `make test-unit` explicitly). `make check-packages` needs a
+synced host pacman database (`sudo pacman -Sy` if it is stale or missing).
+
+The automated headless smoke test in `scripts/qemu-smoke.sh` needs an ISO built
+with `console=ttyS0`; see [Testing in QEMU](testing.md#automated-serial-smoke-test).
 
 ## Cleaning
 

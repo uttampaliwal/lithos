@@ -22,7 +22,7 @@ To change an **Accepted** decision, add a new ADR that supersedes it rather than
 - **Consequences**: Initial setup effort in Phase 1 pays off massively in installer cleanliness, upgradeability, and zero drift.
 
 ## ADR-0003: Calamares as Primary Graphical Installer (+ `archinstall` CLI Fallback)
-- **Status**: Proposed (to confirm in Phase 2)
+- **Status**: Accepted (implementation in Phase 2)
 - **Context**: Stock `archinstall` installs vanilla Arch and provides weak desktop branding/onboarding for users expecting EndeavourOS/CachyOS usability.
 - **Decision**: Adopt **Calamares** as the flagship GUI installer supporting both Offline (fast copy of curated Plasma 6 image) and Online (netinstall component selection) modes. Keep `lithos-install --cli` wrapping a Lithos-configured `archinstall` profile for headless/SSH installs.
 - **Alternatives rejected**:
@@ -31,11 +31,11 @@ To change an **Accepted** decision, add a new ADR that supersedes it rather than
 - **Consequences**: Must maintain `lithos-calamares-config` across Calamares/Qt6 updates.
 
 ## ADR-0004: Default Filesystem & Bootloader Strategy
-- **Status**: Proposed (to confirm in Phase 2)
+- **Status**: Accepted (implementation in Phase 2)
 - **Context**: Rolling-release users need safe rollback after bad updates, plus modern UEFI simplicity and legacy BIOS compatibility.
 - **Decision**:
   - Default filesystem: **Btrfs** with standard subvolumes (`@`, `@home`, `@log`, `@pkg`, `@snapshots`), `zstd:3`, `noatime`, plus `snapper` + `snap-pac`. Offer **ext4** and **LUKS2** encryption.
-  - Bootloader: **systemd-boot** default on UEFI (simple, fast, Arch-idiomatic) with **GRUB** offered for BIOS and UEFI Btrfs-snapshot booting (`grub-btrfs`). Evaluate **Limine** later if snapshot-boot on unified loader becomes simpler.
+  - Bootloader: **systemd-boot** default on UEFI (simple, fast, Arch-idiomatic) and **GRUB** for BIOS. Also support **GRUB on UEFI** as a first-class option for Btrfs snapshot boot and rollback via `grub-btrfs`. Evaluate **Limine** later if snapshot-boot on unified loader becomes simpler.
 - **Consequences**: Calamares partitioning presets and post-install hooks must handle both bootloaders cleanly and be tested in CI QEMU.
 
 ## ADR-0005: Desktop Strategy — Plasma 6 Wayland Flagship, Flavours Later
@@ -69,3 +69,27 @@ To change an **Accepted** decision, add a new ADR that supersedes it rather than
 - **Context**: The user's long-term vision includes a completely from-scratch OS written in Rust. Mixing `no_std` kernel code, bootloaders, and OS images inside an Archiso Linux distro repo creates conflicting toolchains, CI, licensing/design goals, and AI context pollution.
 - **Decision**: Build the from-scratch Rust OS in a **separate repository** (e.g. `lithos-os` / `lithos-kernel`), starting once Lithos Linux is a stable daily driver (Phase 2/3+). Track the handoff blueprint in [RUST_OS_BRIDGE.md](RUST_OS_BRIDGE.md).
 - **Consequences**: Both projects stay focused, professional, and easy for humans and AI agents to navigate.
+
+## ADR-0010: Opt-In AUR Support via `paru` Built in `[lithos]`
+- **Status**: Accepted
+- **Context**: Some users need AUR packages, but Lithos must not silently execute arbitrary AUR build scripts during ISO builds or force an AUR helper on every installed system.
+- **Decision**: Build **`paru`** from a reviewed PKGBUILD and publish it in the signed `[lithos]` repository as an explicitly opt-in package. It is never installed by default, invoked implicitly by `lithpkg`, or used during ISO builds; users opt in deliberately.
+- **Consequences**: The `[lithos]` repository must track and rebuild `paru` updates like other first-party packages. ISO builds remain limited to official Arch repositories plus `[lithos]`, and `[lithos]` preserves the clean AUR opt-in boundary described in ADR-0006.
+
+## ADR-0011: Default Firewall — `firewalld` on Installed Systems
+- **Status**: Accepted
+- **Context**: Desktop users need a safe default firewall without manual setup, and the choice should be explicit instead of shipping multiple unused firewall packages.
+- **Decision**: **`firewalld`** is the default firewall on **installed** systems, enabled with a safe desktop profile by the installer. It is not part of the live ISO's default runtime path unless needed.
+- **Consequences**: The Phase 2/3 installer must enable `firewalld.service`, ship safe default zone rules that work with NetworkManager, and cover the enabled state in install verification. Until then, [SECURITY.md](../SECURITY.md) records the current Alpha gap honestly.
+
+## ADR-0012: Distro Versioning — SemVer During Alpha, CalVer Later
+- **Status**: Accepted
+- **Context**: The pre-production ISO previously carried version `1.0.0`, which overstated maturity. A clear scheme is needed for alpha snapshots and future releases.
+- **Decision**: Use **SemVer** for the distro/ISO starting at **`0.2.0`** during the Alpha phase (`0.2.0`, `0.3.0`, ..., up to `1.0.0`). Revisit and migrate to **CalVer** (for example `YYYY.MM`) via a superseding ADR once the release cadence is established. Tool and package versions remain independent (for example `lithpkg` keeps its own version).
+- **Consequences**: All distro identity strings (`profiledef.sh`, `Makefile`, `/usr/lib/os-release`, GRUB/SDDM UI, docs) stay synchronized at `0.2.0`. `lithpkg`'s `__version__` is not tied to the distro version.
+
+## ADR-0013: GitHub Releases as Initial Hosting & 2 GiB Asset Limit
+- **Status**: Accepted
+- **Context**: Lithos needs low-cost initial hosting for signed `[lithos]` repository artifacts, checksums, and release metadata, but GitHub Releases imposes a **2 GiB per-asset limit**. The current minimal ISO already exceeds that limit at roughly 2.1 GiB.
+- **Decision**: Use **GitHub Releases** for initial repository packages, metadata, checksums, and signatures. Do **not** assume full ISO assets can be hosted there: plan an external HTTPS mirror/object-storage/CDN path (for example Cloudflare R2 or a static mirror) or verified split/compressed delivery before public ISO releases.
+- **Consequences**: Phase 1/6 release tooling must check asset sizes against the 2 GiB limit, keep checksums and signatures published with release notes, and never publish truncated assets. GitHub Releases remains suitable for smaller repository artifacts and metadata.

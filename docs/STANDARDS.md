@@ -115,7 +115,7 @@ set -euo pipefail
   - `build(iso): enable persistent cow_label entry`
 - **Versioning**:
   - Packages: SemVer or upstream version + Arch `pkgrel` (`1.0.0-1`).
-  - ISO releases: `YYYY.MM.DD` or SemVer (`1.0.0`, `1.1.0`, `2.0.0`) — choose one canonical scheme before first public 1.0 release (ISO snapshots commonly use `YYYY.MM` like EndeavourOS/CachyOS/Arch, while tools use SemVer).
+  - Distro/ISO releases: SemVer during Alpha starting at `0.2.0` (`0.2.0`, `0.3.0`, ..., `1.0.0`); migrate to CalVer later via a superseding ADR (ADR-0012). Keep distro version strings synchronized across `profiledef.sh`, `Makefile`, `/usr/lib/os-release`, and UI/docs; tool versions such as `lithpkg` stay independent.
 - **Release artifacts** (Phase 6+):
   - `lithos-<version>-x86_64.iso`
   - `lithos-<version>-x86_64.iso.sha256`

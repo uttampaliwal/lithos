@@ -5,10 +5,10 @@
 
 # ISO metadata
 iso_name="lithos"
-iso_label="LITHOS_1_0"
+iso_label="LITHOS_0_2"
 iso_publisher="Lithos Project <https://github.com/uttampaliwal/lithos>"
 iso_application="Lithos - A Futuristic Linux Distribution"
-iso_version="1.0.0"
+iso_version="0.2.0"
 install_dir="lithos"
 
 # Kernel command line appended to every boot entry.

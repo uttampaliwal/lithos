@@ -6,7 +6,7 @@
 SHELL := /bin/bash
 
 DISTRO_NAME := Lithos
-VERSION := 1.0.0
+VERSION := 0.2.0
 ARCH := x86_64
 
 # Package variant: minimal (default) or full

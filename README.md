@@ -34,7 +34,7 @@ make test-efi
 
 The build does not require `sudo`: `mkarchiso` uses an unprivileged user
 namespace when run as a regular user. Output is written to
-`out/lithos-1.0.0-x86_64.iso`; the build work directory defaults to
+`out/lithos-0.2.0-x86_64.iso`; the build work directory defaults to
 `/var/tmp/lithos-work` (avoid `/tmp` if it is a small tmpfs).
 
 For full instructions, see [docs/building.md](docs/building.md).
@@ -49,7 +49,7 @@ GRUB2 mode. Verify the ISO checksum before booting.
 
 ```bash
 # Example: write the default ISO to a USB device (replace /dev/sdX)
-sudo dd if=out/lithos-1.0.0-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=out/lithos-0.2.0-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 Live changes are in-memory only and are lost on reboot; persistence is not
@@ -164,10 +164,24 @@ QEMU (`qemu-desktop`), OVMF (`edk2-ovmf`), `grub`, `squashfs-tools`, `libisoburn
 
 ```bash
 make check
+make test-unit
 make build VARIANT=minimal
 make iso-info
 make test-bios
 make test-efi
+```
+
+`make test-unit` runs the offline `lithpkg` pytest suite (requires `pytest`);
+`make check` also runs it when `pytest` is installed and skips it with a notice
+otherwise.
+
+For automated headless boot verification, build an ISO with a serial console
+and run the smoke test in BIOS or UEFI mode:
+
+```bash
+make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+scripts/qemu-smoke.sh bios
+scripts/qemu-smoke.sh efi
 ```
 
 Useful overrides:
@@ -209,8 +223,10 @@ lithos/
 ├── grub/                          # UEFI GRUB menu, loopback config, and theme assets
 ├── syslinux/                      # BIOS Syslinux menu and splash image
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
+├── scripts/qemu-smoke.sh          # Headless serial QEMU BIOS/UEFI smoke test
+├── tests/unit/test_lithpkg.py     # Offline lithpkg pytest suite
 ├── docs/                          # Building, live environment, and QEMU testing guides
-├── Makefile                       # Checks, build, ISO info, QEMU tests, clean
+├── Makefile                       # Checks, unit tests, build, ISO info, QEMU tests, clean
 ├── setup.sh                       # Arch build dependency setup
 ├── LICENSE                        # GNU GPL v3.0-only
 └── README.md

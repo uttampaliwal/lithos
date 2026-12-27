@@ -19,7 +19,7 @@ EOF
 rm -f /etc/os-release
 cat > /usr/lib/os-release <<'EOF'
 NAME="Lithos"
-PRETTY_NAME="Lithos Linux 1.0.0"
+PRETTY_NAME="Lithos Linux 0.2.0"
 ID=lithos
 ID_LIKE=arch
 BUILD_ID=rolling
@@ -30,7 +30,7 @@ SUPPORT_URL="https://github.com/uttampaliwal/lithos/issues"
 BUG_REPORT_URL="https://github.com/uttampaliwal/lithos/issues"
 LOGO=lithos
 IMAGE_ID=lithos
-IMAGE_VERSION=1.0.0
+IMAGE_VERSION=0.2.0
 EOF
 ln -s ../usr/lib/os-release /etc/os-release
 

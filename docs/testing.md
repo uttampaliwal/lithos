@@ -45,6 +45,33 @@ You can pass extra QEMU arguments with `QEMU_EXTRA`, for example to use VNC:
 make test-bios QEMU_DISPLAY=none QEMU_EXTRA="-vnc 127.0.0.1:1"
 ```
 
+## Automated serial smoke test
+
+`scripts/qemu-smoke.sh` boots an ISO headlessly in QEMU, connects to the serial
+console, logs in as `lithos` / `lithos`, and checks basic live-system health
+(`/etc/os-release`, live user, `graphical.target`, SDDM, NetworkManager, and
+`lithpkg`).
+
+The ISO must include `console=ttyS0` in its boot configuration. Rebuild it with
+a serial-enabled kernel command line first:
+
+```bash
+make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+scripts/qemu-smoke.sh bios
+scripts/qemu-smoke.sh efi
+```
+
+Pass an explicit ISO path as the second argument if needed. The script copies
+`OVMF_VARS` to a temporary directory for UEFI runs, applies a timeout, and fails
+fast with rebuild guidance if the ISO lacks `console=ttyS0`. Optional
+environment variables:
+
+- `SMOKE_TIMEOUT` — total QEMU timeout in seconds (default `240`)
+- `SMOKE_SCREENDUMP_DIR` — save a PPM screenshot of the login prompt
+- `SMOKE_LOG` — save the serial transcript
+- `QEMU_MEM` — guest RAM in MiB (default `2048`)
+- `OVMF_CODE`, `OVMF_VARS` — override the 4 MiB OVMF firmware paths
+
 ## What to verify
 
 For both BIOS and UEFI boots:
@@ -66,7 +93,7 @@ You can also inspect the ISO without booting it:
 
 ```bash
 make iso-info
-xorriso -indev out/lithos-1.0.0-x86_64.iso -report_el_torito plain
+xorriso -indev out/lithos-0.2.0-x86_64.iso -report_el_torito plain
 ```
 
 ## Debugging tips
