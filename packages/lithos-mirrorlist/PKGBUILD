@@ -1,0 +1,18 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-mirrorlist
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos package repository mirrorlist (placeholder pending Phase 1C hosting)"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+backup=('etc/pacman.d/lithos-mirrorlist')
+source=('lithos-mirrorlist')
+sha256sums=('ca805fef86f05b3fcc56fa57cf1f361d1bc43d15131683cc7d0eba8c1dce7995')
+
+package() {
+    install -Dm0644 "$srcdir/lithos-mirrorlist" \
+        "$pkgdir/etc/pacman.d/lithos-mirrorlist"
+}

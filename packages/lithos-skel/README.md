@@ -30,4 +30,4 @@ it never conflicts with base packages or `pacman -Syu`.
 The package source files are package-local symlinks to the canonical files
 under `iso/airootfs/usr/share/lithos/skel/`; `scripts/repo-build.sh`
 dereferences them while staging. The ISO still installs the overlay copy until
-Phase 1B switches it to install this package from `[lithos]`.
+Phase 1C switches it to install this package from `[lithos]`.

@@ -1,0 +1,59 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-plymouth-theme
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos cyberpunk Plymouth boot splash theme"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+# Runtime splash theme loaded by Plymouth; namcap cannot infer this from assets.
+depends=('plymouth')
+source=(
+    'box.png'
+    'bullet.png'
+    'entry.png'
+    'lithos.plymouth'
+    'lithos.script'
+    'lock.png'
+    'logo.png'
+    'progress_bar.png'
+    'progress_box.png'
+    'wordmark.png'
+)
+sha256sums=(
+    'dc77137701216b24fab10e2cdd836ce276d7a332eb32ac65801c1a00774cd275'
+    '0eae138a961d4b478eaf6f3fe94655ff7e8c2897afc6b8a258769918bfb5933a'
+    '95f64a7b8cb3ca4808446f5da409863c05a39a8cfa316324eeb762c2d0f4067a'
+    '3dc56b5da8a642135997e0455b5aac478cfe7c72e3efeab3ec32ec9ac891fbe6'
+    '4c8ddc69b7649f84e6dd01b1d540bea345226777ff8ad4d567626cdf150d6377'
+    '0bba80f70d3cad0983f1c3c35a14961d7c7b09e397370f4e3cd22aac9388be26'
+    'd5bd88fbfa272cd779884898266e4e3270d4cfb7b89c94f7c964121a2d4efe18'
+    '5b44a945bf050c7083445326ac0856cfa8ae399aeefe2b10c0d11bffac836cc8'
+    '05a3bfe62fa77ac84ac1dd74e0f811c674ba492e7a6ab4028ad375da18026398'
+    '74a3cab7725cad82ec3e4d236398448e6377e50ce829fd0d40562599061e74a3'
+)
+
+package() {
+    install -Dm0644 "$srcdir/box.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/box.png"
+    install -Dm0644 "$srcdir/bullet.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/bullet.png"
+    install -Dm0644 "$srcdir/entry.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/entry.png"
+    install -Dm0644 "$srcdir/lithos.plymouth" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/lithos.plymouth"
+    install -Dm0644 "$srcdir/lithos.script" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/lithos.script"
+    install -Dm0644 "$srcdir/lock.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/lock.png"
+    install -Dm0644 "$srcdir/logo.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/logo.png"
+    install -Dm0644 "$srcdir/progress_bar.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/progress_bar.png"
+    install -Dm0644 "$srcdir/progress_box.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/progress_box.png"
+    install -Dm0644 "$srcdir/wordmark.png" \
+        "$pkgdir/usr/share/plymouth/themes/lithos/wordmark.png"
+}

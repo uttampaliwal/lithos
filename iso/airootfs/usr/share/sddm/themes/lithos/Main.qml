@@ -8,8 +8,45 @@ Rectangle {
     height: 1080
     color: "#05060f"
 
+    // SDDM exposes theme.conf as a QVariantMap in QML (INI values arrive as
+    // strings); there is no boolValue()/stringValue() method on the config
+    // object. Parse values defensively so missing keys fall back cleanly.
+    function configString(key, fallback) {
+        if (!config)
+            return fallback;
+        var value = config[key];
+        if (value === undefined || value === null)
+            return fallback;
+        var text = String(value);
+        return text.length > 0 ? text : fallback;
+    }
+
+    function configBool(key, fallback) {
+        if (!config)
+            return fallback;
+        var value = config[key];
+        if (value === undefined || value === null)
+            return fallback;
+        if (value === true)
+            return true;
+        if (value === false)
+            return false;
+        var normalized = String(value).trim().toLowerCase();
+        if (normalized === "true" || normalized === "1" || normalized === "yes" || normalized === "on")
+            return true;
+        if (normalized === "false" || normalized === "0" || normalized === "no" || normalized === "off")
+            return false;
+        return fallback;
+    }
+
+    readonly property string backgroundSource: configString("background", "background.png")
+    readonly property string logoSource: configString("logo", "logo.png")
+    readonly property string accentValue: configString("accentColor", "#00d9ff")
+    readonly property bool showLiveHint: configBool("showLiveHint", false)
+    readonly property string subtitleText: configString("subtitle", "LITHOS LINUX")
+
     // Lithos cyberpunk palette
-    readonly property color accent: config.accentColor ? config.accentColor : "#00d9ff"
+    readonly property color accent: accentValue
     readonly property color accentSoft: "#66e6ff"
     readonly property color textPrimary: "#e6ecff"
     readonly property color textMuted: "#8b9bbd"
@@ -86,12 +123,12 @@ Rectangle {
     Image {
         id: backgroundImage
         anchors.fill: parent
-        source: resolveAsset(config.background, "background.png")
+        source: root.resolveAsset(root.backgroundSource, "background.png")
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
         onStatusChanged: {
-            if (status === Image.Error && source !== "background.png")
-                source = "background.png";
+            if (status === Image.Error && source !== Qt.resolvedUrl("background.png"))
+                source = Qt.resolvedUrl("background.png");
         }
     }
 
@@ -124,7 +161,7 @@ Rectangle {
         spacing: 14
 
         Image {
-            source: "logo.png"
+            source: root.resolveAsset(root.logoSource, "logo.png")
             Layout.preferredWidth: 42
             Layout.preferredHeight: 42
             Layout.alignment: Qt.AlignVCenter
@@ -143,7 +180,7 @@ Rectangle {
                 font.letterSpacing: 4
             }
             Text {
-                text: "LIVE ENVIRONMENT  //  v0.2.0"
+                text: root.subtitleText
                 color: root.textMuted
                 font.family: "Cascadia Code"
                 font.pixelSize: 10
@@ -226,7 +263,7 @@ Rectangle {
                 spacing: 16
 
                 Image {
-                    source: "logo.png"
+                    source: root.resolveAsset(root.logoSource, "logo.png")
                     Layout.preferredWidth: 58
                     Layout.preferredHeight: 58
                     fillMode: Image.PreserveAspectFit
@@ -278,7 +315,7 @@ Rectangle {
                 id: userField
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
-                text: userModel.lastUser.length > 0 ? userModel.lastUser : "lithos"
+                text: userModel.lastUser.length > 0 ? userModel.lastUser : (root.showLiveHint ? "lithos" : "")
                 placeholderText: "Username"
                 placeholderTextColor: Qt.rgba(0.55, 0.62, 0.78, 0.7)
                 color: root.textPrimary
@@ -483,8 +520,9 @@ Rectangle {
                 onClicked: root.doLogin()
             }
 
-            // Live-session credential hint
+            // Live-session credential hint (enabled only by a live overlay)
             Rectangle {
+                visible: root.showLiveHint
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
                 radius: 7
@@ -554,7 +592,7 @@ Rectangle {
         Item { Layout.fillWidth: true }
 
         Text {
-            text: sddm.hostName.length > 0 ? "HOST // " + sddm.hostName : "LIVE SESSION"
+            text: sddm.hostName.length > 0 ? "HOST // " + sddm.hostName : "LITHOS LINUX"
             color: Qt.rgba(0.55, 0.62, 0.78, 0.65)
             font.family: "Cascadia Code"
             font.pixelSize: 10

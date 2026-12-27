@@ -48,18 +48,22 @@ Choose a package list with `VARIANT`:
 only packages from the configured official Arch repositories (`core`, `extra`,
 `multilib`).
 
-## Local package repository (Phase 1 Batch 1A)
+## Local package repository (Phase 1 Batch 1A/1B)
 
-The first PKGBUILDs live under `packages/`: `lithpkg`, `lithos-branding`, and
-`lithos-skel` (see [packages/README.md](../packages/README.md)). Build them into
-a local pacman repository under `build/repo/x86_64/` (gitignored):
+The PKGBUILDs under `packages/` are `lithpkg`, `lithos-branding`,
+`lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
+`lithos-desktop-kde`, and `lithos-mirrorlist` (placeholder mirrorlist, no active
+`Server` lines); `packages/lithos-keyring/README.md` is the specification for
+the future keyring package pending real offline key generation (see
+[packages/README.md](../packages/README.md)). Build them into a local pacman
+repository under `build/repo/x86_64/` (gitignored):
 
 ```bash
-# Quick local build without sudo (makepkg -s --noconfirm)
+# Quick local build without sudo (makepkg --nodeps --noconfirm; skips dependency checks)
 make repo-build REPO_ARGS=--local
 
 # Clean-chroot build; default when extra-x86_64-build (devtools) is installed.
-# This mode uses sudo to manage the chroot.
+# This mode uses sudo to manage the chroot and is authoritative for dependency checks.
 make repo-build
 
 # Build selected packages and regenerate their .SRCINFO files
@@ -76,7 +80,10 @@ scripts/repo-build.sh --local --repo-dir /path/to/repo/x86_64
 - runs `namcap` on the PKGBUILD and built package archives when `namcap` is
   installed
 - builds in a clean chroot with `extra-x86_64-build` when available (or uses
-  `--clean-chroot` to require it), with `--local` forcing local `makepkg`
+  `--clean-chroot` to require it), with `--local` forcing local
+  `makepkg --nodeps --noconfirm` (dependencies are not installed automatically,
+  so this works without sudo on hosts missing optional runtime dependencies;
+  clean-chroot builds remain authoritative)
 - creates `lithos.db.tar.gz` / `lithos.files.tar.gz` with `repo-add`
 - signs package archives and the database only when `LITHOS_GPG_KEY` is set to
   a GPG key ID/fingerprint (`gpg` detached signatures + `repo-add -s -v`).
@@ -91,9 +98,13 @@ LITHOS_GPG_KEY=0123456789ABCDEF scripts/repo-build.sh --local
 
 The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
 package lists still use only official Arch repositories, and the live ISO still
-ships `/usr/local/bin/lithpkg`. Production signing keys and the ISO switch are
-Phase 1B work. Distro versions stay synced in `Makefile`,
-`iso/profiledef.sh`, `packages/lithos-branding/os-release`, and
+ships `/usr/local/bin/lithpkg`. Production signing keys, `lithos-keyring`,
+mirror hosting, and the ISO switch remain Phase 1C work. The SDDM package
+defaults to `showLiveHint=false`; the live ISO enables the live credential hint
+with the live-only
+`iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` overlay. Distro
+versions stay synced in `Makefile`, `iso/profiledef.sh`,
+`packages/lithos-branding/os-release`, and
 `packages/lithos-branding/branding.json`; `make check` verifies this.
 
 ## Build the ISO

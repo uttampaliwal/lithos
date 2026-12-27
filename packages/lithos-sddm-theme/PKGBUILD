@@ -1,0 +1,44 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-sddm-theme
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos Qt6 SDDM login theme"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+# Runtime QML theme loaded by SDDM; namcap cannot infer this from asset files.
+depends=('sddm' 'qt6-declarative')
+optdepends=('ttf-cascadia-code: preferred monospace font used by the theme')
+source=(
+    'Main.qml'
+    'background.png'
+    'logo.png'
+    'logo.svg'
+    'metadata.desktop'
+    'theme.conf'
+)
+sha256sums=(
+    '92dbf37ba18933f4556645a31ed9926ba7c7fb56da711bddc5a6b31da1b8b642'
+    '0958d24be59ac4a57b17c2f687fbf6f3303b74fef47a02bb1ced3cd8d6f55ced'
+    '8a3805b2fdef0e4eb440c9a1ad8def25487a6eb4606381d329fcd7fd96b320b0'
+    '23c50abdf7df4a02e7a1309d206895c7d2c9a3b11fdd5dc16c153191963139d9'
+    'aef4451f4a8e8d0c648c9cb79410e0f005551b4d375b7a33fe8c77cb6ab745a5'
+    'ffa79bd54abaff6ca46fa2704c399b9111c618135bed633c78f0b0a6bdd1fc86'
+)
+
+package() {
+    install -Dm0644 "$srcdir/Main.qml" \
+        "$pkgdir/usr/share/sddm/themes/lithos/Main.qml"
+    install -Dm0644 "$srcdir/background.png" \
+        "$pkgdir/usr/share/sddm/themes/lithos/background.png"
+    install -Dm0644 "$srcdir/logo.png" \
+        "$pkgdir/usr/share/sddm/themes/lithos/logo.png"
+    install -Dm0644 "$srcdir/logo.svg" \
+        "$pkgdir/usr/share/sddm/themes/lithos/logo.svg"
+    install -Dm0644 "$srcdir/metadata.desktop" \
+        "$pkgdir/usr/share/sddm/themes/lithos/metadata.desktop"
+    install -Dm0644 "$srcdir/theme.conf" \
+        "$pkgdir/usr/share/sddm/themes/lithos/theme.conf"
+}

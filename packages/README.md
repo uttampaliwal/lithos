@@ -1,36 +1,55 @@
 # Lithos Packages
 
-PKGBUILDs for the future signed `[lithos]` repository. Phase 1 Batch 1A starts
-with three packages; the ISO still uses loose `iso/airootfs/` files until the
-Phase 1B migration.
+PKGBUILDs for the future signed `[lithos]` repository. Phase 1 Batch 1A/1B
+provides seven buildable packages plus the `lithos-keyring` specification; the
+ISO still uses loose `iso/airootfs/` files until the Phase 1C switchover.
 
 | Package | Version | Installed paths |
 |---------|---------|-----------------|
 | `lithpkg` | `1.0.0-1` | `/usr/bin/lithpkg` |
 | `lithos-branding` | `0.2.0-1` | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
 | `lithos-skel` | `0.2.0-1` | `/usr/share/lithos/skel/` |
+| `lithos-sddm-theme` | `0.2.0-1` | `/usr/share/sddm/themes/lithos/` |
+| `lithos-plymouth-theme` | `0.2.0-1` | `/usr/share/plymouth/themes/lithos/` |
+| `lithos-desktop-kde` | `0.2.0-1` | `/usr/share/plasma/look-and-feel/org.lithos.desktop/` |
+| `lithos-mirrorlist` | `0.2.0-1` | `/etc/pacman.d/lithos-mirrorlist` (placeholder, `backup`) |
+| `lithos-keyring` | spec only | no PKGBUILD yet; see `lithos-keyring/README.md` |
 
 ## Source layout and single source of truth
 
 - `packages/lithpkg/lithpkg.py` is a symlink to `tools/lithpkg/lithpkg.py`.
   The live ISO mirror at `iso/airootfs/usr/local/bin/lithpkg` is intentionally
-  still present and byte-identical (verified by `make check`) until Phase 1B
+  still present and byte-identical (verified by `make check`) until Phase 1C
   installs the package from `[lithos]`.
 - `packages/lithos-branding/` ships its own `os-release`, `branding.json`,
   hook, and helper script; its wallpaper and metadata files are symlinks to the
   canonical `iso/airootfs/usr/share/wallpapers/lithos/` assets.
 - `packages/lithos-skel/` uses package-local symlinks to the canonical dotfiles
   under `iso/airootfs/usr/share/lithos/skel/`.
+- `packages/lithos-sddm-theme/`, `packages/lithos-plymouth-theme/`, and
+  `packages/lithos-desktop-kde/` use package-local symlinks to the canonical
+  theme/Look-and-Feel assets under `iso/airootfs/usr/share/`. The SDDM package
+  defaults `showLiveHint=false`; the live-only
+  `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the live
+  credential hint and is **not** shipped by the package.
+- `packages/lithos-mirrorlist/lithos-mirrorlist` is a placeholder with no
+  active `Server` lines until Phase 1C provides real HTTPS mirror hosting.
+- `packages/lithos-keyring/README.md` is the specification for the future keyring
+  package; no PKGBUILD or key material is committed until the real public key
+  and fingerprint are provided.
 
 `scripts/repo-build.sh` copies each package directory into a staging tree with
 `cp -RL`, dereferencing symlinks so local `makepkg` and clean-chroot
 `extra-x86_64-build` runs see real source files. Do not duplicate file contents
-inside `packages/`; edit the canonical source instead.
+inside `packages/`; edit the canonical source instead. During the Phase 1C
+switchover, flip the canonical direction for shared installed-system assets
+(move them into `packages/` or `configs/`) so `iso/airootfs/` becomes strictly
+live-only.
 
 ## Building and validation
 
 ```bash
-# Quick unsigned local build into build/repo/x86_64/
+# Quick unsigned local build into build/repo/x86_64/ (makepkg --nodeps --noconfirm)
 make repo-build REPO_ARGS=--local
 
 # Clean-chroot build (requires devtools + sudo)
@@ -42,6 +61,11 @@ make check
 # Regenerate .SRCINFO files after intentional PKGBUILD changes
 scripts/repo-build.sh --local --srcinfo
 ```
+
+Local `--local` builds skip dependency checks/installation so they work without
+sudo on a regular development host; clean-chroot builds are authoritative for
+dependency validation, but `lithos-desktop-kde`'s `lithos-*` dependencies need
+a repo-aware chroot and remain unverified on this host.
 
 `make check` validates every `packages/*/PKGBUILD` with `bash -n`,
 `makepkg --printsrcinfo` (and fails if `.SRCINFO` is stale), runs `namcap
@@ -66,11 +90,55 @@ No production signing key is stored in this repository.
   `/etc/skel/` itself; live/installer deployment copies from
   `/usr/share/lithos/skel/`.
 - `lithpkg` installs to `/usr/bin/lithpkg`, not `/usr/local/bin/lithpkg`.
+- `lithos-sddm-theme` never owns `/etc/sddm.conf`, `/etc/sddm.conf.d/`, or
+  `theme.conf.user`; select it with a `/etc/sddm.conf.d/` drop-in or installer
+  configuration.
+- `lithos-plymouth-theme` never owns `/etc/plymouth/plymouthd.conf` (owned by
+  `plymouth`); activate it with `plymouth-set-default-theme -R lithos` or
+  installer/hook configuration.
+- `lithos-desktop-kde` ships only the Look-and-Feel assets and meta
+  dependencies; it owns no `/etc` configuration or shared dotfiles.
+- `lithos-mirrorlist` owns only `/etc/pacman.d/lithos-mirrorlist` (not
+  `/etc/pacman.d/mirrorlist`); it is registered in `backup` and contains no
+  active mirrors yet.
+
+## Phase 1C canonical-source flip plan
+
+The current package-local symlinks intentionally point at canonical files under
+`iso/airootfs/` while the ISO still ships the loose overlay. Phase 1C must
+reverse that direction when the ISO begins installing from `[lithos]`:
+
+1. Move canonical shared installed-system assets into each package directory
+   (for example SDDM theme files into `packages/lithos-sddm-theme/`, Plymouth
+   assets into `packages/lithos-plymouth-theme/`, Look-and-Feel into
+   `packages/lithos-desktop-kde/`, branding/wallpapers into
+   `packages/lithos-branding/`, and shared skel dotfiles into
+   `packages/lithos-skel/`). Shared base config templates that several packages
+   or live/installer tooling need belong under `configs/` with package
+   symlinks; do not leave duplicate copies in `iso/airootfs/`.
+2. Delete the copied shared assets from `iso/airootfs/usr/share/` so the live
+   ISO consumes them from installed `[lithos]` packages. Keep only live-only
+   files under `iso/airootfs/`: live sudoers/credentials, `pacman-init` and its
+   keyring mount, archiso mkinitcpio hooks, live `/etc/sddm.conf` and
+   `theme.conf.user`, live `/etc/plymouth/plymouthd.conf` selection, and live
+   provisioning in `customize_airootfs.sh`.
+3. Point `customize_airootfs.sh` at the installed package path
+   `/usr/share/lithos/skel/` instead of a copied airootfs skel tree.
+4. Delete `iso/airootfs/usr/local/bin/lithpkg`; install `lithpkg` from
+   `[lithos]` as `/usr/bin/lithpkg` and update the mirror/live checks and docs.
+5. Add the `[lithos]` section to `iso/pacman.conf` with
+   `SigLevel = Required DatabaseOptional`, `lithos-keyring`, and the real
+   HTTPS mirrorlist once production signing/hosting exists.
 
 ## Still pending for Phase 1
 
-- `lithos-keyring`, `lithos-mirrorlist`, `lithos-sddm-theme`,
-  `lithos-plymouth-theme`, `lithos-desktop-kde`, and `lithos-hooks`
-- production signing key workflow and `[lithos]` repository hosting
-- switching `iso/pacman.conf` / package lists to `[lithos]` and deleting the
-  live `iso/airootfs/usr/local/bin/lithpkg` mirror
+- `lithos-keyring` PKGBUILD after the real public GPG key/fingerprint is
+  provided; `lithos-hooks`; remaining Phase 1 packages
+- production signing key workflow, `[lithos]` repository hosting, and real
+  HTTPS mirror entries in `lithos-mirrorlist`
+- Phase 1C ISO switch: add `[lithos]` to `iso/pacman.conf`, install packages
+  from it, execute the canonical-source flip plan above, delete the live
+  `iso/airootfs/usr/local/bin/lithpkg` mirror and duplicated loose assets, and
+  keep `iso/airootfs/` strictly live-only
+- clean-chroot builds (including repo-aware chroot handling for local
+  `lithos-*` dependencies) and QEMU BIOS/UEFI verification of the switched ISO

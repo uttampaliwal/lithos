@@ -71,9 +71,11 @@ implemented yet.
   NetworkManager, Bluetooth, PipeWire, Flatpak, Firefox, and common tools
 - **`lithpkg`** — a clear wrapper around `pacman` and `flatpak`
 - **Installer access** — `lithos-install` launches `archinstall`
-- **Package pipeline foundation** — initial PKGBUILDs under `packages/`
-  (`lithpkg`, `lithos-branding`, `lithos-skel`) and `scripts/repo-build.sh`
-  build a local pacman repository; the ISO does not yet consume `[lithos]`
+- **Package pipeline foundation** — PKGBUILDs under `packages/`
+  (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+  `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-mirrorlist`
+  placeholder; `lithos-keyring` spec) and `scripts/repo-build.sh` build a local
+  pacman repository; the ISO does not yet consume `[lithos]`
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -141,7 +143,7 @@ Unsupported formats are rejected explicitly rather than silently emulated:
 The canonical source is `tools/lithpkg/lithpkg.py`. The live ISO currently
 installs an identical executable copy at `/usr/local/bin/lithpkg`; the
 `packages/lithpkg/PKGBUILD` package is ready to install it at `/usr/bin/lithpkg`
-once the ISO migrates to `[lithos]` in Phase 1B. `make check` verifies that the
+once the ISO migrates to `[lithos]` in Phase 1C. `make check` verifies that the
 live copies still match.
 
 ## Installing Lithos to disk
@@ -172,7 +174,7 @@ around `scripts/setup-host.sh`) installs `archiso`, QEMU (`qemu-desktop`), OVMF
 ```bash
 make check
 make test-unit
-make repo-build REPO_ARGS=--local   # local package repo in build/repo/x86_64
+make repo-build REPO_ARGS=--local   # local repo in build/repo/x86_64 (makepkg --nodeps; no sudo)
 make build VARIANT=minimal
 make iso-info
 make test-bios
@@ -227,14 +229,19 @@ lithos/
 │   │   └── usr/share/
 │   │       ├── lithos/            # Shared pacman config and skel dotfiles
 │   │       ├── plymouth/themes/lithos # Boot splash theme and assets
-│   │       ├── sddm/themes/lithos # Qt6 SDDM greeter theme
+│   │       ├── sddm/themes/lithos # Qt6 SDDM greeter theme (+ live-only theme.conf.user)
 │   │       └── wallpapers/lithos/ # Wallpaper assets
 │   ├── grub/                      # UEFI GRUB menu, loopback config, and theme assets
 │   └── syslinux/                  # BIOS Syslinux menu and splash image
-├── packages/                      # Initial PKGBUILDs for the future [lithos] repo
+├── packages/                      # PKGBUILDs for the future [lithos] repo
 │   ├── lithpkg/                   # /usr/bin/lithpkg
 │   ├── lithos-branding/           # os-release, wallpaper, branding hook
-│   └── lithos-skel/               # dotfiles under /usr/share/lithos/skel/
+│   ├── lithos-skel/               # dotfiles under /usr/share/lithos/skel/
+│   ├── lithos-sddm-theme/         # Qt6 SDDM theme (showLiveHint=false default)
+│   ├── lithos-plymouth-theme/     # Plymouth boot splash theme
+│   ├── lithos-desktop-kde/        # Plasma 6 meta-package + Look-and-Feel
+│   ├── lithos-mirrorlist/         # placeholder /etc/pacman.d/lithos-mirrorlist
+│   └── lithos-keyring/            # specification pending real public key
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
 ├── scripts/
 │   ├── qemu-smoke.sh              # Headless serial QEMU BIOS/UEFI smoke test

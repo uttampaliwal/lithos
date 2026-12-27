@@ -45,10 +45,10 @@ These issues were identified directly by inspecting the current repository files
 | 5 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `iso/airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. | **Fixed** (0.2.0): unused stub removed |
 | 6 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
 | 7 | **Low** | `iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `iso/packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
-| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Partially fixed** (Batch 1A): `packages/lithpkg/PKGBUILD` installs `/usr/bin/lithpkg`; ISO still ships the live mirror until Phase 1B |
+| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Partially fixed** (Batch 1A): `packages/lithpkg/PKGBUILD` installs `/usr/bin/lithpkg`; ISO still ships the live mirror until Phase 1C |
 | 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A): CI JSON/TOML validation, shellcheck, offline `lithpkg` unit tests, QEMU smoke script, `iso/` monorepo layout, and initial `packages/` + `scripts/repo-build.sh` added; signed repo/ISO integration remains Phase 1 |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B): CI JSON/TOML validation, shellcheck, offline `lithpkg` unit tests, QEMU smoke script, `iso/` monorepo layout, seven local PKGBUILDs + `lithos-keyring` spec + `scripts/repo-build.sh` added; production signing/hosting and ISO integration remain Phase 1C |
 
 ---
 
@@ -110,7 +110,7 @@ flowchart TD
 | `lithos-branding`, `lithos-skel`, `lithos-desktop-kde` | Yes (from `[lithos]`) | Yes (from `[lithos]`) |
 | `lithpkg`, `lithos-doctor`, `lithos-welcome` | Yes (from `[lithos]`) | Yes (from `[lithos]`) |
 | `lithos-keyring`, `lithos-mirrorlist`, `lithos-hooks` | Yes (from `[lithos]`) | Yes (from `[lithos]`) |
-| `lithos-sddm-theme` | Yes (+ live-hint config drop-in) | Yes (**no** live-hint drop-in!) |
+| `lithos-sddm-theme` | Yes (+ live-only `theme.conf.user` enabling `showLiveHint=true`) | Yes (**no** `theme.conf.user`; package default `showLiveHint=false`) |
 | `/etc/sudoers.d/lithos-live` (`NOPASSWD: ALL`) | **Live-only** | **NEVER** |
 | Default user `lithos:lithos` & `root:lithos` | **Live-only** | **NEVER** (created by installer) |
 | `pacman-init.service` & `etc-pacman.d-gnupg.mount` | **Live-only** | **NEVER** (real keyring on disk) |
@@ -125,11 +125,18 @@ flowchart TD
 **Phase 0 status**: The archiso profile now lives under `iso/` and host setup
 lives at `scripts/setup-host.sh` (the root `setup.sh` remains a thin wrapper).
 
-**Phase 1 Batch 1A status**: `packages/` now contains `lithpkg`,
-`lithos-branding`, and `lithos-skel`, and `scripts/repo-build.sh` builds them
-into an unsigned local repo for development. The remainder of `packages/`,
-`installer/`, and `configs/` are populated in Phases 1–2; the ISO still uses
-`iso/airootfs/` until Phase 1B.
+**Phase 1 Batch 1A/1B status**: `packages/` now contains `lithpkg`,
+`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+`lithos-plymouth-theme`, `lithos-desktop-kde`, and `lithos-mirrorlist`
+(placeholder, no active mirrors), plus the `lithos-keyring` specification.
+`scripts/repo-build.sh` builds them into an unsigned local repo for development
+and supports optional signing with an external `LITHOS_GPG_KEY`. The SDDM
+package defaults `showLiveHint=false`; only the live-only
+`iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the live
+credential hint. Production keys/hosting, `lithos-keyring` packaging,
+`lithos-hooks`, `installer/`, and `configs/` remain pending; the ISO still uses
+`iso/airootfs/` until Phase 1C, which also flips canonical shared assets into
+`packages/`/`configs/` so `iso/airootfs/` becomes strictly live-only.
 
 ```text
 lithos/

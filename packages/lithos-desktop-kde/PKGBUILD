@@ -1,0 +1,52 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-desktop-kde
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos KDE Plasma 6 desktop meta-package and Look-and-Feel theme"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+# Meta-package dependencies are intentional; namcap warns because this package
+# ships only the Look-and-Feel assets and does not link their ELF libraries.
+depends=(
+    'lithos-branding'
+    'lithos-skel'
+    'lithos-sddm-theme'
+    'lithos-plymouth-theme'
+    'plasma-desktop'
+    'plasma-workspace'
+    'plasma-nm'
+    'plasma-pa'
+    'plasma-systemmonitor'
+    'xdg-desktop-portal-kde'
+    'qt6-wayland'
+    'breeze'
+    'papirus-icon-theme'
+    'sddm'
+    'dolphin'
+    'konsole'
+    'kate'
+    'okular'
+    'ark'
+)
+source=(
+    'metadata.json'
+    'defaults'
+    'org.kde.plasma.desktop-layout.js'
+)
+sha256sums=(
+    '8bf4b189f7befca1ada3e1534ad203a3cfd0b261e2f085711d916ac82854ebfe'
+    '6f1fefee6536411648823adc2a96bbaa12a5c81f4be2b628c8153bbf4d0d37d8'
+    'f3e641417c4d49827e84174b6ef08e5ef914984a0cd93e04164644f64b8b3ddb'
+)
+
+package() {
+    install -Dm0644 "$srcdir/metadata.json" \
+        "$pkgdir/usr/share/plasma/look-and-feel/org.lithos.desktop/metadata.json"
+    install -Dm0644 "$srcdir/defaults" \
+        "$pkgdir/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults"
+    install -Dm0644 "$srcdir/org.kde.plasma.desktop-layout.js" \
+        "$pkgdir/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
+}

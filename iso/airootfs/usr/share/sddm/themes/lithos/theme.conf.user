@@ -1,0 +1,5 @@
+# Live-only overlay: enables the live credential hint on the ISO.
+# This file is not part of lithos-sddm-theme and must never ship on installed systems.
+[General]
+showLiveHint=true
+subtitle=LIVE ENVIRONMENT  //  v0.2.0

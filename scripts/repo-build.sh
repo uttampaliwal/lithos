@@ -33,8 +33,9 @@ lithos.db.tar.gz with repo-add. With no PACKAGE arguments, all package
 directories under packages/ are built.
 
 Options:
-  --local          Build with local `makepkg -s --noconfirm` instead of the
-                   clean chroot (useful for quick development iteration)
+  --local          Build with local `makepkg --nodeps --noconfirm` instead of
+                   the clean chroot (useful for quick development iteration;
+                   dependencies are not installed automatically)
   --clean-chroot   Require `extra-x86_64-build` from devtools (default when
                    available; fails if it is missing)
   --srcinfo        Regenerate each package's .SRCINFO (default only validates
@@ -229,10 +230,10 @@ for pkg_dir in "${package_dirs[@]}"; do
             die "Clean-chroot build failed for $pkg_name"
         fi
     else
-        info "Building $pkg_name locally (makepkg -s --noconfirm)..."
+        info "Building $pkg_name locally (makepkg --nodeps --noconfirm)..."
         if ! (
             cd -- "$stage_dir"
-            PKGDEST="$pkg_out" makepkg -s --noconfirm
+            PKGDEST="$pkg_out" makepkg --nodeps --noconfirm
         ); then
             die "Local build failed for $pkg_name"
         fi
@@ -245,6 +246,19 @@ for pkg_dir in "${package_dirs[@]}"; do
         find "$pkg_out" -maxdepth 1 -type f \
             -name '*.pkg.tar.*' ! -name '*.sig' -print0
     )
+    if ((${#built_pkgs[@]} == 0)); then
+        # Some makechrootpkg/devtools configurations drop archives in the
+        # working directory instead of honoring PKGDEST.
+        while IFS= read -r -d '' pkgfile; do
+            built_pkgs+=("$pkgfile")
+        done < <(
+            find "$stage_dir" -maxdepth 1 -type f \
+                -name '*.pkg.tar.*' ! -name '*.sig' -print0
+        )
+        if ((${#built_pkgs[@]} > 0)); then
+            info "Package archive(s) were written to $stage_dir instead of PKGDEST; collecting from build directory"
+        fi
+    fi
     ((${#built_pkgs[@]} > 0)) || die "No package archives were produced for $pkg_name"
 
     for pkgfile in "${built_pkgs[@]}"; do

@@ -1,0 +1,12 @@
+pkgbase = lithos-mirrorlist
+	pkgdesc = Lithos package repository mirrorlist (placeholder pending Phase 1C hosting)
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/uttampaliwal/lithos
+	arch = any
+	license = GPL-3.0-only
+	backup = etc/pacman.d/lithos-mirrorlist
+	source = lithos-mirrorlist
+	sha256sums = ca805fef86f05b3fcc56fa57cf1f361d1bc43d15131683cc7d0eba8c1dce7995
+
+pkgname = lithos-mirrorlist

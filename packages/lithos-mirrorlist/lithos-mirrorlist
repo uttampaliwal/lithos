@@ -1,0 +1,10 @@
+# Lithos package repository mirrorlist
+#
+# No public [lithos] mirrors are configured yet. Production signing,
+# lithos-keyring, and repository hosting are pending Phase 1C.
+#
+# After official HTTPS mirror hosting is live, add one or more real mirrors:
+#   Server = https://<official-lithos-mirror>/lithos/$repo/os/$arch
+#
+# This file intentionally contains no active Server lines so pacman never
+# contacts a nonexistent or placeholder mirror.

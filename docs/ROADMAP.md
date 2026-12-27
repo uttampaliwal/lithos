@@ -62,30 +62,37 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 **Goal**: Stop shipping installed-system files as loose `iso/airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
 
-> **Batch 1A progress (local repo pipeline + 3 initial PKGBUILDs):**
-> `packages/lithpkg`, `packages/lithos-branding`, and `packages/lithos-skel`
-> plus `scripts/repo-build.sh` exist, and local `makepkg` builds populate an
-> unsigned `build/repo/x86_64/` database; the opt-in signing path was exercised
-> with an ephemeral test key. This does **not** complete Phase 1: clean-chroot
-> execution still needs host verification, and production GPG keys, remaining
-> packages, `[lithos]` ISO integration, and live-only cleanup remain pending.
+> **Batch 1A/1B progress (local repo pipeline + 7 initial PKGBUILDs + keyring spec):**
+> `packages/lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+> `lithos-plymouth-theme`, `lithos-desktop-kde`, and `lithos-mirrorlist`
+> (placeholder with no active `Server` lines) plus `scripts/repo-build.sh`
+> exist. Local builds (`makepkg --nodeps --noconfirm`) populate an unsigned
+> `build/repo/x86_64/` database; `namcap`, package file-conflict checks, and the
+> opt-in ephemeral-key signing path were exercised. The SDDM package defaults
+> `showLiveHint=false`; the live ISO enables the hint through a live-only
+> `theme.conf.user` overlay. `lithos-keyring` is a specification only pending
+> the real offline-generated public key/fingerprint. This does **not** complete
+> Phase 1: clean-chroot builds (including repo-aware `lithos-*` dependencies),
+> production GPG keys/keyring package, repo hosting/real mirrors, `[lithos]` ISO
+> integration, and live-only cleanup/canonical source flip remain pending.
 
 ### Deliverables
-- [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git)
+- [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git) — Batch 1B intentionally did not generate production keys; workflow documented in `packages/lithos-keyring/README.md`
 - [ ] Author initial `packages/` PKGBUILDs:
-  - `lithos-keyring` (public GPG key + trusted pacman-key setup)
-  - `lithos-mirrorlist` (Lithos repo mirrors, HTTPS only)
-  - `lithos-branding` (`/usr/lib/os-release`, logos, wallpapers, desktop branding)
-  - `lithos-sddm-theme` (Qt6 SDDM theme — without live-only credential hint on installed systems!)
-  - `lithos-plymouth-theme` (Plymouth boot splash)
-  - `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs)
-  - `lithos-skel` (shared clean dotfiles installed to `/etc/skel`)
-  - `lithpkg` (canonical CLI package replacing the `iso/airootfs/usr/local/bin/lithpkg` mirror)
-  - `lithos-hooks` (pacman hooks: kernel/mkinitcpio/grub/snapshot hooks, clean cache notices)
-- [ ] Add `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`)
+  - [ ] `lithos-keyring` (public GPG key + trusted pacman-key setup) — specification committed in `packages/lithos-keyring/README.md`; no PKGBUILD/key yet pending offline key generation
+  - [ ] `lithos-mirrorlist` (Lithos repo mirrors, HTTPS only) — placeholder package shipped in Batch 1B with no active `Server` lines; real mirrors pending hosting
+  - [x] `lithos-branding` (`/usr/lib/os-release`, logos, wallpapers, desktop branding) — Batch 1A
+  - [x] `lithos-sddm-theme` (Qt6 SDDM theme — without live-only credential hint on installed systems!) — Batch 1B, live hint gated by live-only `theme.conf.user`
+  - [x] `lithos-plymouth-theme` (Plymouth boot splash) — Batch 1B
+  - [x] `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs) — Batch 1B
+  - [x] `lithos-skel` (shared clean dotfiles installed to `/etc/skel`) — Batch 1A, deployed from `/usr/share/lithos/skel/`
+  - [x] `lithpkg` (canonical CLI package replacing the `iso/airootfs/usr/local/bin/lithpkg` mirror) — Batch 1A package; ISO switch pending Phase 1C
+  - [ ] `lithos-hooks` (pacman hooks: kernel/mkinitcpio/grub/snapshot hooks, clean cache notices)
+- [x] Implement `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`); local builds and ephemeral-key signing verified
+- [ ] Verify clean-chroot builds with `extra-x86_64-build`, including repo-aware handling for local `lithos-*` dependencies
 - [ ] Host `[lithos]` repo (initial: GitHub Releases for repository artifacts and metadata per ADR-0013, with an external mirror/object-storage plan for ISOs because GitHub Releases caps assets at 2 GiB and the minimal ISO already exceeds that)
 - [ ] Update `iso/pacman.conf` and `iso/packages.x86_64.*` to install Lithos components **from `[lithos]`**
-- [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner)
+- [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner) and flip canonical shared assets into `packages/`/`configs/`
 
 ### Exit Gate
 - Every Lithos-branded file on a system comes from an installed pacman package (`pacman -Qo`)
