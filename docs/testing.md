@@ -49,7 +49,8 @@ make test-bios QEMU_DISPLAY=none QEMU_EXTRA="-vnc 127.0.0.1:1"
 
 `scripts/qemu-smoke.sh` boots an ISO headlessly in QEMU, connects to the serial
 console, logs in as `lithos` / `lithos`, and checks basic live-system health
-(`/etc/os-release`, live user, `graphical.target`, SDDM, NetworkManager,
+(`/etc/os-release` identity and `0.2.0` version, live user, generic skel prompt,
+`sysinfo`, headless Neovim startup, `graphical.target`, SDDM, NetworkManager,
 `lithpkg`, passwordless `sudo -n true`, and clean rejection of unsupported
 `.deb` packages). When `SMOKE_SCREENDUMP_DIR` is set, it captures `sddm.ppm`
 after `sddm.service` is confirmed active.
@@ -86,10 +87,16 @@ For both BIOS and UEFI boots:
 4. Log in as `lithos` with password `lithos`.
 5. A Plasma 6 Wayland session starts.
 6. `sudo -n true` succeeds without a password for `lithos`.
-7. `lithpkg --version`, `lithpkg info bash`, and `lithpkg doctor` run inside the
+7. `sysinfo` prints OS, version, and GPU details, the prompt uses the generic
+   `user@host` layout, and `nvim --headless -c 'qa!'` exits cleanly.
+8. `lithpkg --version`, `lithpkg info bash`, and `lithpkg doctor` run inside the
    live environment; `lithpkg install foo.deb` is rejected with a clear message.
-8. `lithos-install --help` (or `sudo archinstall --help`) launches the
+9. `lithos-install --help` (or `sudo archinstall --help`) launches the
    installer entry point.
+
+The minimal variant does not install `micro`; the full variant does. The skel
+micro settings and colorscheme are validated against Arch `micro` 2.0.15 with
+no configuration warnings.
 
 You can also inspect the ISO without booting it:
 

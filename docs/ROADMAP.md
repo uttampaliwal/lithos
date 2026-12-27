@@ -47,7 +47,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - Align icon theme (`papirus-icon-theme` vs `breeze-dark`) and Plasma look-and-feel defaults
   - Reconcile stale comments in `iso/packages.x86_64.minimal`
   - Remaining architectural items from §2 (live-only boundary, `lithpkg` packaging) are tracked under Phase 1
-- [ ] Move archiso profile under `iso/` and host setup under `scripts/setup-host.sh` (with root `setup.sh` wrapper); update `Makefile`, CI, and docs paths (`chore/monorepo-layout`, awaiting fresh `0.2.0` build + QEMU smoke verification)
+- [x] Move archiso profile under `iso/` and host setup under `scripts/setup-host.sh` (with root `setup.sh` wrapper); update `Makefile`, CI, and docs paths (verified with a fresh `0.2.0` minimal ISO in QEMU BIOS + UEFI)
 - [x] Add `shellcheck` + `pytest` unit tests for `lithpkg` (parsing, validation, unsupported-format rejection, doctor logic via mocks)
 - [x] Add automated headless QEMU serial smoke-test script (`scripts/qemu-smoke.sh`) verifying boot to login target + service health
 
