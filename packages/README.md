@@ -13,9 +13,9 @@ flip, repo-aware clean-chroot build, and `[lithos]` ISO wiring checklists.
 | `lithos-branding` | `0.2.0-1` | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
 | `lithos-skel` | `0.2.0-1` | `/usr/share/lithos/skel/` |
 | `lithos-sddm-theme` | `0.2.0-1` | `/usr/share/sddm/themes/lithos/` |
-| `lithos-plymouth-theme` | `0.2.0-1` | `/usr/share/plymouth/themes/lithos/` |
+| `lithos-plymouth-theme` | `0.2.0-1` | `/usr/share/plymouth/themes/lithos/`, `/usr/lib/initcpio/install/lithos-plymouth-theme` (trigger-only hook) |
 | `lithos-desktop-kde` | `0.2.0-1` | `/usr/share/plasma/look-and-feel/org.lithos.desktop/` |
-| `lithos-hooks` | `0.2.0-1` | `/usr/share/libalpm/hooks/95-lithos-{plymouth-theme,systemd-boot}.hook`, `/usr/share/libalpm/scripts/lithos-{plymouth-theme,systemd-boot}` |
+| `lithos-hooks` | `0.2.0-1` | `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook`, `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook`, `/usr/share/libalpm/scripts/lithos-{plymouth-theme,systemd-boot}` |
 | `lithos-mirrorlist` | `0.2.0-1` | `/etc/pacman.d/lithos-mirrorlist` (placeholder, `backup`) |
 | `lithos-keyring` | spec only | no PKGBUILD yet; see `lithos-keyring/README.md` |
 
@@ -37,9 +37,12 @@ flip, repo-aware clean-chroot build, and `[lithos]` ISO wiring checklists.
   `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the live
   credential hint and is **not** shipped by the package.
 - `packages/lithos-hooks/` is self-contained (hook definitions plus guarded
-  scripts for Plymouth theme activation and systemd-boot ESP refresh); it
+  scripts for Plymouth theme selection and systemd-boot ESP refresh); it
   intentionally does not duplicate upstream `mkinitcpio`, `snap-pac`, or GRUB
-  package hooks.
+  package hooks. The priority-80 Plymouth hook only writes the theme selection;
+  `lithos-plymouth-theme` ships a trigger-only
+  `/usr/lib/initcpio/install/lithos-plymouth-theme` file so upstream
+  `90-mkinitcpio-install.hook` rebuilds the initramfs once after selection.
 - `packages/lithos-mirrorlist/lithos-mirrorlist` is a placeholder with no
   active `Server` lines until Phase 1C provides real HTTPS mirror hosting.
 - `packages/lithos-keyring/README.md` is the specification for the future keyring
@@ -57,10 +60,13 @@ live-only.
 ## Building and validation
 
 ```bash
+# Inspect dependency-ordered plan and clean-chroot -I arguments without building
+scripts/repo-build.sh --dry-run
+
 # Quick unsigned local build into build/repo/x86_64/ (makepkg --nodeps --noconfirm)
 make repo-build REPO_ARGS=--local
 
-# Clean-chroot build (requires devtools + sudo)
+# Clean-chroot build (requires devtools + sudo; injects local dependency archives with -I)
 make repo-build
 
 # Validate all PKGBUILDs without modifying .SRCINFO
@@ -71,11 +77,15 @@ scripts/repo-build.sh --local --srcinfo
 ```
 
 Local `--local` builds skip dependency checks/installation so they work without
-sudo on a regular development host; clean-chroot builds are authoritative for
-dependency validation, but `lithos-desktop-kde`'s `lithos-*` dependencies need
-a repo-aware chroot and remain unverified on this host. The planned
-`extra-x86_64-build -- -I ...` dependency-passing design is tracked in
-[docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh).
+sudo on a regular development host. Clean-chroot builds are authoritative for
+dependency validation: `scripts/repo-build.sh` topologically sorts `packages/*`
+from `makepkg --printsrcinfo`, resolves local `lithos-*`/`lithpkg*` dependency
+edges, fails clearly on cycles or missing local packages, and passes verified
+local dependency archives into the disposable chroot copy with
+`extra-x86_64-build -- -I <absolute-archive> ...`. This behavior is covered
+offline by `tests/unit/test_repo_build.py` and `--dry-run`; real devtools
+execution remains pending on a host with working sudo/devtools chroot access
+(see [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh)).
 
 `make check` validates every `packages/*/PKGBUILD` with `bash -n`,
 `makepkg --printsrcinfo` (and fails if `.SRCINFO` is stale), runs `namcap
@@ -116,8 +126,11 @@ the GitHub Releases `< 2 GiB` per-asset limit from ADR-0013. See
   configuration.
 - `lithos-plymouth-theme` never owns `/etc/plymouth/plymouthd.conf` (owned by
   `plymouth`); activate it with `plymouth-set-default-theme -R lithos` or
-  installer/hook configuration. `lithos-hooks` provides the guarded activation
-  hook and leaves explicit non-Lithos user theme selections untouched.
+  installer/hook configuration. `lithos-hooks` provides the guarded priority-80
+  theme-selection hook (without `-R`) and leaves explicit non-Lithos user theme
+  selections untouched; the theme package's trigger-only
+  `/usr/lib/initcpio/install/lithos-plymouth-theme` file lets upstream mkinitcpio
+  rebuild the initramfs once after selection.
 - `lithos-hooks` never owns `/etc/plymouth/plymouthd.conf`,
   `/etc/mkinitcpio.d/*.preset`, bootloader files, or EFI variables; its scripts
   only call guarded optional tools and never install a bootloader implicitly.
@@ -177,5 +190,6 @@ reverse that direction when the ISO begins installing from `[lithos]`:
 - clean-chroot builds (including repo-aware chroot handling for local
   `lithos-*` dependencies) and QEMU BIOS/UEFI verification of the switched ISO
 - `lithos-hooks` is implemented as a local package with unit tests and local
-  build validation; clean-chroot/publication verification follows the same
-  Phase 1C checklist
+  build validation; repo-aware clean-chroot planning is implemented and
+  unit-tested, while real `extra-x86_64-build`/publication verification follows
+  the same Phase 1C checklist

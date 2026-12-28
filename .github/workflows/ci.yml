@@ -46,7 +46,8 @@ jobs:
             scripts/qemu-smoke.sh \
             packages/lithos-branding/lithos-os-release \
             packages/lithos-hooks/lithos-plymouth-theme \
-            packages/lithos-hooks/lithos-systemd-boot
+            packages/lithos-hooks/lithos-systemd-boot \
+            packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio
 
       - name: Validate JSON and TOML dotfiles
         run: |

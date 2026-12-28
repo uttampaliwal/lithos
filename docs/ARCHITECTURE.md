@@ -130,11 +130,17 @@ lives at `scripts/setup-host.sh` (the root `setup.sh` remains a thin wrapper).
 `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, and
 `lithos-mirrorlist` (placeholder, no active mirrors), plus the
 `lithos-keyring` specification. `lithos-hooks` supplies only first-party hooks
-not owned upstream: guarded Plymouth theme activation (install/upgrade of
-`lithos-plymouth-theme`) and guarded systemd-boot ESP refresh on `systemd`
-upgrades; upstream mkinitcpio/snap-pac/GRUB hooks remain package-owned.
-`scripts/repo-build.sh` builds all packages into an unsigned local repo for
-development and supports optional signing with an external `LITHOS_GPG_KEY`;
+not owned upstream: guarded priority-80 Plymouth theme selection on
+install/upgrade of `lithos-plymouth-theme` (the theme package ships a
+trigger-only `/usr/lib/initcpio/install/lithos-plymouth-theme` file so upstream
+`90-mkinitcpio-install.hook` rebuilds once) and guarded systemd-boot ESP refresh
+on `systemd` upgrades; upstream mkinitcpio/snap-pac/GRUB hooks remain
+package-owned. `scripts/repo-build.sh` topologically orders packages from
+`makepkg --printsrcinfo` dependencies, supports `--dry-run`/`--print-plan`, and
+builds all packages into an unsigned local repo for development while injecting
+local dependency archives into disposable clean-chroot copies via
+`extra-x86_64-build -- -I ...`; optional signing uses an external
+`LITHOS_GPG_KEY`;
 `scripts/repo-publish-check.sh` is the publication preflight for dereferenced
 flat files/signatures, requiring a pinned signer fingerprint, bidirectional
 `lithos.db` <-> archive consistency, rejects raw `.tar.*` duplicates, and

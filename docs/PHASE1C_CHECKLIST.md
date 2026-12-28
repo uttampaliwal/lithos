@@ -1,10 +1,12 @@
 # Phase 1C Switchover Checklist
 
-**Status: Planned — not started.** Phase 1C prep has added the local
-`packages/lithos-hooks` package and its tests; the ISO still consumes only
-official Arch repositories and still ships loose shared files under
-`iso/airootfs/`. Do not check off an item until the listed command or test
-passes and record the evidence in the PR.
+**Status: Planned — not started (Phase 1C prep in progress).** Phase 1C prep
+has added the local `packages/lithos-hooks` package and its tests, plus
+dependency-ordered, repo-aware clean-chroot planning in
+`scripts/repo-build.sh` with offline `--dry-run`/unit coverage. The ISO still
+consumes only official Arch repositories and still ships loose shared files
+under `iso/airootfs/`. Do not check off an item until the listed command or
+test passes and record the evidence in the PR.
 
 Nothing in Phase 1C may weaken pacman signature verification: remote
 repositories must use `SigLevel = Required DatabaseOptional`, live/installed
@@ -121,17 +123,22 @@ installing `[lithos]` packages instead of overlaying duplicate files.
 
 ## 2. Repo-aware clean-chroot builds (`scripts/repo-build.sh`)
 
-Current limitation: `scripts/repo-build.sh` builds one package at a time in
-`extra-x86_64-build`, and `lithos-desktop-kde` depends on local `lithos-*`
-packages that are not in official Arch repositories. Clean-chroot builds remain
-unverified on hosts without working sudo/devtools chroot access.
+Implementation status: `scripts/repo-build.sh` now derives local package
+dependencies from `makepkg --printsrcinfo`, topologically orders the
+requested/full package set, supports `--dry-run`/`--print-plan`, and injects
+freshly built or previously verified local archives into each disposable
+devtools chroot copy via `extra-x86_64-build -- -I <absolute-package-path> ...`.
+Offline pytest coverage is in `tests/unit/test_repo_build.py`; real
+`extra-x86_64-build` execution still awaits a host with working sudo/devtools
+chroot access.
 
-- [ ] In `scripts/repo-build.sh`, build local packages in dependency order:
+- [x] In `scripts/repo-build.sh`, build local packages in dependency order:
       derive each package's dependencies from `makepkg --printsrcinfo` (after
       `bash -n`), treat names matching another package under `packages/` as
       local dependencies, topologically sort the requested/full package set,
       and fail clearly on dependency cycles or missing local packages.
-- [ ] In clean-chroot mode, collect already-built archives for local
+      (Covered offline by `tests/unit/test_repo_build.py`.)
+- [x] In clean-chroot mode, collect already-built archives for local
       dependencies (from the current run or existing `$REPO_DIR` archives) and
       pass them into the disposable chroot copy via
       `extra-x86_64-build -- -I <absolute-package-path> ...` so `makechrootpkg`
@@ -139,28 +146,35 @@ unverified on hosts without working sudo/devtools chroot access.
       modify the shared devtools chroot root, host `/etc/pacman.conf`, or
       weaken signature settings; keep devtools' local-file signature policy
       unchanged and sign published packages with `LITHOS_GPG_KEY` as before.
-- [ ] If a requested package's local dependency has not been built and is not
+      (Argument construction and invocation are verified offline with a fake
+      `extra-x86_64-build`; real devtools execution is tracked below.)
+- [x] If a requested package's local dependency has not been built and is not
       available as a verified archive in `$REPO_DIR`, fail with an actionable
       message (build the dependency first or run the full package set) instead
       of silently building locally or skipping dependency checks.
-- [ ] Keep `--local` behavior (`makepkg --nodeps --noconfirm`) unchanged and
+- [x] Keep `--local` behavior (`makepkg --nodeps --noconfirm`) unchanged and
       make sure `--clean-chroot` still requires `extra-x86_64-build` and
       cannot fall back to `--local`.
-- [ ] Confirm the build order works for the existing graph: leaf packages
+- [x] Confirm the build order works for the existing graph: leaf packages
       (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
       `lithos-plymouth-theme`, `lithos-hooks`, `lithos-mirrorlist`,
       `lithos-keyring` once present) before `lithos-desktop-kde` (which
       depends on `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, and
-      `lithos-plymouth-theme`).
+      `lithos-plymouth-theme`). (Verified with `scripts/repo-build.sh --dry-run`
+      and the synthetic graph tests in `tests/unit/test_repo_build.py`.)
 - [ ] Verify on an Arch host with working `sudo`/`extra-x86_64-build`:
       `scripts/repo-build.sh --clean-chroot` builds every package with
       `namcap` passing, and a standalone
       `scripts/repo-build.sh --clean-chroot lithos-desktop-kde` succeeds after
       dependencies exist (or fails with the documented actionable message).
-      Record the command output and host/devtools versions in the PR.
-- [ ] Add static/unit coverage for the ordering logic if extracted into a
-      testable helper, and add a clean-chroot CI job when the runner supports
-      nested devtools chroots (Phase 6).
+      Record the command output and host/devtools versions in the PR. (Still
+      pending: this host does not have working sudo/devtools chroot access.)
+- [x] Add offline static/unit coverage for ordering, cycle detection, missing
+      local dependency diagnostics, and clean-chroot `-I` argument
+      construction (`tests/unit/test_repo_build.py` plus
+      `--dry-run`/`--print-plan`).
+- [ ] Add a clean-chroot CI job when the runner supports nested devtools
+      chroots (Phase 6).
 
 ## 3. `[lithos]` ISO wiring and verification
 

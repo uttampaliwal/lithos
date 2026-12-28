@@ -56,11 +56,17 @@ The PKGBUILDs under `packages/` are `lithpkg`, `lithos-branding`,
 mirrorlist, no active `Server` lines); `packages/lithos-keyring/README.md` is
 the specification for the future keyring package pending real offline key
 generation (see [packages/README.md](../packages/README.md)). `lithos-hooks`
-provides guarded Plymouth theme activation and systemd-boot ESP refresh hooks
-without duplicating upstream mkinitcpio/snap-pac/GRUB hooks. Build them into a
-local pacman repository under `build/repo/x86_64/` (gitignored):
+provides guarded Plymouth theme selection and systemd-boot ESP refresh hooks
+without duplicating upstream mkinitcpio/snap-pac/GRUB hooks; the Plymouth
+selection hook runs at priority 80 without `-R`, and `lithos-plymouth-theme`
+ships a trigger-only mkinitcpio install file so upstream
+`90-mkinitcpio-install.hook` rebuilds the initramfs once afterward. Build them
+into a local pacman repository under `build/repo/x86_64/` (gitignored):
 
 ```bash
+# Inspect dependency-ordered plan and clean-chroot -I arguments without building
+scripts/repo-build.sh --dry-run
+
 # Quick local build without sudo (makepkg --nodeps --noconfirm; skips dependency checks)
 make repo-build REPO_ARGS=--local
 
@@ -79,13 +85,21 @@ scripts/repo-build.sh --local --repo-dir /path/to/repo/x86_64
 
 - validates each PKGBUILD with `bash -n` and `makepkg --printsrcinfo`, and only
   updates `.SRCINFO` when `--srcinfo` is passed
+- derives local dependency edges from `makepkg --printsrcinfo`, topologically
+  sorts the requested/full `packages/*` set, fails clearly on dependency cycles
+  or missing local packages, and supports `--dry-run`/`--print-plan` without
+  invoking sudo/devtools or creating repo/work directories
 - runs `namcap` on the PKGBUILD and built package archives when `namcap` is
   installed
 - builds in a clean chroot with `extra-x86_64-build` when available (or uses
   `--clean-chroot` to require it), with `--local` forcing local
   `makepkg --nodeps --noconfirm` (dependencies are not installed automatically,
   so this works without sudo on hosts missing optional runtime dependencies;
-  clean-chroot builds remain authoritative)
+  clean-chroot builds remain authoritative). In clean-chroot mode, verified
+  archives for local dependencies from the current run or `$REPO_DIR` are passed
+  to the disposable chroot copy as
+  `extra-x86_64-build -- -I <absolute-package-path> ...`; the shared chroot
+  root and host pacman configuration are never modified
 - creates `lithos.db.tar.gz` / `lithos.files.tar.gz` with `repo-add`
 - signs package archives and the database only when `LITHOS_GPG_KEY` is set to
   a GPG key ID/fingerprint (`gpg` detached signatures + `repo-add -s -v`).
@@ -134,8 +148,12 @@ the repository directory.
 The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
 package lists still use only official Arch repositories, and the live ISO still
 ships `/usr/local/bin/lithpkg`. Production signing keys, `lithos-keyring`,
-mirror hosting, repo-aware clean-chroot builds, and the ISO switch remain
-Phase 1C work. The actionable switchover checklists (canonical-source flip,
+mirror hosting, real `extra-x86_64-build` clean-chroot verification, and the
+ISO switch remain Phase 1C work. Dependency-ordered repo-aware clean-chroot
+planning and `-I` dependency injection are implemented and covered offline by
+`tests/unit/test_repo_build.py` and `--dry-run`; running them through real
+`extra-x86_64-build` still requires a host with working sudo/devtools chroot
+access. The actionable switchover checklists (canonical-source flip,
 repo-aware clean-chroot builds, and `[lithos]` ISO wiring) are in
 [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The SDDM package
 defaults to `showLiveHint=false`; the live ISO enables the live credential hint
@@ -210,7 +228,7 @@ output, initramfs generation, bootloader setup, and ISO creation.
 
 ```bash
 make check          # shell/Python/PKGBUILD/GRUB/QML/version-sync checks, lithpkg mirror, duplicate packages, optional shellcheck/namcap/pytest
-make test-unit      # lithpkg unit tests (requires pytest / python-pytest)
+make test-unit      # offline lithpkg, hooks, repo-build, and publish-check tests (requires pytest / python-pytest)
 make check-packages # verify every package list entry exists in the Arch repos
 ```
 

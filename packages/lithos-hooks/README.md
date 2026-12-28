@@ -15,8 +15,8 @@ packages:
 
 | Installed hook | Trigger | Behavior |
 |----------------|---------|----------|
-| `/usr/share/libalpm/hooks/95-lithos-plymouth-theme.hook` + `/usr/share/libalpm/scripts/lithos-plymouth-theme` | install or upgrade of `lithos-plymouth-theme` | Selects the `lithos` Plymouth theme when `/etc/plymouth/plymouthd.conf` has no explicit theme, or refreshes it when `Theme=lithos`. An explicit different user theme (for example `Theme=bgrt`) is left untouched. Uses `plymouth-set-default-theme -R lithos` to rebuild the initramfs only when `/etc/mkinitcpio.d/*.preset` and `mkinitcpio` exist; otherwise it calls `plymouth-set-default-theme lithos` without rebuilding. |
-| `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook` + `/usr/share/libalpm/scripts/lithos-systemd-boot` | upgrade of `systemd` | Runs `bootctl --variables=no --graceful update` only when `<esp>/EFI/systemd/systemd-bootx64.efi` already exists. It never installs a bootloader or modifies EFI boot variables. |
+| `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook` + `/usr/share/libalpm/scripts/lithos-plymouth-theme` | install or upgrade of `lithos-plymouth-theme` | Selects the `lithos` Plymouth theme when `/etc/plymouth/plymouthd.conf` has no explicit theme, or refreshes it when `Theme=lithos`. An explicit different user theme (for example `Theme=bgrt`) is left untouched. Runs at priority 80 (before upstream `90-mkinitcpio-install.hook`) and only writes the theme selection with `plymouth-set-default-theme lithos` (no `-R`), so it never triggers a duplicate initramfs rebuild. `lithos-plymouth-theme` ships a trigger-only `/usr/lib/initcpio/install/lithos-plymouth-theme` file; its `usr/lib/initcpio/*` path match makes upstream `90-mkinitcpio-install.hook` rebuild the initramfs once after this hook selects the theme. |
+| `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook` + `/usr/share/libalpm/scripts/lithos-systemd-boot` | upgrade of `systemd` | Runs `bootctl --variables=no --graceful update` only when the reported ESP path is an actual mounted ESP and `<esp>/EFI/systemd/systemd-bootx64.efi` already exists. It never installs a bootloader, modifies EFI variables, or fails a transaction: missing/unmounted ESPs (chroot, container, `mkarchiso`) and `bootctl` errors are silent no-ops with exit status 0. |
 
 The scripts are no-ops when their optional tools (`plymouth-set-default-theme`,
 `bootctl`) are absent. They never write live-only credentials, sudoers,
@@ -31,8 +31,9 @@ scripts/repo-build.sh --local lithos-hooks
 namcap packages/lithos-hooks/*.pkg.tar.*
 ```
 
-Clean-chroot builds require devtools/sudo access and repo-aware local
-`lithos-*` dependency support (see
-[docs/PHASE1C_CHECKLIST.md](../../docs/PHASE1C_CHECKLIST.md)); local
-`makepkg --nodeps` builds validate packaging and scripts without modifying the
-host.
+Clean-chroot builds use dependency-ordered `extra-x86_64-build -- -I ...`
+dependency injection (see `scripts/repo-build.sh --dry-run` and
+[docs/PHASE1C_CHECKLIST.md](../../docs/PHASE1C_CHECKLIST.md)); real
+`extra-x86_64-build` execution still requires a host with working sudo/devtools
+chroot access. Local `makepkg --nodeps` builds validate packaging and scripts
+without modifying the host.

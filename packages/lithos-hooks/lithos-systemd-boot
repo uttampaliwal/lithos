@@ -1,15 +1,30 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Refresh systemd-boot in an existing ESP after systemd package updates.
+# Refresh systemd-boot in an existing, mounted ESP after systemd updates.
+# This hook is best-effort and always exits 0 so it cannot break a pacman
+# transaction in chroots, containers, or systems without an ESP.
 set -eu
 
 if ! command -v bootctl >/dev/null 2>&1; then
     exit 0
 fi
 
-esp=$(bootctl --print-esp-path 2>/dev/null || true)
-if [ -z "$esp" ]; then
-    exit 0
+esp=$(bootctl --print-esp-path 2>/dev/null) || exit 0
+case "$esp" in
+    /*) ;;
+    *) exit 0 ;;
+esac
+
+[ -d "$esp" ] || exit 0
+
+# Only touch an ESP that is actually mounted at that path. Chroots, containers,
+# and mkarchiso builds can leave /boot or /efi as plain directories on root.
+if command -v mountpoint >/dev/null 2>&1; then
+    mountpoint -q -- "$esp" 2>/dev/null || exit 0
+else
+    [ -r /proc/self/mountinfo ] || exit 0
+    awk -v target="$esp" '$5 == target { found = 1 } END { exit(found ? 0 : 1) }' \
+        /proc/self/mountinfo 2>/dev/null || exit 0
 fi
 
 # Never install systemd-boot implicitly; only update an existing installation.
@@ -17,4 +32,5 @@ if [ ! -f "$esp/EFI/systemd/systemd-bootx64.efi" ]; then
     exit 0
 fi
 
-bootctl --variables=no --graceful update
+bootctl --variables=no --graceful update >/dev/null 2>&1 || true
+exit 0

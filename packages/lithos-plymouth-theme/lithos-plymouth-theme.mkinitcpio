@@ -1,0 +1,21 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Trigger-only mkinitcpio install hook. Upstream Plymouth's build() hook copies
+# the theme selected in /etc/plymouth/plymouthd.conf, so this hook's build()
+# intentionally does nothing. Its presence under /usr/lib/initcpio/install/
+# makes every install or upgrade of lithos-plymouth-theme match mkinitcpio's
+# 90-mkinitcpio-install.hook Path trigger (usr/lib/initcpio/*). That hook runs
+# after 80-lithos-plymouth-theme.hook and rebuilds the initramfs once.
+
+build() {
+    :
+}
+
+help() {
+    cat <<'HELPEOF'
+Trigger-only hook: lets mkinitcpio's pacman hook rebuild the initramfs when
+lithos-plymouth-theme is installed or upgraded. Theme files are added by the
+upstream plymouth hook using the configured theme.
+HELPEOF
+}

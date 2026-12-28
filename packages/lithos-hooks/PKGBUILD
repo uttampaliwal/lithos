@@ -12,28 +12,28 @@ license=('GPL-3.0-only')
 # namcap cannot infer awk usage from shell scripts.
 depends=('bash' 'awk')
 optdepends=(
-    'plymouth: activate the lithos Plymouth theme on theme install or upgrade'
+    'plymouth: select the lithos Plymouth theme on theme install or upgrade'
     'systemd: refresh systemd-boot on systemd upgrades when systemd-boot is installed'
-    'mkinitcpio: rebuild the initramfs when activating the Lithos Plymouth theme'
+    'mkinitcpio: rebuild the initramfs after theme selection through its 90 hook'
 )
 source=(
     'lithos-plymouth-theme'
-    'lithos-plymouth-theme.hook'
+    '80-lithos-plymouth-theme.hook'
     'lithos-systemd-boot'
     'lithos-systemd-boot.hook'
 )
 sha256sums=(
-    '1cb3baa1230c726dc070bc8a26b7343902f13cffc4f3c1338e62cf4ea7c57ee3'
-    'e47802f0bb121a4011d8ca3524a47486892d05f5c4a50a34ba92acc839cd2c7c'
-    'c9cbc3e43155c40f508f1281fba033d27b3edfa6c0ddbc0e4fcf9dee4889d27f'
+    'f055119b53376263d1b9d8f7d59dc9614e933fca9b4116d5f7b5caa6421c1172'
+    '75b8eac2b52ac42a668d716f4b7a0372367dd9f499b20c9317a57f21cce4183c'
+    'de3a7afe5d5a15a68bf310165a16358f0066f39d06428b714f1fc0eba7469e36'
     '883b37f6b47d7558d3a8a67b6ea73bf9d6eccfa090e2bb2750ec703019a4394f'
 )
 
 package() {
     install -Dm0755 "$srcdir/lithos-plymouth-theme" \
         "$pkgdir/usr/share/libalpm/scripts/lithos-plymouth-theme"
-    install -Dm0644 "$srcdir/lithos-plymouth-theme.hook" \
-        "$pkgdir/usr/share/libalpm/hooks/95-lithos-plymouth-theme.hook"
+    install -Dm0644 "$srcdir/80-lithos-plymouth-theme.hook" \
+        "$pkgdir/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook"
     install -Dm0755 "$srcdir/lithos-systemd-boot" \
         "$pkgdir/usr/share/libalpm/scripts/lithos-systemd-boot"
     install -Dm0644 "$srcdir/lithos-systemd-boot.hook" \
