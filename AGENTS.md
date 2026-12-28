@@ -13,7 +13,7 @@ This file is the **single source of truth** for AI coding agents and human contr
 | Fact | Value |
 |------|-------|
 | Project | Lithos Linux (x86_64 rolling release, `ID=lithos`, `ID_LIKE=arch`) |
-| Current stage | **Phase 0 / Alpha 0.2.0 live ISO + Phase 1 Batch 1A/1B + Phase 1C prep local package pipeline + Phase 2 installer design** — BIOS/UEFI boot, SDDM + Plasma 6 Wayland, `lithpkg`, stock `archinstall` launcher, nine local PKGBUILDs (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist`, `lithos-keyring` public keyring) + dependency-ordered `scripts/repo-build.sh` (with `--dry-run` and local dependency `-I` injection) + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` (unprivileged CI build/sign/stage/preflight smoke with a throwaway temporary key); Phase 2 Calamares design is documented in `docs/INSTALLER_DESIGN.md` (not implemented; real clean-chroot/hosting/offline-key-backup pending; ISO not yet consuming `[lithos]`; Phase 1C checklists in `docs/PHASE1C_CHECKLIST.md`) |
+| Current stage | **Phase 0 / Alpha 0.2.0 live ISO + Phase 1 Batch 1A/1B + Phase 1C cutover implemented in-tree + Phase 2 installer design** — BIOS/UEFI boot, SDDM + Plasma 6 Wayland, `lithpkg`, stock `archinstall` launcher, nine local PKGBUILDs (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist`, `lithos-keyring` public keyring) with canonical shared assets in `packages/` and a live-only 13-file `iso/airootfs/` allowlist; signed GitHub Releases `[lithos]` repository wired into build/live pacman configs; `scripts/build-iso.sh` + `scripts/prepare-build-keyring.sh` build with a disposable public-only keyring; `scripts/repo-build.sh` (dependency-ordered `--dry-run` and `-I` injection), `scripts/repo-publish-check.sh`, and `scripts/package-smoke.sh` (`--local` CI smoke with throwaway key). Signed release refresh complete (2026-12-29): GitHub Releases `repo-x86_64` serves 22 assets with the six `0.2.0-2` packages plus three unchanged baseline packages; minimal serial ISO built and QEMU BIOS/UEFI smoke passed 20/20 checks each, with SDDM screendumps confirming Riven Crest + live hint. Pending: `VARIANT=full` ISO/QEMU verification, offline secret-key/revocation backup custody verification, and open follow-up checks in `docs/PHASE1C_CHECKLIST.md` (including archive-level namcap findings and live `pacman -Syu` coverage). Phase 2 Calamares design is documented in `docs/INSTALLER_DESIGN.md` (not implemented). |
 | Target stage | **EndeavourOS / CachyOS-grade daily-driver distro** — signed `[lithos]` repo, PKGBUILD-first packages, Calamares installer, Btrfs + snapshots, Welcome/Assistant tools, hardware/GPU handling, automated CI/signing/QEMU smoke tests |
 | License | `GPL-3.0-only` |
 | Canonical docs index | [docs/README.md](docs/README.md) |
@@ -41,8 +41,8 @@ This file is the **single source of truth** for AI coding agents and human contr
 
 **Always check the live repository before assuming target directories exist.**
 
-- **Current layout (monorepo)**: `iso/` (archiso profile: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`), `packages/` (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist`, `lithos-keyring` PKGBUILDs and package-local symlinks), `installer/README.md`, `tools/lithpkg/lithpkg.py`, `scripts/qemu-smoke.sh`, `scripts/repo-build.sh`, `scripts/repo-publish-check.sh`, `scripts/setup-host.sh`, root `setup.sh` wrapper, `tests/unit/test_lithpkg.py`, `tests/unit/test_repo_build.py`, `tests/unit/test_repo_publish_check.py`, `tests/unit/test_lithos_hooks.py`, `tests/unit/test_lithos_keyring.py`, `Makefile`, `docs/` (including `docs/INSTALLER_DESIGN.md` design contract and `docs/PHASE1C_CHECKLIST.md` switchover checklists).
-- **Planned subsystems (Phases 1C–2+)**: production signing/offline key custody and hosting, remaining `packages/` PKGBUILDs (`lithos-calamares`, `lithos-calamares-config`, etc.), `installer/calamares/` (Calamares config & modules), `configs/` (shared base config templates), plus future `tools/` apps (`lithos-welcome`, `lithos-assistant`, `lithos-doctor`) and `tests/{integration,qemu}` helpers. Local repo output lives in gitignored `build/`.
+- **Current layout (monorepo)**: `iso/` (archiso profile: `profiledef.sh`, `pacman.conf` with `[lithos]`, `packages.x86_64.minimal`, `packages.x86_64`, live-only `airootfs/`, `grub/`, `syslinux/`), `packages/` (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist`, `lithos-keyring` PKGBUILDs with canonical regular files; only `packages/lithpkg/lithpkg.py -> ../../tools/lithpkg/lithpkg.py` is a symlink), `installer/README.md`, `tools/lithpkg/lithpkg.py`, `scripts/{build-iso.sh,prepare-build-keyring.sh,qemu-smoke.sh,repo-build.sh,repo-publish-check.sh,package-smoke.sh,setup-host.sh}`, root `setup.sh` wrapper, `tests/unit/test_{lithpkg,repo_build,repo_publish_check,lithos_hooks,lithos_keyring}.py`, `Makefile`, `docs/` (including `docs/INSTALLER_DESIGN.md` design contract and `docs/PHASE1C_CHECKLIST.md` switchover checklists).
+- **Planned subsystems (Phase 1C closeout–2+)**: `VARIANT=full` ISO/QEMU verification, offline signing-key/revocation custody verification, external ISO hosting plan, remaining `packages/` PKGBUILDs (`lithos-calamares`, `lithos-calamares-config`, etc.), `installer/calamares/` (Calamares config & modules), `configs/` (shared base config templates), plus future `tools/` apps (`lithos-welcome`, `lithos-assistant`, `lithos-doctor`) and `tests/{integration,qemu}` helpers. Local repo output lives in gitignored `build/`.
 - See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-target-monorepo-structure--migration-plan) for the monorepo layout details.
 
 ### Active Uncommitted / In-Flight Build Guardrail
@@ -66,14 +66,14 @@ Before running `make build`, `make clean`, or moving profile files:
 ### 3.2 PKGBUILD-First & Single Source of Truth
 1. **No new sprawling blobs in `iso/airootfs/` for features that belong on the installed system.**
    - Target rule (enforced starting Phase 1): branding, themes, skel dotfiles, `lithpkg`, hooks, mirrorlists, keyring, welcome app, and installer configs live in `packages/` as proper Arch `PKGBUILD`s and are installed into **both** the live ISO and target disk via `[lithos]` pacman repo.
-   - Phase 1 Batch 1A/1B + Phase 1C prep now ships `packages/lithpkg`, `packages/lithos-branding`, `packages/lithos-skel`, `packages/lithos-sddm-theme`, `packages/lithos-plymouth-theme`, `packages/lithos-desktop-kde`, `packages/lithos-hooks`, `packages/lithos-mirrorlist` (placeholder), and `packages/lithos-keyring` (public keyring only; no private key material); the ISO still uses the loose `iso/airootfs/` copies until Phase 1C switches it to `[lithos]`. Do not add duplicate copies inside `packages/` — use package-local symlinks to canonical files and let `repo-build.sh` dereference them in staging. In Phase 1C, flip the canonical direction for shared installed-system assets into `packages/`/`configs/` so `iso/airootfs/` becomes strictly live-only; follow the concrete checklists in [docs/PHASE1C_CHECKLIST.md](docs/PHASE1C_CHECKLIST.md).
+   - The Phase 1C canonical flip is in place: branding, wallpapers, skel dotfiles, SDDM/Plymouth themes, Look-and-Feel assets, hooks, mirrorlist, keyring, and `lithpkg` live canonically under `packages/` as regular files (except the intentional `packages/lithpkg/lithpkg.py` symlink into `tools/lithpkg/`). Both ISO variants install all nine packages from the signed `[lithos]` repository; `iso/airootfs/` is restricted to the documented live-only allowlist (live credentials/sudoers, live pacman config/mirrorlist/hook, `pacman-init` + tmpfs keyring mount, archiso mkinitcpio hook, live SDDM/Plymouth config and `theme.conf.user`, `customize_airootfs.sh`, and `lithos-install`). Do not add duplicate or symlinked installed-system copies back into `iso/airootfs/`. Follow [docs/PHASE1C_CHECKLIST.md](docs/PHASE1C_CHECKLIST.md) for recorded verification evidence and remaining follow-ups.
 2. **Live-only files must stay strictly live-only** and MUST never leak onto installed systems:
    - Passwordless sudo (`/etc/sudoers.d/lithos`: `%wheel ALL=(ALL:ALL) NOPASSWD: ALL`)
    - Default live user (`lithos` / `lithos`) and live root password (`root` / `lithos`)
    - `pacman-init.service` and `etc-pacman.d-gnupg.mount` (tmpfs keyring)
    - `mkinitcpio` `archiso` / `archiso_loop_mnt` hooks
    - SDDM live-credential hint banner
-3. **No unverified file duplication**: while `tools/lithpkg/lithpkg.py` is mirrored at `iso/airootfs/usr/local/bin/lithpkg`, always edit `tools/lithpkg/lithpkg.py` and keep them byte-identical (`make check` verifies with `cmp`) until Phase 1C installs `lithpkg` from `[lithos]`. Package sources use symlinks to canonical files; do not copy their contents into `packages/`.
+3. **No unverified file duplication**: `tools/lithpkg/lithpkg.py` is the single canonical `lithpkg` implementation; `packages/lithpkg/lithpkg.py` is an intentional relative symlink to it and the package installs `/usr/bin/lithpkg`. There is no live `iso/airootfs/usr/local/bin/lithpkg` copy. Do not duplicate package source contents or add package symlinks into `iso/airootfs/`; `make check` enforces the single allowed package symlink.
 
 ### 3.3 Security & Credentials
 1. **Never commit private GPG keys, Secure Boot private keys, signing tokens, SSH keys, API keys, or user passwords** (the only allowed plaintext password in git is the documented live ISO credential `lithos` / `lithos`).
@@ -107,11 +107,13 @@ Before running `make build`, `make clean`, or moving profile files:
 # 1. Install build & test dependencies on Arch host (wrapper for scripts/setup-host.sh)
 ./setup.sh
 
-# 2. Static validation (shell, Python, lithpkg mirror, PKGBUILD/.SRCINFO, version sync, GRUB, QML, duplicate packages, optional shellcheck/namcap/unit tests)
+# 2. Static validation (shell, Python, PKGBUILD/.SRCINFO, version sync, GRUB, QML,
+#    package lists, symlink isolation, pacman signature policy/[lithos] wiring,
+#    optional shellcheck/namcap/unit tests)
 make check
 make test-unit
 
-# 3. Verify every package exists in official Arch repos (needs synced host pacman db)
+# 3. Verify every non-local package exists in official Arch repos (needs synced host pacman db)
 make check-packages
 
 # 4. Build local packages into build/repo/x86_64 (--local uses `makepkg --nodeps`
@@ -135,7 +137,12 @@ scripts/repo-publish-check.sh --repo-dir build/publish --gpg-key <FINGERPRINT>
 #     cp -L staging, pinned publish preflight; key discarded, never committed)
 scripts/package-smoke.sh
 
-# 5. Build ISO (non-root; default VARIANT=minimal)
+# 4d. Build-only public keyring helper (Arch + Lithos public keys; ephemeral local
+#     pacman master key; no production signing key required)
+scripts/prepare-build-keyring.sh --help
+
+# 5. Build ISO (non-root; default VARIANT=minimal; delegates to scripts/build-iso.sh
+#    with a disposable build-only keyring and mkarchiso -C)
 make build VARIANT=minimal
 make build VARIANT=full
 
@@ -152,7 +159,7 @@ scripts/qemu-smoke.sh bios
 scripts/qemu-smoke.sh efi
 ```
 
-> Never run `make build` (or `makepkg`/`repo-build.sh`) as `root`; normal builds run unprivileged via `unshare` (clean-chroot `repo-build.sh` uses `sudo` to manage devtools chroots). Signing packages requires setting `LITHOS_GPG_KEY`; without it `repo-build.sh` produces an unsigned local-development-only repo. Local `--local` builds skip dependency checks and do not install missing dependencies; clean-chroot builds are authoritative for dependency validation.
+> Never run `make build` (or `makepkg`/`repo-build.sh`) as `root`; normal builds run unprivileged via `unshare` (clean-chroot `repo-build.sh` uses `sudo` to manage devtools chroots). Signing packages requires setting `LITHOS_GPG_KEY`; without it `repo-build.sh` produces an unsigned local-development-only repo. Builds and verification must not require the maintainer's private signing key: `scripts/build-iso.sh` uses only public Arch/Lithos keys from a disposable build-only keyring. Local `--local` builds skip dependency checks and do not install missing dependencies; clean-chroot builds are authoritative for dependency validation and the maintainer has already signed/published a baseline repository to GitHub Releases `repo-x86_64` (pinned master fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`; `lithos-mirrorlist` `0.2.0-2` refresh still pending).
 
 ---
 
@@ -160,12 +167,11 @@ scripts/qemu-smoke.sh efi
 
 The config audit bugs from [docs/ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-current-state-audit--concrete-bugs-found) are fixed in `0.2.0` (see the status column there). Remaining items:
 
-1. Live-only vs. installed-system files are not fully separated yet (Phase 1C; critical before any installer copies files to disk). The SDDM live credential hint is now config-gated (`showLiveHint=false` by default; enabled only by live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`), but shared theme/skel/branding assets still live under `iso/airootfs/`.
-2. `iso/airootfs/usr/local/bin/lithpkg` is still a verbatim mirror of `tools/lithpkg/lithpkg.py`; the `lithpkg` PKGBUILD now installs `/usr/bin/lithpkg` for the future `[lithos]` repo, but the ISO switch and deletion of the live mirror remain Phase 1C.
-3. Stock `archinstall` installs plain Arch and does not carry over Lithos branding, themes, or `lithpkg` (Phase 2 Calamares installer pending; design contract in `docs/INSTALLER_DESIGN.md`, no Calamares modules implemented yet).
-4. `packages/` now holds nine local PKGBUILDs (Batch 1A/1B plus Phase 1C prep `lithos-hooks` and the public `lithos-keyring`). `lithos-keyring` contains the release public key, pinned master ownertrust, empty revoked list, guarded install scriptlet, and unit tests; verifying secure offline backup of the secret key/revocation certificate remains maintainer-pending. `lithos-mirrorlist` has no active mirrors; production signing/hosting, `installer/calamares/`, and `configs/` are not yet implemented. `scripts/repo-build.sh` supports dependency-ordered `--dry-run` planning and local dependency `-I` injection into disposable clean-chroot copies; `scripts/repo-publish-check.sh` provides the publication preflight (real files/signatures/2 GiB limit) but no artifacts have been published. `iso/` is still the current ISO source of truth and does not consume `[lithos]`. Phase 1C checklists for the canonical-source flip, repo-aware clean-chroot builds, and `[lithos]` ISO wiring are in `docs/PHASE1C_CHECKLIST.md`.
-5. Real clean-chroot builds of the local packages via `extra-x86_64-build` still need verification on a host with working sudo/devtools chroot access. Repo-aware dependency ordering, cycle/missing-dependency diagnostics, and `extra-x86_64-build -- -I ...` injection are implemented and covered offline by `scripts/repo-build.sh --dry-run` and `tests/unit/test_repo_build.py`; local `makepkg --nodeps` builds, `namcap`, conflict checks, and an ephemeral-key signing path were verified on the host. CI now runs `scripts/package-smoke.sh` (unprivileged `--local` build of all packages, throwaway GPG key generated inside a temporary `GNUPGHOME`, `cp -L` staging, and pinned `repo-publish-check.sh`; key/artifacts discarded), but this does not replace real clean-chroot verification.
-6. `out.old/lithos-1.0.0-x86_64.iso` remains untouched pending explicit user confirmation before deletion.
+1. Phase 1C code, repo layout, and the combined Riven Crest release train are in place: live-only `iso/airootfs/` allowlist, canonical package sources, `[lithos]` wired into build/live pacman configs, active GitHub Releases mirrorlist, disposable build-only keyring, and the maintainer-signed `repo-x86_64` release refreshed on 2026-12-29 with exactly 22 assets (six `0.2.0-2` packages + three unchanged baseline packages + metadata/signatures; obsolete `0.2.0-1` assets removed). The refreshed metadata matches staged preflight bytes, signatures validate against the pinned master fingerprint, and the minimal serial ISO passed QEMU BIOS and UEFI smoke tests (20/20 each) with Riven Crest SDDM + live hint confirmed in screendumps. Remaining: build/verify `VARIANT=full`, verify offline secret-key/revocation custody, live `pacman -Syu`/full Plasma login/`systemctl --failed` coverage, and follow up on archive-level `namcap` findings (`lithos-branding` hicolor-icon-theme dependency) recorded in `docs/PHASE1C_CHECKLIST.md`.
+2. Stock `archinstall` installs plain Arch and does not carry over Lithos branding, themes, `[lithos]`, or `lithpkg` (Phase 2 Calamares installer pending; design contract in `docs/INSTALLER_DESIGN.md`, no Calamares modules implemented yet). `/etc/pacman.conf` on an installed target is still installer work; only the live overlay and package-provided `/etc/pacman.d/lithos-mirrorlist` exist today.
+3. `packages/` holds nine local PKGBUILDs with canonical regular source files; `lithos-keyring` contains public key material only (no private keys/revocation certificates) and tests pass in CI. Verifying secure offline backup/custody of the master secret key and revocation certificate remains maintainer-pending. `installer/calamares/`, additional Phase 1 packages, and `configs/` shared templates are not yet implemented.
+4. Verification gaps on the current host: `pytest`, `shellcheck`, `namcap`, and `ruff` are not globally installed, though validation for this release train was run with a temporary QA toolchain and CI (`make check`, `make test-unit` 97 passed, `make check-packages`, `ruff`, `shellcheck`, `qmllint`, `grub-script-check`, `namcap PKGBUILD`) plus refreshed-QEMU smoke; CI runs `scripts/package-smoke.sh`. Real clean-chroot builds via `extra-x86_64-build` remain authoritative: the maintainer completed the baseline all-nine and refreshed six-package `0.2.0-2` signed clean-chroot rebuilds, and `repo-publish-check.sh` passed with pinned master fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`. Archive-level namcap still reports pre-existing warnings including a missing `hicolor-icon-theme` dependency in `lithos-branding` (recorded in `docs/PHASE1C_CHECKLIST.md`).
+5. `out.old/lithos-1.0.0-x86_64.iso` remains untouched pending explicit user confirmation before deletion.
 
 ---
 

@@ -3,14 +3,14 @@
 
 pkgname=lithos-mirrorlist
 pkgver=0.2.0
-pkgrel=1
-pkgdesc="Lithos package repository mirrorlist (placeholder pending Phase 1C hosting)"
+pkgrel=2
+pkgdesc="Lithos package repository mirrorlist (GitHub Releases HTTPS mirror)"
 arch=('any')
 url="https://github.com/uttampaliwal/lithos"
 license=('GPL-3.0-only')
 backup=('etc/pacman.d/lithos-mirrorlist')
 source=('lithos-mirrorlist')
-sha256sums=('b16dd7d83723d112c413e481078204a74863f9117edf433316447b2869fb20ec')
+sha256sums=('911d27e7b109dafd8f4cd5633ce28684fc236284a597b5498fc7a4a9e3fa1312')
 
 package() {
     install -Dm0644 "$srcdir/lithos-mirrorlist" \

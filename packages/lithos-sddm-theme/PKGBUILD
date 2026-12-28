@@ -3,7 +3,7 @@
 
 pkgname=lithos-sddm-theme
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Lithos Qt6 SDDM login theme"
 arch=('any')
 url="https://github.com/uttampaliwal/lithos"
@@ -15,17 +15,17 @@ source=(
     'Main.qml'
     'background.png'
     'logo.png'
-    'logo.svg'
+    'logo-small.png'
     'metadata.desktop'
     'theme.conf'
 )
 sha256sums=(
-    '92dbf37ba18933f4556645a31ed9926ba7c7fb56da711bddc5a6b31da1b8b642'
-    '0958d24be59ac4a57b17c2f687fbf6f3303b74fef47a02bb1ced3cd8d6f55ced'
-    '8a3805b2fdef0e4eb440c9a1ad8def25487a6eb4606381d329fcd7fd96b320b0'
-    '23c50abdf7df4a02e7a1309d206895c7d2c9a3b11fdd5dc16c153191963139d9'
-    'aef4451f4a8e8d0c648c9cb79410e0f005551b4d375b7a33fe8c77cb6ab745a5'
-    'ffa79bd54abaff6ca46fa2704c399b9111c618135bed633c78f0b0a6bdd1fc86'
+    '5d453dc9333e7963304965318a4ec451b746c6118150e1be382c8850bad008e4'
+    '687e6c7f63af085dc90d47687ceefffba0b6c90a0155d6e3cb12752dd56e325e'
+    '2788f56d1e8f04d2ad4ddb3a7f2308bc5df5622f657c88a07c5fcec9f5922c48'
+    'f628fef7e535f8a73e0c99ec51e2892a6003983d56f7f4689d5b9b417a3ccff8'
+    'fa643db3daec60cd5b0ef094261d7b75f3d1db5742eb9390bbbd6d1a20053122'
+    'd14c19bbc7f85a7c7dd22f4c8060d307fc906617077e48426c54d1f3dc4b3456'
 )
 
 package() {
@@ -35,8 +35,8 @@ package() {
         "$pkgdir/usr/share/sddm/themes/lithos/background.png"
     install -Dm0644 "$srcdir/logo.png" \
         "$pkgdir/usr/share/sddm/themes/lithos/logo.png"
-    install -Dm0644 "$srcdir/logo.svg" \
-        "$pkgdir/usr/share/sddm/themes/lithos/logo.svg"
+    install -Dm0644 "$srcdir/logo-small.png" \
+        "$pkgdir/usr/share/sddm/themes/lithos/logo-small.png"
     install -Dm0644 "$srcdir/metadata.desktop" \
         "$pkgdir/usr/share/sddm/themes/lithos/metadata.desktop"
     install -Dm0644 "$srcdir/theme.conf" \

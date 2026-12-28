@@ -4,8 +4,14 @@ Public pacman keyring package for the signed `[lithos]` repository.
 
 Only public keyring material is committed to this repository. Private keys,
 passphrases, and revocation certificates must remain offline and must never be
-committed or shared. The package is built and tested, while `[lithos]` hosting,
-`lithos-mirrorlist` URLs, and ISO wiring remain Phase 1C work.
+committed or shared. The package is built and tested, `lithos-mirrorlist`
+points at the public GitHub Releases `repo-x86_64` repository, and the ISO
+build/live configurations enable `[lithos]` with
+`SigLevel = Required DatabaseOptional`. The signed repository was refreshed on
+2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train,
+and the minimal serial ISO passed QEMU BIOS/UEFI smoke tests. Offline
+secret-key/revocation custody verification and `VARIANT=full` verification
+remain pending (see `docs/PHASE1C_CHECKLIST.md`).
 
 ## Release key
 
@@ -147,6 +153,13 @@ pacman-key --gpgdir "$tmp/gnupg" --finger lithos
 rm -rf "$tmp"
 ```
 
-Phase 1C will enable the repository in pacman configuration with
-`SigLevel = Required DatabaseOptional`, add the real HTTPS mirror URL to
-`lithos-mirrorlist`, and sign packages/database with the signing subkey.
+The repository is enabled in `iso/pacman.conf` and the live
+`/usr/share/lithos/config/pacman.conf` with
+`SigLevel = Required DatabaseOptional`; `lithos-mirrorlist` carries the HTTPS
+GitHub Releases mirror URL. `scripts/prepare-build-keyring.sh` creates a
+disposable build-only pacman keyring containing the Arch Linux public keys and
+this package's public Lithos key (plus an ephemeral local pacman master key),
+and `scripts/build-iso.sh` passes the resulting temporary configuration to
+`mkarchiso` so no production signing key is required for builds. Packages and
+database metadata are signed only in the maintainer's signing workflow with the
+signing subkey.

@@ -1,14 +1,15 @@
 # Lithos
 
-Lithos is a futuristic, Arch-based Linux distribution built as an
+Lithos is an Arch-based Linux distribution built as an
 [archiso](https://wiki.archlinux.org/title/Archiso) profile. It produces a
 bootable x86_64 live ISO with KDE Plasma 6 (Wayland), a custom SDDM login
 theme, a Plymouth boot splash, Lithos-branded GRUB/Syslinux menus, and a small
 package management front-end called `lithpkg`.
 
 The project favors a working, reproducible minimal live system over feature
-lists: it uses official Arch repositories and packages, supports BIOS and UEFI
-boot, and is honest about unsupported package formats.
+lists: it uses official Arch repositories plus the signed `[lithos]` package
+repository, supports BIOS and UEFI boot, and is honest about unsupported
+package formats.
 
 ## Quick start
 
@@ -57,8 +58,10 @@ implemented yet.
 
 ## Features
 
-- **Arch Linux base, official repositories only** — `core`, `extra`, and
-  `multilib` configured in `iso/pacman.conf`
+- **Arch Linux base + signed `[lithos]` repository** — `core`, `extra`, and
+  `multilib` plus the signed `[lithos]` repo (`SigLevel = Required DatabaseOptional`,
+  public key in `lithos-keyring`, active HTTPS mirror in `lithos-mirrorlist`)
+  configured in `iso/pacman.conf`
 - **KDE Plasma 6** — current Arch Plasma packages; the session is Wayland
   (SDDM uses the X11 greeter to launch it)
 - **Custom branding** — SDDM greeter (`Main.qml`), Plymouth boot theme,
@@ -71,16 +74,21 @@ implemented yet.
   NetworkManager, Bluetooth, PipeWire, Flatpak, Firefox, and common tools
 - **`lithpkg`** — a clear wrapper around `pacman` and `flatpak`
 - **Installer access** — `lithos-install` launches `archinstall`
-- **Package pipeline foundation** — PKGBUILDs under `packages/`
+- **Package repository** — nine canonical PKGBUILDs under `packages/`
   (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
   `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
-  `lithos-mirrorlist` placeholder, and the public `lithos-keyring` package) and
-  `scripts/repo-build.sh` (dependency-ordered `--dry-run` planning and local
-  dependency `-I` injection into clean-chroot copies) build a local pacman
-  repository, and `scripts/package-smoke.sh` runs an unprivileged CI smoke
-  build/sign/stage/publication-preflight with a throwaway temporary GPG key;
-  the ISO does not yet consume `[lithos]` (Phase 1C checklists in
-  `docs/PHASE1C_CHECKLIST.md`)
+  `lithos-mirrorlist`, and the public `lithos-keyring` package); both ISO
+  variants install all nine from the signed GitHub Releases `[lithos]`
+  repository. `iso/airootfs/` is strictly live-only, and `scripts/build-iso.sh`
+  installs with a disposable public-only build keyring. `scripts/repo-build.sh`
+  (dependency-ordered `--dry-run` planning and local dependency `-I` injection
+  into clean-chroot copies) builds the repository, and `scripts/package-smoke.sh`
+  runs an unprivileged CI smoke build/sign/stage/publication-preflight with a
+  throwaway temporary GPG key. The signed `repo-x86_64` release was refreshed
+  on 2026-12-29 with the six `0.2.0-2` packages plus three unchanged baseline
+  packages (22 assets total), and the minimal serial ISO passed QEMU BIOS and
+  UEFI smoke tests; `VARIANT=full` verification and offline key-custody checks
+  remain pending (see `docs/PHASE1C_CHECKLIST.md`)
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -100,8 +108,8 @@ enabled services, `lithpkg` usage, and installation notes.
 
 | Variant | Package list | Direct packages | Notes |
 |---------|--------------|-----------------|-------|
-| `minimal` (default) | `iso/packages.x86_64.minimal` | 78 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall` |
-| `full` | `iso/packages.x86_64` | 186 | Adds KDE applications, Xorg packages, development tools, extra fonts, and more |
+| `minimal` (default) | `iso/packages.x86_64.minimal` | 87 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall`, nine `[lithos]` packages |
+| `full` | `iso/packages.x86_64` | 195 | Adds KDE applications, Xorg packages, development tools, extra fonts, and more |
 
 Select at build time:
 
@@ -110,9 +118,9 @@ make build VARIANT=minimal   # default
 make build VARIANT=full
 ```
 
-Both package lists are checked for duplicates by `make check`; use
-`make check-packages` to verify every entry exists in the configured Arch
-repositories.
+Both package lists are checked for duplicates and coverage of every local
+`packages/` entry by `make check`; use `make check-packages` to verify every
+non-local entry exists in the configured Arch repositories.
 
 ## Package management: `lithpkg`
 
@@ -145,11 +153,10 @@ Unsupported formats are rejected explicitly rather than silently emulated:
 | `.snap` | Snap/snapd is not installed or supported |
 | Local `.pkg.tar.*` | Use `sudo pacman -U <file>` directly |
 
-The canonical source is `tools/lithpkg/lithpkg.py`. The live ISO currently
-installs an identical executable copy at `/usr/local/bin/lithpkg`; the
-`packages/lithpkg/PKGBUILD` package is ready to install it at `/usr/bin/lithpkg`
-once the ISO migrates to `[lithos]` in Phase 1C. `make check` verifies that the
-live copies still match.
+The canonical source is `tools/lithpkg/lithpkg.py`. `packages/lithpkg/` links to
+it and installs `/usr/bin/lithpkg` from the signed `[lithos]` repository; both
+ISO variants install that package, and there is no live `/usr/local/bin/lithpkg`
+copy.
 
 ## Installing Lithos to disk
 
@@ -163,9 +170,10 @@ lithos-install
 There is no custom installer or unattended answer file yet; review
 `archinstall` prompts carefully before writing to a disk. `archinstall`
 installs a standard Arch Linux system with the packages and settings chosen in
-its prompts; it does not yet copy the Lithos live desktop theme, `lithpkg`,
-`/etc/os-release` branding, or other live-only customizations to the target
-disk. The planned Phase 2 Calamares installer design (Offline/Online modes,
+its prompts; it does not yet add `[lithos]` to the target's `/etc/pacman.conf`
+or install the Lithos packages/branding (`lithos-branding`, themes, `lithpkg`,
+and `/etc/os-release` branding are package-owned). The planned Phase 2
+Calamares installer design (Offline/Online modes,
 Btrfs/LUKS2, bootloader/snapshot strategy, and fail-closed live-cleanup
 verification) is documented in `docs/INSTALLER_DESIGN.md`.
 
@@ -173,10 +181,14 @@ verification) is documented in `docs/INSTALLER_DESIGN.md`.
 
 Requirements: an Arch Linux x86_64 host, network access during the build, and
 enough disk space for the work directory and ISO. `setup.sh` (a thin wrapper
-around `scripts/setup-host.sh`) installs `archiso`, QEMU (`qemu-desktop`), OVMF
-(`edk2-ovmf`), `grub`, `squashfs-tools`, `libisoburn`, `mtools`, `dosfstools`,
-`base-devel`, `devtools`, `namcap`, `shellcheck`, `python-pytest`, `python`,
-`make`, and related tools.
+around `scripts/setup-host.sh`) installs `archiso`, `arch-install-scripts`,
+`archlinux-keyring`, `gnupg`, QEMU (`qemu-desktop`), OVMF (`edk2-ovmf`), `grub`,
+`squashfs-tools`, `libisoburn`, `mtools`, `dosfstools`, `base-devel`, `devtools`,
+`namcap`, `shellcheck`, `python-pytest`, `python`, `make`, and related tools.
+`make build` delegates to `scripts/build-iso.sh`, which creates a disposable
+build-only pacman keyring (`scripts/prepare-build-keyring.sh`) containing the
+Arch Linux and public Lithos keys and passes the generated config to
+`mkarchiso -C`; no production signing key is needed to build an ISO.
 
 ```bash
 make check
@@ -184,7 +196,8 @@ make test-unit
 scripts/repo-build.sh --dry-run     # dependency order + clean-chroot -I plan
 make repo-build REPO_ARGS=--local   # local repo in build/repo/x86_64 (makepkg --nodeps; no sudo)
 scripts/package-smoke.sh            # all packages + throwaway-key sign + publish preflight
-make build VARIANT=minimal
+scripts/prepare-build-keyring.sh --help  # disposable public-only build keyring helper
+make build VARIANT=minimal          # delegates to scripts/build-iso.sh
 make iso-info
 make test-bios
 make test-efi
@@ -194,8 +207,9 @@ make test-efi
 publication-check pytest suites (requires `pytest`); `make check` also runs them
 when `pytest` is installed and skips them with a notice otherwise, and runs
 `ruff check`/`ruff format --check` when ruff is installed (CI always enforces
-both). Real clean-chroot builds via `extra-x86_64-build` remain host-pending;
-the CI package smoke uses `--local`.
+both). Maintainer-signed clean-chroot builds via `extra-x86_64-build` produced
+the refreshed `0.2.0-2` packages published to `repo-x86_64`; the unprivileged
+CI package smoke uses `--local`.
 
 For automated headless boot verification, build an ISO with a serial console
 and run the smoke test in BIOS or UEFI mode:
@@ -224,40 +238,40 @@ Testing details, headless QEMU notes, and expected boot checks are in
 lithos/
 ├── iso/                           # Archiso profile
 │   ├── profiledef.sh              # ISO metadata, boot modes, variant selection, permissions
-│   ├── pacman.conf                # Build-time pacman configuration (official repos)
+│   ├── pacman.conf                # Build-time pacman configuration (Arch + [lithos])
 │   ├── packages.x86_64.minimal    # Default minimal package list
 │   ├── packages.x86_64            # Full package list
-│   ├── airootfs/                  # Live filesystem overlay
+│   ├── airootfs/                  # Strictly live-only filesystem overlay (13 files)
 │   │   ├── etc/
 │   │   │   ├── mkinitcpio.conf.d/ # archiso initramfs hooks (Plymouth, archiso)
-│   │   │   ├── pacman.d/          # Live mirrorlist and build hook
+│   │   │   ├── pacman.d/          # Live mirrorlist and mirror-uncomment hook
 │   │   │   ├── plymouth/          # Plymouth daemon configuration
 │   │   │   ├── sddm.conf          # SDDM configuration (Lithos theme, no autologin)
 │   │   │   ├── sudoers.d/lithos   # Passwordless sudo for wheel in the live session
 │   │   │   ├── systemd/system/    # pacman-init service and keyring tmpfs mount
 │   │   │   └── resolv.conf        # Symlink to systemd-resolved stub at runtime
 │   │   ├── root/customize_airootfs.sh # Live user, services, initramfs, Flatpak setup
-│   │   ├── usr/local/bin/         # lithpkg and lithos-install launchers
+│   │   ├── usr/local/bin/         # lithos-install launcher
 │   │   └── usr/share/
-│   │       ├── lithos/            # Shared pacman config and skel dotfiles
-│   │       ├── plymouth/themes/lithos # Boot splash theme and assets
-│   │       ├── sddm/themes/lithos # Qt6 SDDM greeter theme (+ live-only theme.conf.user)
-│   │       └── wallpapers/lithos/ # Wallpaper assets
+│   │       ├── lithos/config/pacman.conf # Live pacman config ([lithos] include)
+│   │       └── sddm/themes/lithos/theme.conf.user # Live-only credential hint
 │   ├── grub/                      # UEFI GRUB menu, loopback config, and theme assets
 │   └── syslinux/                  # BIOS Syslinux menu and splash image
-├── packages/                      # PKGBUILDs for the future [lithos] repo
-│   ├── lithpkg/                   # /usr/bin/lithpkg
+├── packages/                      # Canonical PKGBUILDs for the signed [lithos] repo
+│   ├── lithpkg/                   # /usr/bin/lithpkg (symlink to tools/lithpkg/lithpkg.py)
 │   ├── lithos-branding/           # os-release, wallpaper, branding hook
 │   ├── lithos-skel/               # dotfiles under /usr/share/lithos/skel/
 │   ├── lithos-sddm-theme/         # Qt6 SDDM theme (showLiveHint=false default)
 │   ├── lithos-plymouth-theme/     # Plymouth boot splash theme
 │   ├── lithos-desktop-kde/        # Plasma 6 meta-package + Look-and-Feel
 │   ├── lithos-hooks/              # Guarded Plymouth/systemd-boot pacman hooks
-│   ├── lithos-mirrorlist/         # placeholder /etc/pacman.d/lithos-mirrorlist
+│   ├── lithos-mirrorlist/         # /etc/pacman.d/lithos-mirrorlist (active HTTPS mirror)
 │   └── lithos-keyring/            # public pacman keyring for [lithos]
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
 ├── scripts/
+│   ├── build-iso.sh               # mkarchiso wrapper with disposable build keyring
 │   ├── package-smoke.sh           # Ephemeral-key build/sign/stage/publish smoke
+│   ├── prepare-build-keyring.sh   # Build-only Arch+Lithos public pacman keyring
 │   ├── qemu-smoke.sh              # Headless serial QEMU BIOS/UEFI smoke test
 │   ├── repo-build.sh              # Build local packages + repo-add DB
 │   ├── repo-publish-check.sh      # Flat staging + pinned-signature preflight
@@ -277,11 +291,10 @@ lithos/
 
 - **Packages**: edit `iso/packages.x86_64.minimal` or `iso/packages.x86_64`, then
   run `make check` / `make check-packages` before building.
-- **Theming**: see `iso/airootfs/usr/share/sddm/themes/lithos/`,
-  `iso/airootfs/usr/share/plymouth/themes/lithos/`, and
-  `iso/grub/themes/lithos/`. User dotfiles live in
-  `iso/airootfs/usr/share/lithos/skel/` and are symlinked into
-  `packages/lithos-skel/`.
+- **Theming**: edit `packages/lithos-sddm-theme/`,
+  `packages/lithos-plymouth-theme/`, and `iso/grub/themes/lithos/`. User
+  dotfiles live canonically in `packages/lithos-skel/`. Live-only SDDM
+  overrides stay in `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`.
 - **ISO metadata**: edit `iso_name`, `iso_label`, `iso_version`, `iso_publisher`,
   and `install_dir` in `iso/profiledef.sh`; keep `Makefile`,
   `iso/airootfs/root/customize_airootfs.sh`,
@@ -296,7 +309,7 @@ lithos/
 ### Phase 1 — Bootable minimal live system (complete)
 
 - [x] Working archiso profile with BIOS Syslinux and UEFI GRUB boot modes
-- [x] Minimal and full package lists using official Arch repositories only
+- [x] Minimal and full package lists using official Arch repositories plus the signed `[lithos]` repository
 - [x] Live user, sudo, display manager, networking, and keyring initialization
 - [x] Custom SDDM login theme, Plymouth splash, GRUB/Syslinux menus, wallpaper
 - [x] `lithpkg` wrapper with explicit unsupported-format handling
@@ -314,7 +327,11 @@ lithos/
 
 ### Phase 3 — Advanced features
 
-- [ ] Custom pacman repository for Lithos packages
+- [x] Custom pacman repository for Lithos packages (signed GitHub Releases
+      `repo-x86_64` refreshed on 2026-12-29 with six `0.2.0-2` packages + three
+      unchanged baseline packages, 22 assets total; minimal serial ISO passed
+      QEMU BIOS/UEFI smoke; `VARIANT=full` verification and offline key-custody
+      checks pending)
 - [ ] Signed repository/database and release automation
 - [ ] Additional architectures or flavours (Hyprland, COSMIC, immutable, etc.)
 
@@ -322,8 +339,8 @@ lithos/
 
 1. Fork the repository and create a feature branch.
 2. Run `make check` and, when possible, a QEMU boot test.
-3. Keep package lists limited to official repositories and keep documentation
-   accurate about what works.
+3. Keep package lists limited to official Arch repositories plus the signed
+   `[lithos]` repository, and keep documentation accurate about what works.
 4. Commit your changes and open a pull request.
 
 ## License

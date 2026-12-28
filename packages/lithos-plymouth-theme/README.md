@@ -32,11 +32,13 @@ upgrade `plymouth` or a kernel. Its `build()` and `help()` functions are
 intentionally inert if mkinitcpio inspects the file; never add
 `lithos-plymouth-theme` to `HOOKS=`.
 
-The live ISO keeps its own `/etc/plymouth/plymouthd.conf` overlay until
-Phase 1C switches the ISO to install this package from `[lithos]`.
+The live ISO installs this package from the signed `[lithos]` repository and
+keeps only its live-only `/etc/plymouth/plymouthd.conf` selection overlay
+(`customize_airootfs.sh` restores that selection after package installation
+and rebuilds the initramfs).
 
 ## Source layout
 
-Theme assets in this package are package-local symlinks to the canonical files
-under `iso/airootfs/usr/share/plymouth/themes/lithos/`. `scripts/repo-build.sh`
-dereferences them while staging so clean-chroot builds see regular files.
+All theme assets and the trigger-only mkinitcpio install file live directly in
+this package directory as regular files; there are no package-local symlinks
+or duplicate copies under `iso/airootfs/`.

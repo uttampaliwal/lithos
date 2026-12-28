@@ -11,7 +11,7 @@ One-stop documentation hub for **Lithos Linux** (and the handoff plan to the fut
 | [AGENTS.md](../AGENTS.md) | Canonical rules, invariants, commands, known bugs, and Definition of Done for AI agents & contributors |
 | [ROADMAP.md](ROADMAP.md) | Master phased plan: Alpha ISO → EndeavourOS/CachyOS-grade daily driver → separate scratch Rust OS |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Full audit of current codebase + exact bugs found + target monorepo structure + migration plan + subsystem designs |
-| [DECISIONS.md](DECISIONS.md) | Architecture Decision Records (ADR-0001 to ADR-0014) explaining every major technical choice |
+| [DECISIONS.md](DECISIONS.md) | Architecture Decision Records (ADR-0001 to ADR-0016) explaining every major technical choice |
 | [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md) | Phase 2 installer design contract: Calamares Offline/Online modes, Btrfs/LUKS2, bootloaders, snapshot rollback, firewalld, opt-in paru, and fail-closed live-cleanup verification |
 | [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md) | Phase 1C switchover checklists: canonical-source flip, repo-aware clean-chroot builds, and `[lithos]` ISO wiring/verification |
 | [STANDARDS.md](STANDARDS.md) | Standards for PKGBUILDs, Archiso, Bash, Python, QML, Calamares, boot/Btrfs, security, commits, and CI |
@@ -22,7 +22,7 @@ One-stop documentation hub for **Lithos Linux** (and the handoff plan to the fut
 
 | Document | Purpose |
 |----------|---------|
-| [building.md](building.md) | Host prerequisites, `setup.sh` (`scripts/setup-host.sh`), `iso/` profile layout, `make build`, variants, `WORK_DIR`, static checks |
+| [building.md](building.md) | Host prerequisites, `setup.sh` (`scripts/setup-host.sh`), `iso/` profile layout, `[lithos]` repo/build-only keyring workflow, `make build`, variants, `WORK_DIR`, static checks |
 | [live-environment.md](live-environment.md) | Booting (USB/Ventoy), live credentials, SDDM/Plasma 6 Wayland, enabled services, `lithpkg`, `archinstall` |
 | [testing.md](testing.md) | QEMU BIOS/UEFI boot testing, automated serial smoke test, verification checklist, headless/serial debugging |
 

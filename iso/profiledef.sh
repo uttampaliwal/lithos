@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
-# Lithos - A Futuristic Linux Distribution
+# Lithos Linux - Arch-based Linux Distribution
 # Profile definition for archiso
 
 # ISO metadata
 iso_name="lithos"
 iso_label="LITHOS_0_2"
 iso_publisher="Lithos Project <https://github.com/uttampaliwal/lithos>"
-iso_application="Lithos - A Futuristic Linux Distribution"
+iso_application="Lithos - Arch-based Linux Distribution"
 iso_version="0.2.0"
 install_dir="lithos"
 
@@ -61,6 +61,5 @@ file_permissions=(
     ["/etc/pacman.d/mirrorlist"]="0:0:644"
     ["/root"]="0:0:700"
     ["/root/customize_airootfs.sh"]="0:0:755"
-    ["/usr/local/bin/lithpkg"]="0:0:755"
     ["/usr/local/bin/lithos-install"]="0:0:755"
 )

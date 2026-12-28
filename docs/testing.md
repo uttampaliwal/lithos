@@ -51,9 +51,14 @@ make test-bios QEMU_DISPLAY=none QEMU_EXTRA="-vnc 127.0.0.1:1"
 console, logs in as `lithos` / `lithos`, and checks basic live-system health
 (`/etc/os-release` identity and `0.2.0` version, live user, generic skel prompt,
 `sysinfo`, headless Neovim startup, `graphical.target`, SDDM, NetworkManager,
-`lithpkg`, passwordless `sudo -n true`, and clean rejection of unsupported
-`.deb` packages). When `SMOKE_SCREENDUMP_DIR` is set, it captures `sddm.ppm`
-after `sddm.service` is confirmed active.
+`lithpkg` at `/usr/bin/lithpkg` with no `/usr/local/bin/lithpkg` copy,
+passwordless `sudo -n true`, clean rejection of unsupported `.deb` packages,
+initialized live pacman keyring with the pinned Lithos key after waiting for
+`pacman-init.service` to reach `active (exited)`, all nine `[lithos]`
+packages installed including six `0.2.0-2` versions, live `[lithos]` pacman
+config/mirrorlist, package provenance via `pacman -Qo`, and live-only
+exclusion/`showLiveHint=true` checks). When `SMOKE_SCREENDUMP_DIR` is set, it
+captures `sddm.ppm` after `sddm.service` is confirmed active.
 
 The ISO must include `console=ttyS0` in its boot configuration. Rebuild it with
 a serial-enabled kernel command line first:

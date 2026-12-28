@@ -328,8 +328,10 @@ def main() -> int:
         suffix = f" ({detail})" if detail else ""
         print(f"[{status}] {label}{suffix}", flush=True)
 
-    def command_check(label: str, cmdline: str, expected: str) -> None:
-        rc, output = run(cmdline)
+    def command_check(
+        label: str, cmdline: str, expected: str, seconds: float = 30.0
+    ) -> None:
+        rc, output = run(cmdline, seconds=seconds)
         check(label, rc == 0 and expected in output, f"rc={rc}")
 
     def screendump(name: str) -> None:
@@ -443,7 +445,74 @@ def main() -> int:
             "SUDO_NOPASSWD_OK",
         )
         command_check(
-            "lithpkg runs",
+            "live pacman keyring initialized with Arch and Lithos keys",
+            "for _ in $(seq 1 60); do "
+            "state=$(systemctl show -p ActiveState --value pacman-init.service); "
+            "sub=$(systemctl show -p SubState --value pacman-init.service); "
+            "if [ \"$state\" = active ] && [ \"$sub\" = exited ]; then break; fi; "
+            "sleep 1; done; "
+            "test \"$state\" = active && test \"$sub\" = exited && "
+            "sudo -n pacman-key --list-keys "
+            "A47983A166F45DCE40B4F1023275A3B627D50F47 >/dev/null 2>&1 && "
+            "echo LITHOS_KEYRING_OK",
+            "LITHOS_KEYRING_OK",
+            seconds=90.0,
+        )
+        command_check(
+            "ISO installs all signed [lithos] packages",
+            "pacman -Q lithos-keyring lithos-mirrorlist lithos-branding "
+            "lithos-skel lithos-sddm-theme lithos-plymouth-theme "
+            "lithos-desktop-kde lithos-hooks lithpkg >/dev/null && "
+            "echo LITHOS_PACKAGES_OK",
+            "LITHOS_PACKAGES_OK",
+        )
+        command_check(
+            "ISO installs the refreshed 0.2.0-2 Lithos packages",
+            "for p in lithos-branding lithos-skel lithos-sddm-theme "
+            "lithos-plymouth-theme lithos-desktop-kde lithos-mirrorlist; do "
+            "pacman -Q \"$p\" | grep -Fq ' 0.2.0-2' || exit 1; done; "
+            "echo LITHOS_VERSIONS_OK",
+            "LITHOS_VERSIONS_OK",
+        )
+        command_check(
+            "live pacman config enables signed [lithos] repository",
+            "grep -Eq '^\\[lithos\\]$' /etc/pacman.conf && "
+            "grep -Eq 'SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' "
+            "/etc/pacman.conf && "
+            "grep -Eq '^Server[[:space:]]*=[[:space:]]*https://' "
+            "/etc/pacman.d/lithos-mirrorlist && echo LITHOS_REPO_OK",
+            "LITHOS_REPO_OK",
+        )
+        command_check(
+            "shared assets are owned by [lithos] packages",
+            "for f in /usr/bin/lithpkg /usr/share/sddm/themes/lithos/Main.qml "
+            "/usr/share/plymouth/themes/lithos/lithos.script "
+            "/usr/share/plymouth/themes/lithos/lithos.plymouth "
+            "/usr/share/plasma/look-and-feel/org.lithos.desktop/metadata.json "
+            "/usr/share/wallpapers/lithos/contents/images/1920x1080.png "
+            "/usr/share/lithos/skel/.bashrc /usr/share/lithos/os-release "
+            "/usr/share/pacman/keyrings/lithos.gpg "
+            "/etc/pacman.d/lithos-mirrorlist; do "
+            "pacman -Qo \"$f\" >/dev/null || exit 1; done; "
+            "echo LITHOS_PROVENANCE_OK",
+            "LITHOS_PROVENANCE_OK",
+        )
+        command_check(
+            "live-only files and live SDDM hint stay outside [lithos] packages",
+            "for f in /etc/sudoers.d/lithos "
+            "/usr/share/sddm/themes/lithos/theme.conf.user "
+            "/etc/systemd/system/pacman-init.service "
+            "/etc/mkinitcpio.conf.d/archiso.conf; do "
+            "if pacman -Qoq \"$f\" 2>/dev/null | "
+            "grep -Eq '^(lithos-|lithpkg$)'; then exit 1; fi; done; "
+            "grep -Fqx 'showLiveHint=true' "
+            "/usr/share/sddm/themes/lithos/theme.conf.user && "
+            "echo LITHOS_LIVE_ONLY_OK",
+            "LITHOS_LIVE_ONLY_OK",
+        )
+        command_check(
+            "lithpkg runs from /usr/bin/lithpkg",
+            "test -x /usr/bin/lithpkg && test ! -e /usr/local/bin/lithpkg && "
             "lithpkg --version",
             "lithpkg ",
         )

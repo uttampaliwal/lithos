@@ -103,7 +103,8 @@ branding API) sets:
 
 - product name: `Lithos Linux`, version from `packages/lithos-branding/branding.json`
   (keep `make check` version synchronization in mind);
-- colors/logo/background aligned with the SDDM/Plymouth cyberpunk branding;
+- colors/logo/background aligned with the SDDM/Plymouth Riven Crest branding
+  (honoring the no-terracotta-below-48-px rule for small marks);
 - sidebar/installer strings that describe Offline vs Online mode and warn that
   partitioning erases the selected disk.
 

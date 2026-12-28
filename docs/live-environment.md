@@ -42,7 +42,7 @@ The custom assets from this repository are installed at:
 - SDDM theme: `/usr/share/sddm/themes/lithos/` (selected in `/etc/sddm.conf`); the live-only `theme.conf.user` overlay enables `showLiveHint=true` and the live subtitle, while `packages/lithos-sddm-theme` defaults to `showLiveHint=false`
 - Plymouth theme: `/usr/share/plymouth/themes/lithos/` (selected in `/etc/plymouth/plymouthd.conf`)
 - Wallpaper: `/usr/share/wallpapers/lithos/contents/images/1920x1080.png`
-- Shared user dotfiles: `/usr/share/lithos/skel/` (copied to `/etc/skel` and `/home/lithos`; packaged for future `[lithos]` installs by `packages/lithos-skel/`)
+- Shared user dotfiles: `/usr/share/lithos/skel/` (installed by `lithos-skel` from `[lithos]` and copied to `/etc/skel` and `/home/lithos` by `customize_airootfs.sh`)
 
 ## Enabled services
 
@@ -56,9 +56,15 @@ The custom assets from this repository are installed at:
 - `systemd-timesyncd.service`
 - `pacman-init.service`
 
-`pacman-init.service` initializes and populates the pacman keyring on a tmpfs
-mount at `/etc/pacman.d/gnupg`. The live environment uses the official Arch
-repositories with HTTPS mirrors from `/etc/pacman.d/mirrorlist`.
+`pacman-init.service` initializes the pacman keyring on a tmpfs mount at
+`/etc/pacman.d/gnupg` and runs `pacman-key --populate archlinux lithos`.
+`/etc/pacman.conf` is installed from `/usr/share/lithos/config/pacman.conf`,
+which enables the official Arch repositories plus the signed `[lithos]`
+repository (`SigLevel = Required DatabaseOptional`) using
+`Include = /etc/pacman.d/lithos-mirrorlist` (provided by the installed
+`lithos-mirrorlist` package, pointing at the HTTPS GitHub Releases
+`repo-x86_64` mirror). All nine Lithos packages are installed from `[lithos]`
+and their signatures are verified against the public key in `lithos-keyring`.
 
 Flatpak support is installed (`flatpak` package). During the build,
 `iso/airootfs/root/customize_airootfs.sh` attempts to add the system Flathub
@@ -83,19 +89,18 @@ lithos-install
 Lithos does not currently ship a custom installer or custom archinstall
 configuration, so follow `archinstall` prompts carefully. `archinstall` installs
 a standard Arch Linux system with the packages and settings chosen in its
-prompts; it does not yet copy the Lithos live theme, `lithpkg`, os-release
-branding, or other live-only customizations to the installed system. Installing
-to disk can destroy data; back up anything important and verify the selected
-disk.
+prompts; it does not yet add `[lithos]` to the target's `/etc/pacman.conf` or
+install the Lithos packages/branding (`lithos-branding`, themes, `lithpkg`,
+and `/etc/os-release` branding are package-owned). Installing to disk can
+destroy data; back up anything important and verify the selected disk.
 
 ## Package management with lithpkg
 
-`lithpkg` is a thin front-end over the package tools Lithos actually ships. It
-is available in the live environment at `/usr/local/bin/lithpkg` and in the
-repository at `tools/lithpkg/lithpkg.py` (the build copies are verified to be
-identical by `make check`). The `packages/lithpkg/` PKGBUILD installs it as
-`/usr/bin/lithpkg` for the future `[lithos]` package; the live ISO still uses
-`/usr/local/bin/lithpkg` until Phase 1C.
+`lithpkg` is a thin front-end over the package tools Lithos actually ships. The
+canonical source is `tools/lithpkg/lithpkg.py`; `packages/lithpkg/lithpkg.py`
+links to it and the `lithpkg` package installs `/usr/bin/lithpkg` from the
+signed `[lithos]` repository. Both ISO variants install that package, and there
+is no live `/usr/local/bin/lithpkg` copy.
 
 Supported backends:
 

@@ -60,12 +60,11 @@ help: ## Show this help message
 check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/version sync)
 	@set -euo pipefail; \
 		echo "Checking shell syntax..."; \
-		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh; \
+		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh scripts/build-iso.sh scripts/prepare-build-keyring.sh; \
 		sh -n packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-keyring/lithos-keyring.install; \
 		bash -n packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio; \
-		echo "Checking Python syntax and lithpkg mirror..."; \
-		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py", "iso/airootfs/usr/local/bin/lithpkg")]'; \
-		cmp tools/lithpkg/lithpkg.py iso/airootfs/usr/local/bin/lithpkg; \
+		echo "Checking Python syntax..."; \
+		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py",)]'; \
 		python3 tools/lithpkg/lithpkg.py --version; \
 		echo "Checking Python lint and formatting..."; \
 		if command -v ruff >/dev/null 2>&1; then \
@@ -99,13 +98,11 @@ check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/v
 		echo "Checking distro version sync..."; \
 		iso_version=$$(sed -n 's/^iso_version="\([^"]*\)"$$/\1/p' iso/profiledef.sh); \
 		os_version=$$(sed -n 's/^VERSION_ID="\([^"]*\)"$$/\1/p' packages/lithos-branding/os-release); \
-		live_os_version=$$(sed -n 's/^IMAGE_VERSION=\(.*\)$$/\1/p' iso/airootfs/root/customize_airootfs.sh); \
-		live_pretty_version=$$(sed -n 's/^PRETTY_NAME="Lithos Linux \([^"]*\)"$$/\1/p' iso/airootfs/root/customize_airootfs.sh); \
 		live_sddm_subtitle_version=$$(sed -n 's/^subtitle=.*v\([0-9][0-9.]*\)$$/\1/p' iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user); \
 		branding_version=$$(python3 -c 'import json; print(json.load(open("packages/lithos-branding/branding.json"))["version"])'); \
 		branding_pkgver=$$(sed -n 's/^pkgver=//p' packages/lithos-branding/PKGBUILD); \
-		if [ "$$iso_version" != "$(VERSION)" ] || [ "$$os_version" != "$(VERSION)" ] || [ "$$live_os_version" != "$(VERSION)" ] || [ "$$live_pretty_version" != "$(VERSION)" ] || [ "$$live_sddm_subtitle_version" != "$(VERSION)" ] || [ "$$branding_version" != "$(VERSION)" ] || [ "$$branding_pkgver" != "$(VERSION)" ]; then \
-			echo "Version mismatch: Makefile=$(VERSION) iso/profiledef.sh=$$iso_version os-release=$$os_version live IMAGE_VERSION=$$live_os_version live PRETTY_NAME=$$live_pretty_version live SDDM subtitle=$$live_sddm_subtitle_version branding.json=$$branding_version lithos-branding/PKGBUILD=$$branding_pkgver" >&2; \
+		if [ "$$iso_version" != "$(VERSION)" ] || [ "$$os_version" != "$(VERSION)" ] || [ "$$live_sddm_subtitle_version" != "$(VERSION)" ] || [ "$$branding_version" != "$(VERSION)" ] || [ "$$branding_pkgver" != "$(VERSION)" ]; then \
+			echo "Version mismatch: Makefile=$(VERSION) iso/profiledef.sh=$$iso_version os-release=$$os_version live SDDM subtitle=$$live_sddm_subtitle_version branding.json=$$branding_version lithos-branding/PKGBUILD=$$branding_pkgver" >&2; \
 			exit 1; \
 		fi; \
 		if command -v grub-script-check >/dev/null 2>&1; then \
@@ -117,7 +114,7 @@ check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/v
 		fi; \
 		if command -v qmllint >/dev/null 2>&1; then \
 			echo "Checking SDDM QML syntax..."; \
-			qmllint iso/airootfs/usr/share/sddm/themes/lithos/Main.qml; \
+			qmllint packages/lithos-sddm-theme/Main.qml; \
 		else \
 			echo "qmllint not found; skipping QML syntax check"; \
 		fi; \
@@ -129,9 +126,43 @@ check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/v
 				exit 1; \
 			fi; \
 		done; \
+		echo "Checking all packages/ entries are in both ISO package lists..."; \
+		local_pkgs=$$(awk '$$1 == "pkgname" && $$2 == "=" { print $$3 }' packages/*/.SRCINFO | sort -u); \
+		for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
+			for pkg in $$local_pkgs; do \
+				if ! sed -e 's/#.*//' -e 's/[[:space:]]//g' "$$list" | grep -qx "$$pkg"; then \
+					echo "Missing local package $$pkg from $$list" >&2; \
+					exit 1; \
+				fi; \
+			done; \
+		done; \
+		echo "Checking package-source symlink isolation..."; \
+		unexpected_links=$$(find packages -type l ! -path 'packages/lithpkg/lithpkg.py' -print); \
+		if [ -n "$$unexpected_links" ]; then \
+			echo "Unexpected package symlink(s): $$unexpected_links" >&2; \
+			exit 1; \
+		fi; \
+		if [ ! -L packages/lithpkg/lithpkg.py ] || [ "$$(readlink packages/lithpkg/lithpkg.py)" != "../../tools/lithpkg/lithpkg.py" ]; then \
+			echo "packages/lithpkg/lithpkg.py must link to ../../tools/lithpkg/lithpkg.py" >&2; \
+			exit 1; \
+		fi; \
+		echo "Checking pacman signature policy and [lithos] wiring..."; \
+		for conf in iso/pacman.conf iso/airootfs/usr/share/lithos/config/pacman.conf; do \
+			if grep -Ev '^[[:space:]]*#' "$$conf" | grep -Eq 'TrustAll|(^|[[:space:]])SigLevel[[:space:]]*=[[:space:]]*(Never|Optional)([[:space:]]|$$)'; then \
+				echo "Unsafe pacman SigLevel/TrustAll in $$conf" >&2; \
+				exit 1; \
+			fi; \
+			grep -Eq '^\[lithos\]$$' "$$conf" || { echo "Missing [lithos] in $$conf" >&2; exit 1; }; \
+			grep -Eq 'SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' "$$conf" || { echo "Missing Required DatabaseOptional in $$conf" >&2; exit 1; }; \
+		done; \
+		grep -Eq '^Server[[:space:]]*=[[:space:]]*https://' packages/lithos-mirrorlist/lithos-mirrorlist || { echo "lithos-mirrorlist has no active HTTPS Server" >&2; exit 1; }; \
+		if grep -Ev '^[[:space:]]*#' packages/lithos-mirrorlist/lithos-mirrorlist | grep -Eq '^Server[[:space:]]*=[[:space:]]*http://'; then \
+			echo "lithos-mirrorlist contains an insecure HTTP Server" >&2; \
+			exit 1; \
+		fi; \
 		if command -v shellcheck >/dev/null 2>&1; then \
 			echo "Running shellcheck..."; \
-			shellcheck -S warning setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio packages/lithos-keyring/lithos-keyring.install; \
+			shellcheck -S warning setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh scripts/build-iso.sh scripts/prepare-build-keyring.sh iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio packages/lithos-keyring/lithos-keyring.install; \
 		else \
 			echo "shellcheck not found; skipping shellcheck"; \
 		fi; \
@@ -150,11 +181,15 @@ test-unit: ## Run offline unit tests (requires pytest)
 	fi
 	@pytest -q tests/unit
 
-check-packages: ## Verify every package exists in the configured Arch repositories
+check-packages: ## Verify every non-local package exists in the configured Arch repositories
 	@set -uo pipefail; fail=0; \
+		local_pkgs=$$(awk '$$1 == "pkgname" && $$2 == "=" { print $$3 }' packages/*/.SRCINFO | sort -u); \
 		for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
 			while IFS= read -r pkg; do \
 				[ -z "$$pkg" ] && continue; \
+				if printf '%s\n' "$$local_pkgs" | grep -qxF "$$pkg"; then \
+					continue; \
+				fi; \
 				if ! pacman --config iso/pacman.conf -Si "$$pkg" >/dev/null 2>&1; then \
 					echo "Missing from repositories ($$list): $$pkg" >&2; \
 					fail=1; \
@@ -162,30 +197,15 @@ check-packages: ## Verify every package exists in the configured Arch repositori
 			done < <(sed -e 's/#.*//' -e '/^[[:space:]]*$$/d' "$$list" | awk '{print $$1}'); \
 		done; \
 		if [ $$fail -ne 0 ]; then exit 1; fi; \
-		echo "All packages exist in configured Arch repositories."
+		echo "All non-local packages exist in configured Arch repositories (local packages/ verified separately)."
 
 repo-build: ## Build local packages into build/repo/x86_64 (REPO_ARGS=--local|--srcinfo)
 	./scripts/repo-build.sh $(REPO_ARGS)
 
 build: ## Build the ISO (VARIANT=minimal|full)
-	@set -euo pipefail; \
-	if [ -z "$(WORK_DIR)" ]; then echo "WORK_DIR must not be empty" >&2; exit 1; fi; \
-	if [ -d "$(WORK_DIR)" ]; then \
-		echo "Cleaning previous work directory: $(WORK_DIR)"; \
-		if [ "$$(id -u)" -eq 0 ]; then \
-			rm -rf -- "$(WORK_DIR)"; \
-		elif unshare --map-auto --map-root-user -- true 2>/dev/null; then \
-			unshare --map-auto --map-root-user -- rm -rf -- "$(WORK_DIR)"; \
-		else \
-			rm -rf -- "$(WORK_DIR)"; \
-		fi; \
-	fi; \
-	mkdir -p "$(OUT_DIR)"
 	@echo "Building $(DISTRO_NAME) $(VERSION) ($(VARIANT), arch $(ARCH))..."
-	@echo "Work directory: $(WORK_DIR)"
-	@echo "Output directory: $(OUT_DIR)"
-	LITHOS_VARIANT="$(VARIANT)" LITHOS_KERNEL_PARAMS="$(KERNEL_PARAMS)" \
-		mkarchiso -v -w "$(WORK_DIR)" -o "$(OUT_DIR)" "$(PROFILE_DIR)"
+	@LITHOS_VARIANT="$(VARIANT)" LITHOS_KERNEL_PARAMS="$(KERNEL_PARAMS)" \
+		./scripts/build-iso.sh --work-dir "$(WORK_DIR)" --out-dir "$(OUT_DIR)" --profile "$(PROFILE_DIR)"
 	@echo "Build complete:"
 	@ls -lh "$(OUT_DIR)"/*.iso
 

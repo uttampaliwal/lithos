@@ -45,6 +45,8 @@ jobs:
             scripts/repo-build.sh \
             scripts/repo-publish-check.sh \
             scripts/package-smoke.sh \
+            scripts/build-iso.sh \
+            scripts/prepare-build-keyring.sh \
             scripts/qemu-smoke.sh \
             iso/profiledef.sh \
             iso/airootfs/root/customize_airootfs.sh \

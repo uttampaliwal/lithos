@@ -24,7 +24,6 @@ shared dotfiles; see `lithos-sddm-theme`, `lithos-plymouth-theme`, and
 
 ## Source layout
 
-Look-and-Feel sources are package-local symlinks to the canonical files under
-`iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/`.
-`scripts/repo-build.sh` dereferences them while staging so clean-chroot builds
-see regular files.
+All Look-and-Feel sources live directly in this package directory as regular
+files; there are no package-local symlinks or duplicate copies under
+`iso/airootfs/`.

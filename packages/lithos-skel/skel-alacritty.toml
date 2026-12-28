@@ -1,1 +1,86 @@
-../../iso/airootfs/usr/share/lithos/skel/.config/alacritty/alacritty.toml
+# Alacritty Configuration - Lithos Riven Crest
+
+[window]
+padding = { x = 10, y = 10 }
+dynamic_padding = true
+decorations = "None"
+opacity = 0.95
+
+[scrolling]
+history = 10000
+
+[font]
+size = 12.0
+
+[font.normal]
+family = "Cascadia Code"
+style = "Regular"
+
+[font.bold]
+family = "Cascadia Code"
+style = "Bold"
+
+[font.italic]
+family = "Cascadia Code"
+style = "Italic"
+
+[font.bold_italic]
+family = "Cascadia Code"
+style = "Bold Italic"
+
+# Riven Crest color scheme
+[colors.primary]
+background = "#1B2733"
+foreground = "#F6F0E4"
+bright_foreground = "#F6F0E4"
+
+[colors.cursor]
+text = "#1B2733"
+cursor = "#C65A32"
+
+[colors.vi_mode_cursor]
+text = "#1B2733"
+cursor = "#F6F0E4"
+
+[colors.selection]
+text = "#1B2733"
+background = "#A7B0B7"
+
+[colors.search.matches]
+foreground = "#1B2733"
+background = "#C65A32"
+
+[colors.search.focused_match]
+foreground = "#1B2733"
+background = "#F6F0E4"
+
+[colors.normal]
+black = "#141D26"
+red = "#C65A32"
+green = "#98A88F"
+yellow = "#D9BE8C"
+blue = "#7C95A8"
+magenta = "#B5837A"
+cyan = "#7FA6A8"
+white = "#A7B0B7"
+
+[colors.bright]
+black = "#5F6A73"
+red = "#E08A6A"
+green = "#BCC9B2"
+yellow = "#EBD7AF"
+blue = "#A3B8C8"
+magenta = "#D8AEA6"
+cyan = "#A6C4C4"
+white = "#F6F0E4"
+
+[keyboard]
+bindings = [
+    { key = "V", mods = "Control|Shift", action = "Paste" },
+    { key = "C", mods = "Control|Shift", action = "Copy" },
+    { key = "F", mods = "Control|Shift", action = "SearchForward" },
+    { key = "B", mods = "Control|Shift", action = "SearchBackward" },
+    { key = "Plus", mods = "Control", action = "IncreaseFontSize" },
+    { key = "Minus", mods = "Control", action = "DecreaseFontSize" },
+    { key = "Key0", mods = "Control", action = "ResetFontSize" },
+]

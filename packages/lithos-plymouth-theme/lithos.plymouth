@@ -1,1 +1,9 @@
-../../iso/airootfs/usr/share/plymouth/themes/lithos/lithos.plymouth
+# Lithos Plymouth Boot Theme
+[Plymouth Theme]
+Name=Lithos Riven Crest
+Description=Lithos Riven Crest boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lithos
+ScriptFile=/usr/share/plymouth/themes/lithos/lithos.script

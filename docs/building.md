@@ -27,6 +27,7 @@ and does not configure host Flatpak remotes.
 The required host tools are:
 
 - `archiso` and `arch-install-scripts` (`mkarchiso`, `pacstrap`, `arch-chroot`)
+- `archlinux-keyring`, `gnupg`, and `pacman-key` (for the build-only keyring helper)
 - `cpio`, `gzip`, `zstd`, `libarchive`
 - `squashfs-tools`, `libisoburn` (`xorriso`), `mtools`, `dosfstools`, `e2fsprogs`
 - `grub` (`grub-mkstandalone`, `grub-script-check`)
@@ -41,28 +42,33 @@ Choose a package list with `VARIANT`:
 
 | Variant | Package list | Description |
 |---------|--------------|-------------|
-| `minimal` (default) | `iso/packages.x86_64.minimal` | Minimal Plasma 6 Wayland live environment with core tools, Firefox, Flatpak, and `archinstall` |
-| `full` | `iso/packages.x86_64` | Larger Plasma 6 environment with extra KDE applications, development tools, Xorg packages, and extra fonts |
+| `minimal` (default) | `iso/packages.x86_64.minimal` | 87 direct packages: minimal Plasma 6 Wayland live environment with core tools, Firefox, Flatpak, `archinstall`, and all nine `[lithos]` packages |
+| `full` | `iso/packages.x86_64` | 195 direct packages: larger Plasma 6 environment with extra KDE applications, development tools, Xorg packages, extra fonts, and all nine `[lithos]` packages |
 
 `iso/profiledef.sh` maps `LITHOS_VARIANT` to the package list. Both lists use
-only packages from the configured official Arch repositories (`core`, `extra`,
-`multilib`).
+packages from the configured official Arch repositories (`core`, `extra`,
+`multilib`) plus the signed `[lithos]` repository.
 
-## Local package repository (Phase 1 Batch 1A/1B + Phase 1C prep)
+## Package repository (`[lithos]`)
 
-The PKGBUILDs under `packages/` are `lithpkg`, `lithos-branding`,
-`lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
-`lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist` (placeholder
-mirrorlist, no active `Server` lines), and `lithos-keyring` (public release
-key, pinned master ownertrust, empty revoked list, and guarded
-`pacman-key --populate lithos` install scriptlet; see
-`packages/lithos-keyring/README.md` for key ceremony and trust policy). `lithos-hooks`
-provides guarded Plymouth theme selection and systemd-boot ESP refresh hooks
-without duplicating upstream mkinitcpio/snap-pac/GRUB hooks; the Plymouth
-selection hook runs at priority 80 without `-R`, and `lithos-plymouth-theme`
-ships a trigger-only mkinitcpio install file so upstream
-`90-mkinitcpio-install.hook` rebuilds the initramfs once afterward. Build them
-into a local pacman repository under `build/repo/x86_64/` (gitignored):
+The nine canonical PKGBUILDs under `packages/` are `lithpkg`,
+`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+`lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
+`lithos-mirrorlist` (active HTTPS GitHub Releases `repo-x86_64` mirror,
+`0.2.0-2`), and `lithos-keyring` (public release key, pinned master ownertrust,
+empty revoked list, and guarded `pacman-key --populate lithos` install
+scriptlet; see `packages/lithos-keyring/README.md` for key ceremony and trust
+policy). Shared installed-system assets live canonically in these package
+directories as regular files; the only package symlink is
+`packages/lithpkg/lithpkg.py -> ../../tools/lithpkg/lithpkg.py`, and
+`scripts/repo-build.sh` dereferences it while staging. `iso/airootfs/` is
+strictly live-only. `lithos-hooks` provides guarded Plymouth theme selection and
+systemd-boot ESP refresh hooks without duplicating upstream
+mkinitcpio/snap-pac/GRUB hooks; the Plymouth selection hook runs at priority 80
+without `-R`, and `lithos-plymouth-theme` ships a trigger-only mkinitcpio install
+file so upstream `90-mkinitcpio-install.hook` rebuilds the initramfs once
+afterward. Build them into a local pacman repository under
+`build/repo/x86_64/` (gitignored):
 
 ```bash
 # Inspect dependency-ordered plan and clean-chroot -I arguments without building
@@ -165,26 +171,87 @@ fingerprint. The temporary key and artifacts are deleted on exit and are never
 committed or uploaded. This is local `makepkg --nodeps` validation only; it does
 not replace real signed clean-chroot builds.
 
-The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
-package lists still use only official Arch repositories, and the live ISO still
-ships `/usr/local/bin/lithpkg`. Production signing/offline key-backup
-verification, mirror hosting, real `extra-x86_64-build` clean-chroot
-verification (still pending user/host devtools access; the CI package smoke
-only uses `--local`), and the ISO switch remain Phase 1C work. Dependency-ordered repo-aware clean-chroot
-planning and `-I` dependency injection are implemented and covered offline by
-`tests/unit/test_repo_build.py` and `--dry-run`; running them through real
-`extra-x86_64-build` still requires a host with working sudo/devtools chroot
-access. The actionable switchover checklists (canonical-source flip,
-repo-aware clean-chroot builds, and `[lithos]` ISO wiring) are in
-[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The SDDM package
-defaults to `showLiveHint=false`; the live ISO enables the live credential hint
-with the live-only
-`iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` overlay. Distro
-versions stay synced in `Makefile`, `iso/profiledef.sh`,
-`iso/airootfs/root/customize_airootfs.sh`,
+### `[lithos]` ISO wiring and build-only keyring
+
+The ISO now consumes `[lithos]` in both variants:
+
+- `iso/pacman.conf` adds `[lithos]` with
+  `SigLevel = Required DatabaseOptional` and the explicit HTTPS server
+  `https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`.
+- The live `/usr/share/lithos/config/pacman.conf` adds the same section with
+  `Include = /etc/pacman.d/lithos-mirrorlist`, provided by the installed
+  `lithos-mirrorlist` package.
+- `pacman-init.service` runs `pacman-key --init` and
+  `pacman-key --populate archlinux lithos` against the live tmpfs keyring, so
+  the live keyring contains the pinned Lithos fingerprint and verifies
+  `[lithos]` signatures.
+- `scripts/prepare-build-keyring.sh` creates a disposable build-only pacman
+  keyring/GPGDir containing the Arch Linux public keyring (`pacman-key
+  --populate-from`) and the public `packages/lithos-keyring/lithos.gpg` key,
+  with an ephemeral local pacman master key. It never touches production
+  signing keys and never copies a private key. `scripts/build-iso.sh` uses it
+  to generate a temporary `pacman.conf` passed to `mkarchiso -C` and cleans up
+  on exit; `make build` delegates to `scripts/build-iso.sh`.
+- Both `iso/packages.x86_64.minimal` and `iso/packages.x86_64` list all nine
+  `[lithos]` packages (no duplicates; `make check` enforces coverage of every
+  `packages/*/PKGBUILD`).
+
+Fresh build-host key trust: `make build` does **not** require importing the
+Lithos release public key into the host's `/etc/pacman.d/gnupg` keyring.
+`scripts/build-iso.sh` calls `scripts/prepare-build-keyring.sh`, which reads
+`packages/lithos-keyring/lithos.gpg` and `lithos-trusted`, populates a
+disposable keyring with those public keys plus the Arch Linux keyrings from
+`/usr/share/pacman/keyrings/archlinux.gpg` (installed by `archlinux-keyring` via
+`./setup.sh`), generates an ephemeral local pacman master key inside that
+disposable keyring, and passes the resulting `pacman.conf` to `mkarchiso -C`.
+No host keyring modification or production private key is needed, and
+signature verification remains `SigLevel = Required DatabaseOptional`.
+
+If you bypass `scripts/build-iso.sh` and invoke `mkarchiso`/`pacstrap`
+manually, you must provide an equivalent trusted keyring. On a fresh Arch host
+using the system keyring, import and trust the public Lithos release key before
+building (never disable signature checks):
+
+```bash
+sudo pacman-key --init
+sudo pacman-key --populate archlinux
+sudo pacman-key --populate-from "$PWD/packages/lithos-keyring" --populate lithos
+pacman-key --list-keys A47983A166F45DCE40B4F1023275A3B627D50F47
+```
+
+The maintainer refreshed and published the signed GitHub Releases repository
+(`repo-x86_64`, pinned master fingerprint
+`A47983A166F45DCE40B4F1023275A3B627D50F47`) on 2026-12-29. The release now
+contains exactly 22 flat assets: the six `0.2.0-2` packages
+(`lithos-mirrorlist` and the five rebranded packages), the three unchanged
+baseline packages (`lithos-hooks 0.2.0-1`, `lithos-keyring 0.2.0-1`,
+`lithpkg 1.0.0-1`), and `lithos.db`/`lithos.files` plus signatures.
+`scripts/repo-publish-check.sh` passed for the `cp -L` staging set
+(`11 assets and 11 signatures validated`), remote metadata matched the staged
+bytes and verified signatures, and the obsolete `0.2.0-1` assets were removed
+only after verification. For future refreshes, stage only the nine current
+package archives plus metadata; the preflight rejects missing/orphaned
+signatures and stale archives not listed in `lithos.db`. The signed build,
+preflight, safe-order upload, and QEMU runbook is recorded in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#maintainer-steps-used-to-finish-phase-1c-verification-completed-2026-12-29).
+
+The minimal serial ISO built against the refreshed repository and passed QEMU
+BIOS/UEFI smoke tests (20/20 checks each); SDDM screendumps confirmed the
+Riven Crest theme and live-login hint. Remaining: `VARIANT=full` build/QEMU
+verification, live `pacman -Syu`/full Plasma-login checks, production
+signing/offline key-backup and revocation custody verification, and the
+archive-level `namcap` follow-up recorded in the checklist. Dependency-ordered
+repo-aware clean-chroot planning and `-I` dependency injection are implemented
+and covered offline by `tests/unit/test_repo_build.py` and `--dry-run`; the
+maintainer completed the signed clean-chroot baseline and `0.2.0-2` refresh.
+The actionable checklist with recorded evidence is in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The SDDM package defaults to
+`showLiveHint=false`; the live ISO enables the live credential hint with the
+live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` overlay.
+Distro versions stay synced in `Makefile`, `iso/profiledef.sh`,
 `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
-`packages/lithos-branding/os-release`, and
-`packages/lithos-branding/branding.json`; `make check` verifies this.
+`packages/lithos-branding/os-release`, `packages/lithos-branding/branding.json`,
+and `packages/lithos-branding/PKGBUILD`; `make check` verifies this.
 
 ## Build the ISO
 
@@ -200,12 +267,15 @@ make build VARIANT=minimal
 make build VARIANT=full
 ```
 
-Each `make build` starts from a clean `WORK_DIR`; any previous build tree in
-that path is removed first. This avoids stale `mkarchiso` run markers or files
-from an earlier build. Builds do **not** need `sudo`: when invoked as a normal
-user, `mkarchiso` uses an unprivileged user namespace through `unshare`, and
-the Makefile uses the same mapping when cleaning up files owned by subordinate
-UIDs.
+Each `make build` delegates to `scripts/build-iso.sh`, which creates a
+temporary build-only keyring/public-only `pacman.conf` (via
+`scripts/prepare-build-keyring.sh`) and passes it to `mkarchiso -C`, then
+cleans it up on exit. It starts from a clean `WORK_DIR`; any previous build
+tree in that path is removed first. This avoids stale `mkarchiso` run markers
+or files from an earlier build. Builds do **not** need `sudo` or the maintainer
+private signing key: when invoked as a normal user, `mkarchiso` uses an
+unprivileged user namespace through `unshare`, and `scripts/build-iso.sh` uses
+the same mapping when cleaning up files owned by subordinate UIDs.
 
 Output: `out/lithos-0.2.0-x86_64.iso` (the exact name may include the version
 from `iso/profiledef.sh`).
@@ -233,14 +303,21 @@ output, initramfs generation, bootloader setup, and ISO creation.
 
 ## What the build does
 
-1. Copies `iso/airootfs/` into the new root filesystem.
-2. Installs the packages from the selected list with `pacstrap`.
+1. Copies the live-only `iso/airootfs/` overlay into the new root filesystem.
+2. Installs packages from the selected list with `pacstrap`, verifying Arch
+   and `[lithos]` database/package signatures against the disposable build-only
+   keyring (Arch + public Lithos key; no production private key needed).
 3. Runs `iso/airootfs/root/customize_airootfs.sh` inside the chroot to:
-   - write Lithos identity, locale, and pacman configuration
+   - seed live identity from package-provided `/usr/share/lithos/os-release`
+     while preserving mkarchiso's `IMAGE_ID`/`IMAGE_VERSION` lines, set locale,
+     and install the live pacman configuration (`[lithos]` include)
+   - restore the live-only Plymouth configuration and keep the live-only SDDM
+     config/`theme.conf.user` overlays alongside package defaults
+   - copy package-provided `/usr/share/lithos/skel/` into user skeleton/home
    - build initramfs images with Plymouth and archiso hooks
    - create and configure the live `lithos` user and passwordless-wheel sudo rule
    - enable SDDM, NetworkManager, Bluetooth, power profiles, resolved, timesyncd,
-     and live pacman keyring initialization
+     and live pacman keyring initialization (`archlinux` + `lithos`)
    - try to add the Flathub Flatpak remote (best effort; requires network)
 4. Builds the SquashFS image and BIOS Syslinux / UEFI GRUB boot files.
 5. Creates the hybrid ISO with `xorriso`.
@@ -248,9 +325,9 @@ output, initramfs generation, bootloader setup, and ISO creation.
 ## Static checks
 
 ```bash
-make check          # shell/Python/PKGBUILD/GRUB/QML/version-sync checks, lithpkg mirror, duplicate packages, optional shellcheck/namcap/pytest
+make check          # shell/Python/PKGBUILD/GRUB/QML/version-sync checks, package lists, symlink isolation, sig policy/[lithos] wiring, optional shellcheck/namcap/pytest
 make test-unit      # offline lithpkg, hooks, keyring, repo-build, and publish-check tests (requires pytest / python-pytest)
-make check-packages # verify every package list entry exists in the Arch repos
+make check-packages # verify every non-local package list entry exists in the Arch repos
 ```
 
 `make check` validates every `packages/*/PKGBUILD` with `bash -n` and
@@ -281,7 +358,7 @@ choose another path.
 
 ## Documentation
 
-- [Phase 1C switchover checklists (planned)](PHASE1C_CHECKLIST.md)
+- [Phase 1C switchover checklist and evidence](PHASE1C_CHECKLIST.md)
 - [Phase 2 installer design (not yet implemented)](INSTALLER_DESIGN.md)
 - [Live environment and package management](live-environment.md)
 - [Testing in QEMU](testing.md)
