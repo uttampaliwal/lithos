@@ -1,7 +1,7 @@
 pkgbase = lithos-skel
 	pkgdesc = Lithos shared user skeleton dotfiles under /usr/share/lithos/skel
 	pkgver = 0.2.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/uttampaliwal/lithos
 	arch = any
 	license = GPL-3.0-only

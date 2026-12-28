@@ -3,7 +3,7 @@
 
 pkgname=lithos-desktop-kde
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Lithos KDE Plasma 6 desktop meta-package and Look-and-Feel theme"
 arch=('any')
 url="https://github.com/uttampaliwal/lithos"

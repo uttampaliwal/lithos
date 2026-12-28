@@ -3,7 +3,7 @@
 
 pkgname=lithos-plymouth-theme
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Lithos Riven Crest Plymouth boot splash theme"
 arch=('any')
 url="https://github.com/uttampaliwal/lithos"

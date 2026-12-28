@@ -325,8 +325,8 @@ lithos/
 ### Phase 3 — Advanced features
 
 - [x] Custom pacman repository for Lithos packages (signed GitHub Releases
-      `repo-x86_64` baseline published; refreshed `lithos-mirrorlist` `0.2.0-2`
-      publication and final QEMU verification pending)
+      `repo-x86_64` baseline published; refreshed combined Phase 1C + Riven
+      Crest `0.2.0-2` publication and final QEMU verification pending)
 - [ ] Signed repository/database and release automation
 - [ ] Additional architectures or flavours (Hyprland, COSMIC, immutable, etc.)
 

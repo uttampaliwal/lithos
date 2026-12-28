@@ -199,14 +199,16 @@ The ISO now consumes `[lithos]` in both variants:
 The maintainer signed and published a baseline clean-chroot repository to
 GitHub Releases (`repo-x86_64`, pinned master fingerprint
 `A47983A166F45DCE40B4F1023275A3B627D50F47`); `scripts/repo-publish-check.sh`
-passed for its 11 assets/signatures. The updated `lithos-mirrorlist` `0.2.0-2`
+passed for its 11 assets/signatures. The combined Phase 1C + Riven Crest
+release train (`lithos-mirrorlist` and the five rebranded packages at `0.2.0-2`)
 still needs the same maintainer-signed clean-chroot rebuild, regenerated
 `lithos.db`/`lithos.files`, publication preflight, upload of flat assets, and
-removal of the obsolete `lithos-mirrorlist-0.2.0-1` archive/signature. Until
-then the published release still serves the placeholder mirrorlist.
+removal of the obsolete `0.2.0-1` archives/signatures for those six packages.
+Until then the published release still serves the placeholder mirrorlist and
+previous branding packages.
 
 Production signing/offline key-backup custody verification, real
-`extra-x86_64-build` clean-chroot verification of the updated package (the CI
+`extra-x86_64-build` clean-chroot verification of the updated packages (the CI
 package smoke only uses `--local`), refreshed-repo minimal/full ISO builds, and
 QEMU BIOS/UEFI smoke verification remain pending. Dependency-ordered repo-aware
 clean-chroot planning and `-I` dependency injection are implemented and covered

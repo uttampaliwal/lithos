@@ -50,7 +50,8 @@ flowchart LR
   runs `pacman-key --populate archlinux lithos`; `lithos-keyring` ships
   `/usr/share/pacman/keyrings/lithos.gpg`. Installed systems do not use the
   tmpfs keyring units. The maintainer must refresh the signed repository with
-  updated `lithos-mirrorlist` `0.2.0-2` before final ISO/QEMU verification.
+  the combined Phase 1C + Riven Crest `0.2.0-2` packages before final
+  ISO/QEMU verification.
 
 ---
 
@@ -180,9 +181,10 @@ a disposable public-only keyring (Arch + Lithos public keys and an ephemeral loc
 pacman master key). The SDDM package defaults `showLiveHint=false`; only the
 live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the
 live credential hint. Still pending: maintainer signed clean-chroot refresh and
-republish for updated `lithos-mirrorlist` `0.2.0-2` (removing the old `0.2.0-1`
-asset/signature), refreshed-repo minimal/full ISO builds and QEMU BIOS/UEFI
-verification, verification of the offline backup of the release secret key and
+republish for the combined Phase 1C + Riven Crest release train
+(`lithos-mirrorlist` and the five rebranded packages at `0.2.0-2`, removing the
+obsolete `0.2.0-1` archives/signatures), refreshed-repo minimal/full ISO builds
+and QEMU BIOS/UEFI verification, verification of the offline backup of the release secret key and
 revocation certificate, `installer/calamares/`, and `configs/` (the Phase 2
 installer design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)).
 Actionable evidence checklist in

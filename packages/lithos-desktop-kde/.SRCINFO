@@ -1,7 +1,7 @@
 pkgbase = lithos-desktop-kde
 	pkgdesc = Lithos KDE Plasma 6 desktop meta-package and Look-and-Feel theme
 	pkgver = 0.2.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/uttampaliwal/lithos
 	arch = any
 	license = GPL-3.0-only

@@ -6,17 +6,18 @@ GitHub Releases repository at
 `https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`. Phase 1C
 has flipped canonical installed-system assets into `packages/`, leaving
 `iso/airootfs/` strictly live-only. Refreshing the signed repository with the
-updated `lithos-mirrorlist` (`0.2.0-2`) and final QEMU verification remain
-pending; see [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
+combined Phase 1C + Riven Crest `0.2.0-2` release train and final QEMU
+verification remain pending; see
+[docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
 
 | Package | Version | Installed paths |
 |---------|---------|-----------------|
 | `lithpkg` | `1.0.0-1` | `/usr/bin/lithpkg` |
-| `lithos-branding` | `0.2.0-1` | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
-| `lithos-skel` | `0.2.0-1` | `/usr/share/lithos/skel/` |
-| `lithos-sddm-theme` | `0.2.0-1` | `/usr/share/sddm/themes/lithos/` |
-| `lithos-plymouth-theme` | `0.2.0-1` | `/usr/share/plymouth/themes/lithos/`, `/usr/lib/initcpio/install/lithos-plymouth-theme` (trigger-only hook) |
-| `lithos-desktop-kde` | `0.2.0-1` | `/usr/share/plasma/look-and-feel/org.lithos.desktop/` |
+| `lithos-branding` | `0.2.0-2` | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
+| `lithos-skel` | `0.2.0-2` | `/usr/share/lithos/skel/` |
+| `lithos-sddm-theme` | `0.2.0-2` | `/usr/share/sddm/themes/lithos/` |
+| `lithos-plymouth-theme` | `0.2.0-2` | `/usr/share/plymouth/themes/lithos/`, `/usr/lib/initcpio/install/lithos-plymouth-theme` (trigger-only hook) |
+| `lithos-desktop-kde` | `0.2.0-2` | `/usr/share/plasma/look-and-feel/org.lithos.desktop/` |
 | `lithos-hooks` | `0.2.0-1` | `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook`, `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook`, `/usr/share/libalpm/scripts/lithos-{plymouth-theme,systemd-boot}` |
 | `lithos-mirrorlist` | `0.2.0-2` | `/etc/pacman.d/lithos-mirrorlist` (active HTTPS GitHub Releases mirror, `backup`) |
 | `lithos-keyring` | `0.2.0-1` | `/usr/share/pacman/keyrings/{lithos.gpg,lithos-trusted,lithos-revoked}` plus guarded `pacman-key --populate lithos` install scriptlet |
@@ -94,8 +95,8 @@ edges, fails clearly on cycles or missing local packages, and passes verified
 local dependency archives into the disposable chroot copy with
 `extra-x86_64-build -- -I <absolute-archive> ...`. This behavior is covered
 offline by `tests/unit/test_repo_build.py` and `--dry-run`; real devtools
-execution for the updated mirrorlist remains pending on a host with working
-sudo/devtools chroot access (see
+execution for the updated `0.2.0-2` packages remains pending on a host with
+working sudo/devtools chroot access (see
 [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh)).
 
 `make check` runs `ruff check` and `ruff format --check` on `tools/` and
@@ -126,11 +127,13 @@ the GitHub Releases `< 2 GiB` per-asset limit from ADR-0013. See
 
 The maintainer already published the signed baseline repository to the GitHub
 Releases tag `repo-x86_64` (pinned master fingerprint
-`A47983A166F45DCE40B4F1023275A3B627D50F47`). After the `lithos-mirrorlist`
-`0.2.0-2` update, the signed clean-chroot rebuild, fresh `lithos.db` /
-`lithos.files`, publication preflight, upload of flat assets, and removal of
-the obsolete `lithos-mirrorlist-0.2.0-1` archive/signature still need to be run
-by the maintainer.
+`A47983A166F45DCE40B4F1023275A3B627D50F47`). The combined Phase 1C + Riven
+Crest release train updates `lithos-mirrorlist` to `0.2.0-2` and bumps the five
+rebranded packages (`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+`lithos-plymouth-theme`, `lithos-desktop-kde`) to `0.2.0-2`. The signed
+clean-chroot rebuild, fresh `lithos.db` / `lithos.files`, publication preflight,
+upload of flat assets, and removal of the obsolete `0.2.0-1` archives/signatures
+for the six updated packages still need to be run by the maintainer.
 
 ## File-ownership rules
 
@@ -176,9 +179,10 @@ pacman configs, active mirrorlist source, and disposable build-only keyring
 helper are implemented. Still pending:
 
 - maintainer verification of offline secret-key/revocation backup custody;
-- signed clean-chroot rebuild and republish of `lithos-mirrorlist` `0.2.0-2`
-  (including removing the obsolete `0.2.0-1` asset/signature from the
-  `repo-x86_64` release);
+- signed clean-chroot rebuild and republish of the combined Phase 1C + Riven
+  Crest release train (`lithos-mirrorlist` plus the five rebranded packages at
+  `0.2.0-2`), including removing the obsolete `0.2.0-1` assets/signatures from
+  the `repo-x86_64` release;
 - full `make check` / unit-test / `shellcheck` / `namcap` verification on CI or
   a host with those tools installed;
 - minimal/full ISO builds against the refreshed signed repository and QEMU

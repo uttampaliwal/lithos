@@ -99,12 +99,13 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > symlink/policy checks, and `scripts/package-smoke.sh` builds/signs/stages all
 > packages with a throwaway key and pinned `repo-publish-check.sh` preflight.
 > Phase 1 is **not** complete yet: the maintainer must rebuild/sign/republish
-> the updated `lithos-mirrorlist` `0.2.0-2` (regenerating metadata, re-running
-> the publication preflight, uploading flat assets, and deleting the obsolete
-> `0.2.0-1` archive/signature); verify offline secret-key/revocation backup
+> the combined Phase 1C + Riven Crest release train (`lithos-mirrorlist` plus the
+> five rebranded packages at `0.2.0-2`), regenerating metadata, re-running the
+> publication preflight, uploading flat assets, and deleting the obsolete
+> `0.2.0-1` archives/signatures; verify offline secret-key/revocation backup
 > custody; build both ISO variants against the refreshed signed repository; and
 > pass QEMU BIOS + UEFI smoke verification. Real devtools clean-chroot execution
-> for the updated package also remains pending on this host. Details and
+> for the updated packages also remains pending on this host. Details and
 > evidence are tracked in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md).
 
 ### Deliverables
@@ -112,16 +113,16 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 - [ ] Author initial `packages/` PKGBUILDs:
   - [x] `lithos-keyring` (public GPG key + trusted pacman-key setup) — PKGBUILD, `.SRCINFO`, public `lithos.gpg`, `lithos-trusted` master ownertrust, empty `lithos-revoked`, guarded install scriptlet, unit tests, local build/namcap, and disposable `pacman-key --populate lithos` test verified; offline backup remains tracked above
   - [ ] `lithos-mirrorlist` (Lithos repo mirrors, HTTPS only) — active HTTPS GitHub Releases `repo-x86_64` mirror source committed (`0.2.0-2`, hash updated); signed clean-chroot rebuild/republish to the release and removal of the old `0.2.0-1` placeholder asset/signature pending
-  - [x] `lithos-branding` (`/usr/lib/os-release`, logos, wallpapers, desktop branding) — Batch 1A
-  - [x] `lithos-sddm-theme` (Qt6 SDDM theme — without live-only credential hint on installed systems!) — Batch 1B, live hint gated by live-only `theme.conf.user`
-  - [x] `lithos-plymouth-theme` (Plymouth boot splash) — Batch 1B
-  - [x] `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs) — Batch 1B
-  - [x] `lithos-skel` (shared clean dotfiles installed to `/etc/skel`) — Batch 1A, deployed from `/usr/share/lithos/skel/`
+  - [x] `lithos-branding` (`/usr/lib/os-release`, logos, wallpapers, desktop branding) — Batch 1A; Riven Crest Variant E refresh (`0.2.0-2`) pending signed rebuild/republish
+  - [x] `lithos-sddm-theme` (Qt6 SDDM theme — without live-only credential hint on installed systems!) — Batch 1B, live hint gated by live-only `theme.conf.user`; Riven Crest refresh (`0.2.0-2`) pending signed rebuild/republish
+  - [x] `lithos-plymouth-theme` (Plymouth boot splash) — Batch 1B; Riven Crest refresh (`0.2.0-2`) pending signed rebuild/republish
+  - [x] `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs) — Batch 1B; Riven Crest palette refresh (`0.2.0-2`) pending signed rebuild/republish
+  - [x] `lithos-skel` (shared clean dotfiles installed to `/etc/skel`) — Batch 1A, deployed from `/usr/share/lithos/skel/`; Riven Crest theme rename (`0.2.0-2`) pending signed rebuild/republish
   - [x] `lithpkg` (canonical CLI package replacing the `iso/airootfs/usr/local/bin/lithpkg` mirror) — `packages/lithpkg/lithpkg.py` symlinks to `tools/lithpkg/lithpkg.py`; live mirror deleted; both ISO variants install `/usr/bin/lithpkg` from `[lithos]` (refreshed-repo QEMU verification pending)
   - [x] `lithos-hooks` (minimal first-party pacman hooks: guarded Plymouth theme selection plus systemd-boot ESP refresh; upstream mkinitcpio/snap-pac/GRUB hooks stay package-owned) — local package with unit tests; clean-chroot/publication verification remains under the checklist below
 - [x] Implement `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`); local builds and ephemeral-key signing verified
-- [ ] Verify clean-chroot builds with `extra-x86_64-build` (baseline signed clean-chroot build of all nine packages was completed by the maintainer and published; repo-aware ordering and `-I` dependency injection are implemented and offline-tested; local devtools verification of the updated `lithos-mirrorlist` `0.2.0-2` remains pending) (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh))
-- [ ] Host `[lithos]` repo (baseline signed repository published to GitHub Releases `repo-x86_64` per ADR-0013; refreshed `lithos-mirrorlist` `0.2.0-2` publication and an external mirror/object-storage plan for ISOs — GitHub Releases caps assets at 2 GiB and the minimal ISO already exceeds that — remain pending)
+- [ ] Verify clean-chroot builds with `extra-x86_64-build` (baseline signed clean-chroot build of all nine packages was completed by the maintainer and published; repo-aware ordering and `-I` dependency injection are implemented and offline-tested; local devtools verification of the combined Phase 1C + Riven Crest `0.2.0-2` packages remains pending) (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh))
+- [ ] Host `[lithos]` repo (baseline signed repository published to GitHub Releases `repo-x86_64` per ADR-0013; refreshed combined Phase 1C + Riven Crest `0.2.0-2` publication and an external mirror/object-storage plan for ISOs — GitHub Releases caps assets at 2 GiB and the minimal ISO already exceeds that — remain pending)
 - [ ] Update `iso/pacman.conf` and `iso/packages.x86_64.*` to install Lithos components **from `[lithos]`** — wiring and both package lists are in-tree with disposable build keyring (`scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh`); refreshed-repo minimal/full ISO builds and QEMU BIOS/UEFI verification remain pending (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#3-lithos-iso-wiring-and-verification))
 - [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner) and flip canonical shared assets into `packages/`/`configs/` — canonical flip and 13-file live-only allowlist are in-tree; final refreshed-repo QEMU verification remains pending (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#1-canonical-source-flip-isoairootfs-becomes-live-only))
 

@@ -8,8 +8,8 @@ committed or shared. The package is built and tested, `lithos-mirrorlist`
 points at the public GitHub Releases `repo-x86_64` repository, and the ISO
 build/live configurations enable `[lithos]` with
 `SigLevel = Required DatabaseOptional`. Refreshing the signed repository with
-the updated `lithos-mirrorlist` and final QEMU verification remain pending (see
-`docs/PHASE1C_CHECKLIST.md`).
+the combined Phase 1C + Riven Crest `0.2.0-2` release train and final QEMU
+verification remain pending (see `docs/PHASE1C_CHECKLIST.md`).
 
 ## Release key
 

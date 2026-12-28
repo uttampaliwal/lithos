@@ -3,7 +3,7 @@
 
 pkgname=lithos-branding
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Lithos identity files, wallpapers, and os-release pacman hook"
 arch=('any')
 url="https://github.com/uttampaliwal/lithos"

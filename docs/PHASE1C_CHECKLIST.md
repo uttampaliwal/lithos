@@ -6,8 +6,9 @@ and ISO/QEMU verification pending.** The canonical-source flip, live-only
 build/live pacman wiring, package-list coverage, and disposable build-only
 keyring are implemented and statically validated. The maintainer has published
 a signed clean-chroot baseline repository to GitHub Releases `repo-x86_64`
-(including `lithos-mirrorlist` `0.2.0-1`), but the updated `lithos-mirrorlist`
-`0.2.0-2` still needs a maintainer signed clean-chroot rebuild/republish, and
+(including `lithos-mirrorlist` `0.2.0-1`), but the combined Phase 1C + Riven
+Crest release train (`lithos-mirrorlist` and the five rebranded packages at
+`0.2.0-2`) still needs a maintainer signed clean-chroot rebuild/republish, and
 both ISO variants still need refreshed-repo builds plus QEMU BIOS/UEFI
 verification. Do not check off an item until the listed command or test passes
 and record the evidence here or in the PR.
@@ -80,9 +81,10 @@ until all three checklists below and the Phase 1 exit gate are complete.
         preflight for the current tree including `lithos-mirrorlist-0.2.0-2`.
         Still pending: the maintainer must repeat the signed clean-chroot
         rebuild, regenerated metadata, and publication preflight for the
-        updated `lithos-mirrorlist` `0.2.0-2`, upload the flat assets to
-        `repo-x86_64`, and delete the obsolete
-        `lithos-mirrorlist-0.2.0-1-any.pkg.tar.zst` and `.sig`.
+        combined Phase 1C + Riven Crest release train (`lithos-mirrorlist` plus
+        the five rebranded packages at `0.2.0-2`), upload the flat assets to
+        `repo-x86_64`, and delete the obsolete `0.2.0-1` archives/signatures for
+        those six updated packages.
 - [x] The real signing subkey is available only to the signing workflow; build
       and verification environments need only the public key.
       - Evidence (2026-12-28): the local/default GNUPGHOME has no private
@@ -270,8 +272,8 @@ freshly built or previously verified local archives into each disposable
 devtools chroot copy via `extra-x86_64-build -- -I <absolute-package-path> ...`.
 Offline pytest coverage is in `tests/unit/test_repo_build.py`. A baseline
 signed clean-chroot build of all nine packages was completed by the maintainer;
-real `extra-x86_64-build` execution for the updated mirrorlist remains pending
-on a host with working sudo/devtools chroot access.
+real `extra-x86_64-build` execution for the updated `0.2.0-2` packages remains
+pending on a host with working sudo/devtools chroot access.
 
 - [x] In `scripts/repo-build.sh`, build local packages in dependency order:
       derive each package's dependencies from `makepkg --printsrcinfo` (after
@@ -312,8 +314,8 @@ on a host with working sudo/devtools chroot access.
       - Progress (2026-12-28): maintainer completed a signed clean-chroot build
         of all nine baseline packages and published them to `repo-x86_64`; this
         host does not have working sudo/devtools chroot access, so the
-        refreshed `lithos-mirrorlist` `0.2.0-2` build and standalone
-        `lithos-desktop-kde` check remain pending.
+        refreshed combined Phase 1C + Riven Crest `0.2.0-2` builds and
+        standalone `lithos-desktop-kde` check remain pending.
 - [x] Add offline static/unit coverage for ordering, cycle detection, missing
       local dependency diagnostics, and clean-chroot `-I` argument
       construction (`tests/unit/test_repo_build.py` plus
@@ -423,10 +425,12 @@ repository containing `lithos-mirrorlist` `0.2.0-2`.
         (`11 assets and 11 signatures validated`; pinned master fingerprint
         `A47983A166F45DCE40B4F1023275A3B627D50F47`) and was uploaded to
         `repo-x86_64`; refreshed staging including `lithos-mirrorlist-0.2.0-2`
-        and removal of `0.2.0-1` assets remain pending.
+        and the five rebranded `0.2.0-2` packages, plus removal of their obsolete
+        `0.2.0-1` assets, remain pending.
 - [ ] `scripts/repo-build.sh --clean-chroot` passes for all packages.
       - Progress (2026-12-28): maintainer baseline passed for all nine
-        packages; refreshed `0.2.0-2` rebuild remains pending.
+        packages; refreshed rebuild of the combined Phase 1C + Riven Crest
+        release train remains pending.
 - [ ] `make check`, `make test-unit`, `make check-packages`, `shellcheck`,
       `namcap`, and `grub-script-check`/`qmllint` pass.
       - Progress (2026-12-28): on this host `make check`,
@@ -439,7 +443,8 @@ repository containing `lithos-mirrorlist` `0.2.0-2`.
       fails on an unsigned/tampered test repo).
       - Progress (2026-12-28): build wiring and build-only keyring negative
         signature probes are implemented; actual ISO builds await the refreshed
-        signed repository metadata containing `lithos-mirrorlist-0.2.0-2`.
+        signed repository metadata containing the combined `0.2.0-2` package
+        set.
 - [ ] Inspect the live root: `pacman -Qo` resolves every Lithos-owned asset
       to a package; `/usr/bin/lithpkg` exists; no duplicate loose
       `/usr/share/lithos/...` overlay copies remain; live-only
@@ -462,12 +467,17 @@ repository containing `lithos-mirrorlist` `0.2.0-2`.
 
 ## Maintainer steps to finish Phase 1C verification
 
+The combined Phase 1C + Riven Crest release train contains `lithos-mirrorlist`
+`0.2.0-2` and the five rebranded packages (`lithos-branding`, `lithos-skel`,
+`lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`) at `0.2.0-2`,
+so one signed rebuild/republish and ISO/QEMU pass verifies both changes.
+
 1. On the signed clean-chroot host with the offline GPG keyring available and
    `LITHOS_GPG_KEY` set to the pinned master/signing fingerprint, rebuild all
-   packages (including `lithos-mirrorlist` `0.2.0-2`) into a fresh repository
-   directory (or first remove `build/repo/x86_64/lithos-mirrorlist-0.2.0-1-any.pkg.tar.zst`
-   and its `.sig`; `repo-add` replaces the database entry but does not delete
-   the old archive), and regenerate `lithos.db`/`lithos.files`:
+   packages into a fresh repository directory. Always start clean: `repo-add`
+   replaces database entries but does not delete obsolete `0.2.0-1` archives, so
+   remove `build/repo/x86_64` (or at least the old mirrorlist and rebranded
+   package archives/signatures) first. Then regenerate `lithos.db`/`lithos.files`:
 
    ```bash
    rm -rf build/repo/x86_64 build/publish
@@ -477,8 +487,9 @@ repository containing `lithos-mirrorlist` `0.2.0-2`.
    (do not include symlinks or raw `.tar.*` metadata) and run
    `scripts/repo-publish-check.sh --repo-dir build/publish --gpg-key <fingerprint>`.
 3. Upload all flat assets and signatures to GitHub Releases tag `repo-x86_64`,
-   then delete the obsolete `lithos-mirrorlist-0.2.0-1-any.pkg.tar.zst` and its
-   `.sig` asset from that release.
+   then delete the obsolete `0.2.0-1` archive and `.sig` assets for
+   `lithos-mirrorlist`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+   `lithos-plymouth-theme`, and `lithos-desktop-kde` from that release.
 4. Build serial-enabled `minimal` and `full` ISOs with `make build` (which uses
    `scripts/build-iso.sh` and the disposable public-only keyring) and run
    `scripts/qemu-smoke.sh bios` and `scripts/qemu-smoke.sh efi`.
