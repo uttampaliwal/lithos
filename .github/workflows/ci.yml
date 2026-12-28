@@ -33,6 +33,10 @@ jobs:
           chown -R builder:builder /tmp/lithos-src
           su - builder -c 'cd /tmp/lithos-src && make check'
 
+      - name: Run ruff lint and format checks
+        run: |
+          su - builder -c 'cd /tmp/lithos-src && ruff check tools tests && ruff format --check tools tests'
+
       - name: Run shellcheck on scripts
         run: |
           shellcheck -S warning \
@@ -40,10 +44,11 @@ jobs:
             scripts/setup-host.sh \
             scripts/repo-build.sh \
             scripts/repo-publish-check.sh \
+            scripts/package-smoke.sh \
+            scripts/qemu-smoke.sh \
             iso/profiledef.sh \
             iso/airootfs/root/customize_airootfs.sh \
             iso/airootfs/usr/local/bin/lithos-install \
-            scripts/qemu-smoke.sh \
             packages/lithos-branding/lithos-os-release \
             packages/lithos-hooks/lithos-plymouth-theme \
             packages/lithos-hooks/lithos-systemd-boot \
@@ -79,6 +84,30 @@ jobs:
           # makepkg and scripts/repo-build.sh refuse to run as root; reuse the
           # writable copy owned by the unprivileged builder user.
           su - builder -c 'cd /tmp/lithos-src && make test-unit'
+
+  package-smoke:
+    name: Package Repository Smoke (Arch Linux)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install package smoke tools
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel bash coreutils diffutils sed gawk gnupg namcap zstd
+
+      - name: Build, sign, stage, and preflight all packages
+        run: |
+          # makepkg and scripts/repo-build.sh refuse to run as root. Build the
+          # full local package set as an unprivileged user; the throwaway GPG
+          # key is generated inside the script's temp directory and discarded.
+          useradd -m -s /bin/bash builder
+          cp -a . /tmp/lithos-src
+          chown -R builder:builder /tmp/lithos-src
+          su - builder -c 'cd /tmp/lithos-src && scripts/package-smoke.sh'
 
 # Future jobs (Phase 0/1/6 — see docs/ROADMAP.md):
 # - package-build: clean chroot PKGBUILD build + namcap for packages/*

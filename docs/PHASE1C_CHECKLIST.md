@@ -49,6 +49,12 @@ until all three checklists below and the Phase 1 exit gate are complete.
       The staging directory has no symlinks, no raw `lithos.db.tar.*` /
       `lithos.files.tar.*` duplicates, no orphaned/missing signatures, and no
       asset `>= 2 GiB`.
+      - Progress (2026-12-28): `scripts/package-smoke.sh` and CI cover the
+        `--local` build, throwaway-key signing (temporary `GNUPGHOME`,
+        discarded), `cp -L` flat staging, and pinned
+        `repo-publish-check.sh` preflight. The authoritative
+        `--clean-chroot` signed build remains pending a host with working
+        sudo/devtools chroot access.
 - [ ] The real signing subkey is available only to the signing workflow; build
       and verification environments need only the public key.
 

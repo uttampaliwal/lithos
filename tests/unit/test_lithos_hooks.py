@@ -139,6 +139,27 @@ def test_plymouth_theme_package_ships_initcpio_trigger_hook() -> None:
     text = trigger_hook.read_text(encoding="utf-8")
     assert "build()" in text
     assert "help()" in text
+    assert "Do not add lithos-plymouth-theme to HOOKS=" in text
+
+    build_result = subprocess.run(
+        ["bash", "-c", 'source "$1"; build', "bash", str(trigger_hook)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert build_result.returncode == 0, build_result.stderr
+    assert build_result.stdout == ""
+    assert build_result.stderr == ""
+
+    help_result = subprocess.run(
+        ["bash", "-c", 'source "$1"; help', "bash", str(trigger_hook)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert help_result.returncode == 0, help_result.stderr
+    assert "Trigger-only hook" in help_result.stdout
+    assert help_result.stderr == ""
 
     pkgbuild = (PLYMOUTH_PACKAGE_DIR / "PKGBUILD").read_text(encoding="utf-8")
     assert "'lithos-plymouth-theme.mkinitcpio'" in pkgbuild
@@ -314,7 +335,10 @@ def test_systemd_boot_update_failure_still_exits_zero(
     result = _run_script(BOOT_SCRIPT, [], env=env)
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
-    assert result.stderr == ""
+    assert result.stderr == (
+        f"lithos-systemd-boot: warning: failed to refresh systemd-boot on {esp}; "
+        "continuing.\n"
+    )
     assert log.read_text(encoding="utf-8").splitlines() == [
         "--print-esp-path",
         "--variables=no --graceful update",
