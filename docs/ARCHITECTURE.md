@@ -49,9 +49,10 @@ flowchart LR
 - **Live keyring**: `pacman-init.service` initializes the live tmpfs keyring and
   runs `pacman-key --populate archlinux lithos`; `lithos-keyring` ships
   `/usr/share/pacman/keyrings/lithos.gpg`. Installed systems do not use the
-  tmpfs keyring units. The maintainer must refresh the signed repository with
-  the combined Phase 1C + Riven Crest `0.2.0-2` packages before final
-  ISO/QEMU verification.
+  tmpfs keyring units. The signed `repo-x86_64` release was refreshed on
+  2026-12-29 with the six `0.2.0-2` packages and three unchanged baseline
+  packages; the minimal serial ISO passed QEMU BIOS/UEFI smoke tests, while
+  `VARIANT=full` and offline key-custody verification remain pending.
 
 ---
 
@@ -68,10 +69,10 @@ These issues were identified directly by inspecting the current repository files
 | 5 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `iso/airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. | **Fixed** (0.2.0): unused stub removed |
 | 6 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
 | 7 | **Low** | `iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `iso/packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
-| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Fixed in-tree** (Phase 1C): live mirror deleted; `packages/lithpkg/lithpkg.py` is a relative symlink to the canonical source and both ISO variants install `/usr/bin/lithpkg` from `[lithos]` (refreshed-repo QEMU verification pending) |
+| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Fixed** (Phase 1C): live mirror deleted; `packages/lithpkg/lithpkg.py` is a relative symlink to the canonical source and both ISO variants install `/usr/bin/lithpkg` from `[lithos]`; minimal ISO QEMU BIOS/UEFI provenance checks passed 2026-12-29 (`VARIANT=full` pending) |
 | 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring/repo unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` added; baseline signed repository published to GitHub Releases `repo-x86_64`. Remaining: maintainer signed clean-chroot refresh for `lithos-mirrorlist` `0.2.0-2`, final ISO/QEMU verification, and Phase 2+ work |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring/repo unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` added; GitHub Releases `repo-x86_64` refreshed on 2026-12-29 with 22 assets (six `0.2.0-2` packages + three unchanged baseline packages + metadata/signatures) and minimal serial ISO passed QEMU BIOS/UEFI smoke. Remaining: `VARIANT=full` ISO/QEMU, live `pacman -Syu`/full Plasma login checks, offline key custody, archive namcap follow-up, and Phase 2+ work |
 
 ---
 
@@ -171,24 +172,26 @@ local dependency archives into disposable clean-chroot copies via
 `LITHOS_GPG_KEY`. `scripts/repo-publish-check.sh` is the publication preflight
 for dereferenced flat files/signatures, requiring a pinned signer fingerprint,
 bidirectional `lithos.db` <-> archive consistency, rejects raw `.tar.*`
-duplicates, and enforces `< 2 GiB` assets. The maintainer published a signed
-clean-chroot baseline repository to GitHub Releases `repo-x86_64` (pinned master
-fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`). `iso/pacman.conf` and
+duplicates, and enforces `< 2 GiB` assets. The maintainer refreshed the signed
+GitHub Releases `repo-x86_64` repository on 2026-12-29: exactly 22 assets, with
+the six `0.2.0-2` packages plus the three unchanged baseline packages, validated
+against pinned master fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`;
+obsolete `0.2.0-1` assets were removed. `iso/pacman.conf` and
 the live `/usr/share/lithos/config/pacman.conf` enable `[lithos]` with
 `SigLevel = Required DatabaseOptional`; both ISO variants install all nine
 packages; `scripts/prepare-build-keyring.sh` + `scripts/build-iso.sh` build with
 a disposable public-only keyring (Arch + Lithos public keys and an ephemeral local
 pacman master key). The SDDM package defaults `showLiveHint=false`; only the
 live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the
-live credential hint. Still pending: maintainer signed clean-chroot refresh and
-republish for the combined Phase 1C + Riven Crest release train
-(`lithos-mirrorlist` and the five rebranded packages at `0.2.0-2`, removing the
-obsolete `0.2.0-1` archives/signatures), refreshed-repo minimal/full ISO builds
-and QEMU BIOS/UEFI verification, verification of the offline backup of the release secret key and
-revocation certificate, `installer/calamares/`, and `configs/` (the Phase 2
-installer design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)).
-Actionable evidence checklist in
-[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md).
+live credential hint. The minimal serial ISO passed QEMU BIOS/UEFI smoke tests
+(20/20 checks each) with Riven Crest SDDM and live-hint screendumps inspected.
+Still pending: `VARIANT=full` ISO build/QEMU verification, live `pacman -Syu`,
+full Plasma login and explicit `systemctl --failed` checks, offline
+secret-key/revocation custody verification, archive-level `namcap` follow-up
+(`lithos-branding` missing `hicolor-icon-theme` dependency), external ISO
+hosting plan, `installer/calamares/`, and `configs/` (the Phase 2 installer
+design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)). Actionable
+evidence checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md).
 
 ```text
 lithos/

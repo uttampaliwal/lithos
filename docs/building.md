@@ -219,30 +219,32 @@ sudo pacman-key --populate-from "$PWD/packages/lithos-keyring" --populate lithos
 pacman-key --list-keys A47983A166F45DCE40B4F1023275A3B627D50F47
 ```
 
-The maintainer signed and published a baseline clean-chroot repository to
-GitHub Releases (`repo-x86_64`, pinned master fingerprint
-`A47983A166F45DCE40B4F1023275A3B627D50F47`); `scripts/repo-publish-check.sh`
-passed for its 11 assets/signatures. The combined Phase 1C + Riven Crest
-release train (`lithos-mirrorlist` and the five rebranded packages at `0.2.0-2`)
-still needs the same maintainer-signed clean-chroot rebuild, regenerated
-`lithos.db`/`lithos.files`, publication preflight, upload of flat assets, and
-removal of the obsolete `0.2.0-1` archives/signatures for those six packages.
-Until then the published release still serves the placeholder mirrorlist and
-previous branding packages. Stage only the nine current package archives plus
-metadata after the rebuild; `scripts/repo-publish-check.sh` rejects both
-missing/orphaned signatures and stale archives not listed in `lithos.db`, so
-do not stage obsolete `0.2.0-1` files alongside the new set. The exact signed
-build, preflight, safe-order upload, and QEMU runbook is in
-[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#maintainer-steps-to-finish-phase-1c-verification).
+The maintainer refreshed and published the signed GitHub Releases repository
+(`repo-x86_64`, pinned master fingerprint
+`A47983A166F45DCE40B4F1023275A3B627D50F47`) on 2026-12-29. The release now
+contains exactly 22 flat assets: the six `0.2.0-2` packages
+(`lithos-mirrorlist` and the five rebranded packages), the three unchanged
+baseline packages (`lithos-hooks 0.2.0-1`, `lithos-keyring 0.2.0-1`,
+`lithpkg 1.0.0-1`), and `lithos.db`/`lithos.files` plus signatures.
+`scripts/repo-publish-check.sh` passed for the `cp -L` staging set
+(`11 assets and 11 signatures validated`), remote metadata matched the staged
+bytes and verified signatures, and the obsolete `0.2.0-1` assets were removed
+only after verification. For future refreshes, stage only the nine current
+package archives plus metadata; the preflight rejects missing/orphaned
+signatures and stale archives not listed in `lithos.db`. The signed build,
+preflight, safe-order upload, and QEMU runbook is recorded in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#maintainer-steps-used-to-finish-phase-1c-verification-completed-2026-12-29).
 
-Production signing/offline key-backup custody verification, real
-`extra-x86_64-build` clean-chroot verification of the updated packages (the CI
-package smoke only uses `--local`), refreshed-repo minimal/full ISO builds, and
-QEMU BIOS/UEFI smoke verification remain pending. Dependency-ordered repo-aware
-clean-chroot planning and `-I` dependency injection are implemented and covered
-offline by `tests/unit/test_repo_build.py` and `--dry-run`; running them through
-real `extra-x86_64-build` still requires a host with working sudo/devtools
-chroot access. The actionable checklist with recorded evidence is in
+The minimal serial ISO built against the refreshed repository and passed QEMU
+BIOS/UEFI smoke tests (20/20 checks each); SDDM screendumps confirmed the
+Riven Crest theme and live-login hint. Remaining: `VARIANT=full` build/QEMU
+verification, live `pacman -Syu`/full Plasma-login checks, production
+signing/offline key-backup and revocation custody verification, and the
+archive-level `namcap` follow-up recorded in the checklist. Dependency-ordered
+repo-aware clean-chroot planning and `-I` dependency injection are implemented
+and covered offline by `tests/unit/test_repo_build.py` and `--dry-run`; the
+maintainer completed the signed clean-chroot baseline and `0.2.0-2` refresh.
+The actionable checklist with recorded evidence is in
 [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The SDDM package defaults to
 `showLiveHint=false`; the live ISO enables the live credential hint with the
 live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` overlay.

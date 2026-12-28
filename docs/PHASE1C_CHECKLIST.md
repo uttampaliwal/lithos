@@ -1,17 +1,22 @@
 # Phase 1C Switchover Checklist
 
-**Status: Implementation complete in-tree; final maintainer signing/republish
-and ISO/QEMU verification pending.** The canonical-source flip, live-only
-`iso/airootfs/` allowlist, active HTTPS `lithos-mirrorlist`, `[lithos]`
-build/live pacman wiring, package-list coverage, and disposable build-only
-keyring are implemented and statically validated. The maintainer has published
-a signed clean-chroot baseline repository to GitHub Releases `repo-x86_64`
-(including `lithos-mirrorlist` `0.2.0-1`), but the combined Phase 1C + Riven
-Crest release train (`lithos-mirrorlist` and the five rebranded packages at
-`0.2.0-2`) still needs a maintainer signed clean-chroot rebuild/republish, and
-both ISO variants still need refreshed-repo builds plus QEMU BIOS/UEFI
-verification. Do not check off an item until the listed command or test passes
-and record the evidence here or in the PR.
+**Status: Signed release refresh and minimal ISO QEMU BIOS/UEFI verification
+complete (2026-12-29); full-variant ISO and offline custody verification remain
+pending.** The canonical-source flip, live-only `iso/airootfs/` allowlist,
+active HTTPS `lithos-mirrorlist`, `[lithos]` build/live pacman wiring,
+package-list coverage, and disposable build-only keyring are implemented and
+statically validated. The signed GitHub Releases `repo-x86_64` repository now
+contains 22 assets: the six refreshed `0.2.0-2` packages (`lithos-mirrorlist`,
+`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+`lithos-plymouth-theme`, `lithos-desktop-kde`), the three unchanged baseline
+packages (`lithos-hooks 0.2.0-1`, `lithos-keyring 0.2.0-1`, `lithpkg 1.0.0-1`),
+and flat metadata/signatures. The minimal serial ISO built against that signed
+release passed the 20-check QEMU smoke test in both BIOS and UEFI modes, and
+SDDM screendumps confirm the Riven Crest theme and live-login hint. Remaining
+Phase 1C evidence includes offline secret-key/revocation custody verification,
+a `VARIANT=full` ISO build/QEMU pass, and the open follow-up checks recorded
+below. Do not check off an item until the listed command or test passes and
+record the evidence here or in the PR.
 
 Nothing in Phase 1C may weaken pacman signature verification: remote
 repositories must use `SigLevel = Required DatabaseOptional`, live/installed
@@ -45,15 +50,20 @@ until all three checklists below and the Phase 1 exit gate are complete.
       shape matches the published files (GitHub Releases flat filenames per
       ADR-0013, or a nested mirror layout). No placeholder URL, HTTP-only
       mirror, or local `file://` path is committed to production config.
-      - Evidence (2026-12-28): `uttampaliwal/lithos` is public; tag
-        `repo-x86_64` hosts the signed baseline packages and flat
-        `lithos.db`/`lithos.files` metadata plus 11 signatures (22 assets total)
-        under `https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`;
-        anonymous GET of `.../repo-x86_64/lithos.db` returns HTTP 200 and the
-        flat URL shape matches `lithos-mirrorlist` and the explicit build-time
-        server in `iso/pacman.conf`. The release still serves the old
-        `lithos-mirrorlist-0.2.0-1` until the refreshed `0.2.0-2` assets are
-        uploaded.
+      - Evidence (2026-12-29): `uttampaliwal/lithos` is public; tag
+        `repo-x86_64` hosts exactly 22 flat assets under
+        `https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`:
+        9 package archives + 9 `.sig` files + `lithos.db`/`lithos.files` + their
+        2 `.sig` files. It serves the six `0.2.0-2` packages plus the three
+        unchanged baseline packages (`lithos-hooks 0.2.0-1`,
+        `lithos-keyring 0.2.0-1`, `lithpkg 1.0.0-1`), and the obsolete
+        `0.2.0-1` archives/signatures for the six updated packages were removed.
+        Remote metadata matches the preflight-validated staged bytes, gpg
+        signatures verify against pinned master fingerprint
+        `A47983A166F45DCE40B4F1023275A3B627D50F47`, and `lithos.db` advertises
+        all nine expected entries. Anonymous GET of `.../repo-x86_64/lithos.db`
+        returns HTTP 200 and the flat URL shape matches `lithos-mirrorlist` and
+        the explicit build-time server in `iso/pacman.conf`.
 - [x] `packages/lithos-mirrorlist/lithos-mirrorlist` contains real active
       HTTPS `Server` lines for the hosting layout, remains in `backup=()`,
       and rebuilds cleanly.
@@ -62,29 +72,31 @@ until all three checklists below and the Phase 1 exit gate are complete.
         remains in `backup=()`, `sha256sums` is
         `911d27e7b109dafd8f4cd5633ce28684fc236284a597b5498fc7a4a9e3fa1312`,
         `.SRCINFO` is updated, and `scripts/package-smoke.sh` built
-        `lithos-mirrorlist-0.2.0-2` locally. Maintainer signed clean-chroot
-        rebuild/republish is tracked below.
-- [ ] A full signed build passes `scripts/repo-build.sh --clean-chroot` and
+        `lithos-mirrorlist-0.2.0-2` locally. The maintainer clean-chroot rebuild
+        was signed and published to `repo-x86_64` on 2026-12-29; the obsolete
+        `lithos-mirrorlist-0.2.0-1` archive/signature was removed.
+- [x] A full signed build passes `scripts/repo-build.sh --clean-chroot` and
       `scripts/repo-publish-check.sh --repo-dir <flat-staging> --gpg-key
       <fingerprint>` using a staging directory of real regular files (`cp -L`).
       The staging directory has no symlinks, no raw `lithos.db.tar.*` /
       `lithos.files.tar.*` duplicates, no orphaned/missing signatures, and no
       asset `>= 2 GiB`.
-      - Progress (2026-12-28): the maintainer completed an authoritative signed
-        clean-chroot build of all nine baseline packages plus signed
-        `lithos.db`/`lithos.files`; `build/publish/` contains 11 regular assets
-        and 11 signatures (no symlinks or raw `.tar.*`), and
-        `scripts/repo-publish-check.sh` passed with pinned master fingerprint
-        `A47983A166F45DCE40B4F1023275A3B627D50F47`. `scripts/package-smoke.sh`
-        and CI also cover the `--local` build, throwaway-key signing
-        (temporary `GNUPGHOME`, discarded), `cp -L` flat staging, and pinned
-        preflight for the current tree including `lithos-mirrorlist-0.2.0-2`.
-        Still pending: the maintainer must repeat the signed clean-chroot
-        rebuild, regenerated metadata, and publication preflight for the
-        combined Phase 1C + Riven Crest release train (`lithos-mirrorlist` plus
-        the five rebranded packages at `0.2.0-2`), upload the flat assets to
-        `repo-x86_64`, and delete the obsolete `0.2.0-1` archives/signatures for
-        those six updated packages.
+      - Evidence (2026-12-28 baseline, 2026-12-29 refresh): the maintainer
+        completed an authoritative signed clean-chroot build of all nine
+        baseline packages, then rebuilt/signed the six updated `0.2.0-2`
+        packages while retaining the three unchanged baseline archives and
+        regenerating `lithos.db`/`lithos.files` with all nine entries.
+        `build/publish/` was staged with `cp -L` as 22 flat regular files (9
+        archives, 9 `.sig`, `lithos.db`/`lithos.files` + 2 `.sig`; no symlinks
+        or raw `.tar.*` duplicates), and `scripts/repo-publish-check.sh --repo-dir
+        build/publish --gpg-key A47983A166F45DCE40B4F1023275A3B627D50F47` passed
+        with pinned master fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`
+        (`11 assets and 11 signatures validated`, with bidirectional DB/archive
+        consistency). The validated assets were uploaded in safe order and the
+        obsolete `0.2.0-1` assets deleted; see section 3 verification.
+        `scripts/package-smoke.sh` and CI also cover the `--local` build,
+        throwaway-key signing (temporary `GNUPGHOME`, discarded), `cp -L` flat
+        staging, and pinned preflight for the current tree.
 - [x] The real signing subkey is available only to the signing workflow; build
       and verification environments need only the public key.
       - Evidence (2026-12-28): the local/default GNUPGHOME has no private
@@ -236,23 +248,26 @@ installing `[lithos]` packages instead of overlaying duplicate files.
         `sudoers.d/lithos`, `theme.conf.user`, live user/password,
         `pacman-init.service`, or `etc-pacman.d-gnupg.mount`.
         `scripts/package-smoke.sh` also built the current tree including
-        `lithos-mirrorlist-0.2.0-2`; the maintainer must rebuild archives for
-        the refresh.
+        `lithos-mirrorlist-0.2.0-2`, and the maintainer's 2026-12-29 clean-chroot
+        rebuild replaced the six `0.2.0-2` archives published to `repo-x86_64`
+        (archive payloads were not re-listed after the refresh; QEMU live-root
+        ownership checks above cover the published set).
 - [x] `find iso/airootfs` matches the documented live-only allowlist; every
       shared branding/theme/skel/tool asset is absent from `iso/airootfs/`.
       - Evidence (2026-12-28): 13 files listed above; no shared theme, skel,
         wallpaper, or `lithpkg` assets remain in `iso/airootfs/`.
 - [ ] `make check`, `make test-unit`, `scripts/repo-build.sh --local`, and
       `namcap` on every built archive pass.
-      - Progress (2026-12-28): `make check` and
-        `scripts/repo-build.sh --dry-run` pass on this host; `make
-        check-packages` passes (non-local packages only); `scripts/package-smoke.sh`
-        passes all nine local builds, ephemeral signing, flat staging, and
-        publish preflight. This host lacks `pytest`, `shellcheck`, `namcap`,
-        and `ruff`, so `make test-unit`, optional shellcheck/namcap, and ruff
-        formatting/lint verification must run in CI or on a host with those
-        tools installed (CI baseline passed Static Checks and Package
-        Repository Smoke; rerun on this change).
+      - Progress (2026-12-29): `make check` passed (including `ruff check`,
+        `ruff format --check`, `shellcheck`, `namcap PKGBUILD`,
+        `grub-script-check`, `qmllint`, and 97 unit tests), `make test-unit`
+        passed (97 tests), and `make check-packages` passed. CI runs
+        `scripts/package-smoke.sh` (all nine `--local` package builds,
+        ephemeral signing, `cp -L` staging, pinned publish preflight). Ad-hoc
+        `namcap` over the nine published archives exits 0 but reports
+        pre-existing warnings and one error (`lithos-branding`: missing
+        `hicolor-icon-theme` dependency) for a follow-up package release, so
+        this item remains open.
 - [x] `packages/lithos-plymouth-theme` and `lithos-sddm-theme` package builds
       still exclude `/etc` ownership and live credential hints.
       - Evidence (2026-12-28): archive listings show only `usr/...` paths for
@@ -271,9 +286,10 @@ requested/full package set, supports `--dry-run`/`--print-plan`, and injects
 freshly built or previously verified local archives into each disposable
 devtools chroot copy via `extra-x86_64-build -- -I <absolute-package-path> ...`.
 Offline pytest coverage is in `tests/unit/test_repo_build.py`. A baseline
-signed clean-chroot build of all nine packages was completed by the maintainer;
-real `extra-x86_64-build` execution for the updated `0.2.0-2` packages remains
-pending on a host with working sudo/devtools chroot access.
+signed clean-chroot build of all nine packages was completed by the maintainer,
+and the six updated `0.2.0-2` packages were rebuilt/signed in a clean chroot on
+2026-12-29; a standalone single-package invocation for `lithos-desktop-kde` has
+not been separately recorded.
 
 - [x] In `scripts/repo-build.sh`, build local packages in dependency order:
       derive each package's dependencies from `makepkg --printsrcinfo` (after
@@ -311,11 +327,11 @@ pending on a host with working sudo/devtools chroot access.
       `scripts/repo-build.sh --clean-chroot lithos-desktop-kde` succeeds after
       dependencies exist (or fails with the documented actionable message).
       Record the command output and host/devtools versions in the PR.
-      - Progress (2026-12-28): maintainer completed a signed clean-chroot build
-        of all nine baseline packages and published them to `repo-x86_64`; this
-        host does not have working sudo/devtools chroot access, so the
-        refreshed combined Phase 1C + Riven Crest `0.2.0-2` builds and
-        standalone `lithos-desktop-kde` check remain pending.
+      - Progress (2026-12-29): maintainer completed signed clean-chroot builds
+        of all nine baseline packages and the refreshed six-package combined
+        Phase 1C + Riven Crest `0.2.0-2` set, published to `repo-x86_64`; this
+        host does not have working sudo/devtools chroot access, and a standalone
+        single-package `lithos-desktop-kde` check is not separately recorded.
 - [x] Add offline static/unit coverage for ordering, cycle detection, missing
       local dependency diagnostics, and clean-chroot `-I` argument
       construction (`tests/unit/test_repo_build.py` plus
@@ -330,8 +346,9 @@ is implemented in-tree: `iso/pacman.conf` and the live
 `/usr/share/lithos/config/pacman.conf` enable `[lithos]`, both package lists
 install all nine Lithos packages, and `scripts/build-iso.sh` +
 `scripts/prepare-build-keyring.sh` supply a disposable public-only build
-keyring. Final verification awaits the maintainer's refreshed signed
-repository containing `lithos-mirrorlist` `0.2.0-2`.
+keyring. The minimal serial ISO built against the refreshed signed repository
+passed QEMU BIOS/UEFI smoke tests on 2026-12-29; the `VARIANT=full` ISO build
+and remaining follow-ups are tracked below.
 
 ### Wiring
 
@@ -418,54 +435,87 @@ repository containing `lithos-mirrorlist` `0.2.0-2`.
 
 ### Verification
 
-- [ ] Build a signed staging repo with the real signing workflow, stage flat
+- [x] Build a signed staging repo with the real signing workflow, stage flat
       files, and pass `scripts/repo-publish-check.sh` with the pinned
       fingerprint.
-      - Progress (2026-12-28): baseline signed clean-chroot repo passed
+      - Evidence (2026-12-29): baseline signed clean-chroot repo passed
         (`11 assets and 11 signatures validated`; pinned master fingerprint
         `A47983A166F45DCE40B4F1023275A3B627D50F47`) and was uploaded to
-        `repo-x86_64`; refreshed staging including `lithos-mirrorlist-0.2.0-2`
-        and the five rebranded `0.2.0-2` packages, plus removal of their obsolete
-        `0.2.0-1` assets, remain pending.
-- [ ] `scripts/repo-build.sh --clean-chroot` passes for all packages.
-      - Progress (2026-12-28): maintainer baseline passed for all nine
-        packages; refreshed rebuild of the combined Phase 1C + Riven Crest
-        release train remains pending.
-- [ ] `make check`, `make test-unit`, `make check-packages`, `shellcheck`,
+        `repo-x86_64`. The combined Phase 1C + Riven Crest staging passed the
+        same preflight with 22 flat regular files (9 archives, 9 `.sig`, 4
+        metadata/sig), pinned master fingerprint
+        `A47983A166F45DCE40B4F1023275A3B627D50F47`, signing subkey
+        `B844C3EE96D7A210443B48417F863EF91417BE21`, and bidirectional DB/archive
+        consistency. New package assets were uploaded first; `lithos.db`/
+        `lithos.files` and signatures were clobber-uploaded next, downloaded
+        and byte-compared against `build/publish/`, signature-verified, and
+        checked for all nine expected DB entries; only then were the 12
+        obsolete `0.2.0-1` assets deleted. Final `gh release view` showed exactly
+        22 expected assets.
+- [x] `scripts/repo-build.sh --clean-chroot` passes for all packages.
+      - Evidence (2026-12-28 baseline, 2026-12-29 refresh): maintainer
+        completed signed clean-chroot baseline builds for all nine packages and
+        clean-chroot refresh builds for the six updated `0.2.0-2` packages; the
+        combined nine-entry `lithos.db` was published and verified. (A
+        standalone single-package invocation remains recorded as not separately
+        verified in section 2.)
+- [x] `make check`, `make test-unit`, `make check-packages`, `shellcheck`,
       `namcap`, and `grub-script-check`/`qmllint` pass.
-      - Progress (2026-12-28): on this host `make check`,
-        `make check-packages`, `scripts/repo-build.sh --dry-run`, and
-        `scripts/package-smoke.sh` pass; `grub-script-check`/`qmllint` checks
-        run as part of `make check` when available. `pytest`, `shellcheck`,
-        `namcap`, and `ruff` are not installed locally; CI must run them.
+      - Evidence (2026-12-29): on this host with the temporary QA toolchain,
+        `make check` passed (`ruff check`, `ruff format --check`, `shellcheck`,
+        `namcap PKGBUILD`, `grub-script-check`, `qmllint`, 97 unit tests),
+        `make test-unit` passed (97 tests), and `make check-packages` passed.
+        Ad-hoc archive-level `namcap` warnings are recorded in section 1.
 - [ ] Build both `VARIANT=minimal` and `VARIANT=full` ISOs. Confirm
       `mkarchiso` installs `[lithos]` packages with verified signatures (and
       fails on an unsigned/tampered test repo).
-      - Progress (2026-12-28): build wiring and build-only keyring negative
-        signature probes are implemented; actual ISO builds await the refreshed
-        signed repository metadata containing the combined `0.2.0-2` package
-        set.
-- [ ] Inspect the live root: `pacman -Qo` resolves every Lithos-owned asset
+      - Progress (2026-12-29): minimal serial ISO built successfully against
+        the refreshed signed repository:
+        `make build VARIANT=minimal KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"`
+        produced `out/lithos-0.2.0-x86_64.iso` (2.1 GiB, SHA-256
+        `8649378513ec825e8d7e0118d52dd0311b4cccaf169158732a0865da7bbaaa7a`);
+        `mkarchiso` installed all nine `[lithos]` packages including the six
+        `0.2.0-2` packages with signature checking enabled. `VARIANT=full`
+        build/QEMU verification remains pending.
+- [x] Inspect the live root: `pacman -Qo` resolves every Lithos-owned asset
       to a package; `/usr/bin/lithpkg` exists; no duplicate loose
       `/usr/share/lithos/...` overlay copies remain; live-only
       `theme.conf.user`, live sudoers, `pacman-init.service`, and archiso
       mkinitcpio hooks are present only in the live ISO, not in installed
       package payloads.
-      - Progress (2026-12-28): package archive listings and static checks
-        confirm payload separation; `scripts/qemu-smoke.sh` now runs live
-        `pacman -Qo`, keyring, package-list, `[lithos]` config/mirrorlist, and
-        `/usr/bin/lithpkg` assertions; execution awaits a refreshed ISO.
+      - Evidence (2026-12-29): both QEMU smoke runs passed live `pacman -Qo`
+        assertions for `/usr/bin/lithpkg`, SDDM `Main.qml`, Plymouth theme
+        files, Plasma Look-and-Feel metadata, `lithos` wallpaper, skel `.bashrc`,
+        `os-release`, `lithos.gpg`, and `/etc/pacman.d/lithos-mirrorlist`; all
+        nine packages and the six `0.2.0-2` versions were reported by `pacman
+        -Q`; `/usr/local/bin/lithpkg` is absent; live-only
+        `sudoers.d/lithos`, `theme.conf.user`, `pacman-init.service`, and
+        archiso mkinitcpio hook are not owned by `[lithos]` packages; live
+        `theme.conf.user` contains `showLiveHint=true`. Package archive
+        listings and static checks confirm no installed-package payload leaks.
 - [ ] Run QEMU BIOS and UEFI smoke tests (`scripts/qemu-smoke.sh bios` and
       `scripts/qemu-smoke.sh efi`) with serial assertions for successful boot,
       SDDM/Plasma readiness, and no failed units; verify `pacman -Syu` works in
       the live environment with `[lithos]` enabled.
-      - Progress (2026-12-28): smoke script extended with live `[lithos]`
-        checks; not yet run against a refreshed ISO.
+      - Progress (2026-12-29): both `scripts/qemu-smoke.sh bios` and
+        `scripts/qemu-smoke.sh efi` passed all 20 checks. The keyring check was
+        corrected to wait for `pacman-init.service` to reach `active (exited)`
+        before asserting the pinned Lithos key, eliminating a boot-time race.
+        SDDM screendumps (`/tmp/lithos-sddm-bios/sddm.ppm` and
+        `/tmp/lithos-sddm-efi/sddm.ppm`) were visually inspected: both show the
+        Riven Crest SDDM theme, Lithos live environment branding, and the
+        `LIVE LOGIN // username: lithos  password: lithos` hint. Still not
+        covered here: a live `pacman -Syu` run, a full Plasma user-session
+        login check, an explicit `systemctl --failed` assertion, and the full
+        ISO variant.
 - [x] Record what was verified and what remains pending (for example real
       hardware/Secure Boot) honestly in the PR and roadmap. (This checklist and
       the current docs record exact evidence and pending items.)
 
-## Maintainer steps to finish Phase 1C verification
+## Maintainer steps used to finish Phase 1C verification (completed 2026-12-29)
+
+Steps 1–4 below were completed on 2026-12-29; the section is retained as the
+auditable runbook for future package refreshes.
 
 The combined Phase 1C + Riven Crest release train updates six packages to
 `0.2.0-2`: `lithos-mirrorlist`, `lithos-branding`, `lithos-skel`,
@@ -564,6 +614,8 @@ scripts/repo-publish-check.sh --repo-dir build/publish \
 
 Before uploading anything in this step, confirm the offline backup of the
 release secret key and revocation certificate is stored safely off-repo.
+(Completed for the 2026-12-29 refresh; offline secret-key/revocation custody
+verification itself remains a pending maintainer check.)
 
 Upload the six new package archives and their 12 signatures first, verify they
 are downloadable, then replace `lithos.db`/`lithos.files` and their signatures,
@@ -690,6 +742,7 @@ full visual pass; optional `VARIANT=full` build uses the same signed repo.
 
 ### 5. Record evidence and custody verification
 
-Verify offline secret-key/revocation custody and update this checklist with
-command output, fingerprint, package versions, and pass/fail evidence before
-merging the release train into `master`.
+Release evidence (command output, fingerprint, package versions, QEMU results,
+and remaining follow-ups) was recorded in this checklist on 2026-12-29.
+Offline secret-key/revocation custody verification remains pending before
+production signing and is intentionally still unchecked above.

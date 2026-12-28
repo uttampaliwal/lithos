@@ -7,9 +7,11 @@ passphrases, and revocation certificates must remain offline and must never be
 committed or shared. The package is built and tested, `lithos-mirrorlist`
 points at the public GitHub Releases `repo-x86_64` repository, and the ISO
 build/live configurations enable `[lithos]` with
-`SigLevel = Required DatabaseOptional`. Refreshing the signed repository with
-the combined Phase 1C + Riven Crest `0.2.0-2` release train and final QEMU
-verification remain pending (see `docs/PHASE1C_CHECKLIST.md`).
+`SigLevel = Required DatabaseOptional`. The signed repository was refreshed on
+2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train,
+and the minimal serial ISO passed QEMU BIOS/UEFI smoke tests. Offline
+secret-key/revocation custody verification and `VARIANT=full` verification
+remain pending (see `docs/PHASE1C_CHECKLIST.md`).
 
 ## Release key
 

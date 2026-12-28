@@ -84,9 +84,11 @@ implemented yet.
   (dependency-ordered `--dry-run` planning and local dependency `-I` injection
   into clean-chroot copies) builds the repository, and `scripts/package-smoke.sh`
   runs an unprivileged CI smoke build/sign/stage/publication-preflight with a
-  throwaway temporary GPG key. Refreshing `lithos-mirrorlist` `0.2.0-2` in the
-  signed release and final QEMU verification remain pending (see
-  `docs/PHASE1C_CHECKLIST.md`)
+  throwaway temporary GPG key. The signed `repo-x86_64` release was refreshed
+  on 2026-12-29 with the six `0.2.0-2` packages plus three unchanged baseline
+  packages (22 assets total), and the minimal serial ISO passed QEMU BIOS and
+  UEFI smoke tests; `VARIANT=full` verification and offline key-custody checks
+  remain pending (see `docs/PHASE1C_CHECKLIST.md`)
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -205,8 +207,9 @@ make test-efi
 publication-check pytest suites (requires `pytest`); `make check` also runs them
 when `pytest` is installed and skips them with a notice otherwise, and runs
 `ruff check`/`ruff format --check` when ruff is installed (CI always enforces
-both). Real clean-chroot builds via `extra-x86_64-build` remain host-pending;
-the CI package smoke uses `--local`.
+both). Maintainer-signed clean-chroot builds via `extra-x86_64-build` produced
+the refreshed `0.2.0-2` packages published to `repo-x86_64`; the unprivileged
+CI package smoke uses `--local`.
 
 For automated headless boot verification, build an ISO with a serial console
 and run the smoke test in BIOS or UEFI mode:
@@ -325,8 +328,10 @@ lithos/
 ### Phase 3 — Advanced features
 
 - [x] Custom pacman repository for Lithos packages (signed GitHub Releases
-      `repo-x86_64` baseline published; refreshed combined Phase 1C + Riven
-      Crest `0.2.0-2` publication and final QEMU verification pending)
+      `repo-x86_64` refreshed on 2026-12-29 with six `0.2.0-2` packages + three
+      unchanged baseline packages, 22 assets total; minimal serial ISO passed
+      QEMU BIOS/UEFI smoke; `VARIANT=full` verification and offline key-custody
+      checks pending)
 - [ ] Signed repository/database and release automation
 - [ ] Additional architectures or flavours (Hyprland, COSMIC, immutable, etc.)
 

@@ -5,10 +5,12 @@ nine local packages; both ISO variants install all of them from the signed
 GitHub Releases repository at
 `https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`. Phase 1C
 has flipped canonical installed-system assets into `packages/`, leaving
-`iso/airootfs/` strictly live-only. Refreshing the signed repository with the
-combined Phase 1C + Riven Crest `0.2.0-2` release train and final QEMU
-verification remain pending; see
-[docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
+`iso/airootfs/` strictly live-only. The signed repository was refreshed on
+2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train
+(22 assets: six `0.2.0-2` packages + three unchanged baseline packages +
+metadata/signatures), and the minimal serial ISO passed QEMU BIOS/UEFI smoke
+tests; `VARIANT=full` verification and offline key-custody checks remain
+pending. See [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
 
 | Package | Version | Installed paths |
 |---------|---------|-----------------|
@@ -94,10 +96,12 @@ from `makepkg --printsrcinfo`, resolves local `lithos-*`/`lithpkg*` dependency
 edges, fails clearly on cycles or missing local packages, and passes verified
 local dependency archives into the disposable chroot copy with
 `extra-x86_64-build -- -I <absolute-archive> ...`. This behavior is covered
-offline by `tests/unit/test_repo_build.py` and `--dry-run`; real devtools
-execution for the updated `0.2.0-2` packages remains pending on a host with
-working sudo/devtools chroot access (see
+offline by `tests/unit/test_repo_build.py` and `--dry-run`; the maintainer
+completed the signed clean-chroot baseline all-nine build and the refreshed
+six-package `0.2.0-2` rebuild on 2026-12-29 (see
 [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh)).
+Archive-level `namcap` follow-up (`lithos-branding` missing
+`hicolor-icon-theme` dependency) is recorded in the checklist.
 
 `make check` runs `ruff check` and `ruff format --check` on `tools/` and
 `tests/` when ruff is installed, validates every `packages/*/PKGBUILD` with
@@ -125,15 +129,18 @@ checks bidirectional `lithos.db` <-> package archive consistency, and enforces
 the GitHub Releases `< 2 GiB` per-asset limit from ADR-0013. See
 [docs/building.md](../docs/building.md#repository-publication-preflight-phase-1c).
 
-The maintainer already published the signed baseline repository to the GitHub
-Releases tag `repo-x86_64` (pinned master fingerprint
-`A47983A166F45DCE40B4F1023275A3B627D50F47`). The combined Phase 1C + Riven
-Crest release train updates `lithos-mirrorlist` to `0.2.0-2` and bumps the five
-rebranded packages (`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-`lithos-plymouth-theme`, `lithos-desktop-kde`) to `0.2.0-2`. The signed
-clean-chroot rebuild, fresh `lithos.db` / `lithos.files`, publication preflight,
-upload of flat assets, and removal of the obsolete `0.2.0-1` archives/signatures
-for the six updated packages still need to be run by the maintainer.
+The signed GitHub Releases tag `repo-x86_64` was refreshed on 2026-12-29
+(pinned master fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`). The
+combined Phase 1C + Riven Crest release train updates `lithos-mirrorlist` to
+`0.2.0-2` and bumps the five rebranded packages (`lithos-branding`,
+`lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
+`lithos-desktop-kde`) to `0.2.0-2`, retaining `lithos-hooks 0.2.0-1`,
+`lithos-keyring 0.2.0-1`, and `lithpkg 1.0.0-1`. The maintainer completed the
+signed clean-chroot rebuild, fresh `lithos.db`/`lithos.files`, publication
+preflight (`11 assets and 11 signatures validated`), safe-order upload,
+remote byte/signature/DB verification, and removal of the 12 obsolete
+`0.2.0-1` assets; the release contains exactly 22 assets. The minimal serial
+ISO built against it and passed QEMU BIOS/UEFI smoke tests (20/20 each).
 
 ## File-ownership rules
 
@@ -175,17 +182,16 @@ for the six updated packages still need to be run by the maintainer.
 The authoritative evidence checklist is
 [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md). The canonical-source
 flip, live-only `iso/airootfs/` allowlist, `[lithos]` wiring in build/live
-pacman configs, active mirrorlist source, and disposable build-only keyring
-helper are implemented. Still pending:
+pacman configs, active mirrorlist source, disposable build-only keyring helper,
+22-asset refreshed `repo-x86_64` release, and minimal ISO QEMU BIOS/UEFI smoke
+verification are complete. Still pending:
 
 - maintainer verification of offline secret-key/revocation backup custody;
-- signed clean-chroot rebuild and republish of the combined Phase 1C + Riven
-  Crest release train (`lithos-mirrorlist` plus the five rebranded packages at
-  `0.2.0-2`), including removing the obsolete `0.2.0-1` assets/signatures from
-  the `repo-x86_64` release;
-- full `make check` / unit-test / `shellcheck` / `namcap` verification on CI or
-  a host with those tools installed;
-- minimal/full ISO builds against the refreshed signed repository and QEMU
-  BIOS + UEFI smoke verification;
-- remaining Phase 1 packages, production automation, `installer/calamares/`,
-  and `configs/` shared templates (Phase 2+).
+- `VARIANT=full` ISO build and QEMU verification, live `pacman -Syu`, full
+  Plasma login, and explicit `systemctl --failed` checks;
+- standalone single-package clean-chroot invocation record and archive-level
+  `namcap` follow-up (`lithos-branding` missing `hicolor-icon-theme`
+  dependency);
+- external ISO mirror/object-storage plan (GitHub Releases 2 GiB asset cap),
+  remaining Phase 1 packages, production automation,
+  `installer/calamares/`, and `configs/` shared templates (Phase 2+).

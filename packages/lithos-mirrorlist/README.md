@@ -29,9 +29,10 @@ If multiple mirrors or nested `/$repo/os/$arch` paths are added later, keep
 HTTPS-only entries and update `PKGBUILD`, `sha256sums`, and `.SRCINFO`.
 
 Version `0.2.0-2` replaced the Batch 1B placeholder with the active GitHub
-Releases mirror above. The maintainer must rebuild and sign this package into
-a fresh repository (or remove the old `lithos-mirrorlist-0.2.0-1` archive and
-signature first), regenerate `lithos.db`/`lithos.files`, pass
-`scripts/repo-publish-check.sh`, upload the flat assets to the `repo-x86_64`
-GitHub release, and remove the old `lithos-mirrorlist-0.2.0-1` archive and
-signature from that release.
+Releases mirror above. It was rebuilt/signed in a maintainer clean chroot,
+published to the `repo-x86_64` GitHub release on 2026-12-29 after publication
+preflight and remote byte/signature/DB verification, and the obsolete
+`lithos-mirrorlist-0.2.0-1` archive and signature were removed. For future
+version bumps, remove or supersede obsolete archives/signatures before
+regenerating metadata and always run the safe-order runbook in
+`docs/PHASE1C_CHECKLIST.md`.
