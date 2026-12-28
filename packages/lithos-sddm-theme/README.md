@@ -26,11 +26,11 @@ Current=lithos
 ```
 
 SDDM reads `/usr/lib/sddm/sddm.conf.d/*.conf`, then `/etc/sddm.conf.d/*.conf`,
-then `/etc/sddm.conf`. The live ISO keeps its own `/etc/sddm.conf` overlay
-until Phase 1C switches the ISO to install this package from `[lithos]`.
+then `/etc/sddm.conf`. The live ISO installs this package from the signed
+`[lithos]` repository and retains only live-only `/etc/sddm.conf` and
+`theme.conf.user` overlays.
 
 ## Source layout
 
-Theme assets in this package are package-local symlinks to the canonical files
-under `iso/airootfs/usr/share/sddm/themes/lithos/`. `scripts/repo-build.sh`
-dereferences them while staging so clean-chroot builds see regular files.
+All theme assets live directly in this package directory as regular files;
+there are no package-local symlinks or duplicate copies under `iso/airootfs/`.

@@ -12,8 +12,8 @@ Lithos is currently in **pre-production Alpha** (`0.2.0` live ISO milestone). On
 
 | Area | Current Status | Planned Fix |
 |------|----------------|-------------|
-| Live credentials | `lithos`/`lithos` and `root`/`lithos` with `NOPASSWD: ALL` for `wheel` (intentional on live ISO only) | Strict live-vs-installed separation in Phase 1; never copied to disk |
-| Package signatures | Remote repos require `SigLevel = Required DatabaseOptional`; live `iso/airootfs/usr/share/lithos/config/pacman.conf` uses `LocalFileSigLevel = Optional` (no `TrustAll`); public `lithos-keyring` package exists | Wire signed `[lithos]` repo + keyring into ISO/system config in Phase 1C |
+| Live credentials | `lithos`/`lithos` and `root`/`lithos` with `NOPASSWD: ALL` for `wheel` (intentional on live ISO only); live-only overlay is isolated to the 13-file `iso/airootfs/` allowlist | Never copied to installed disk by the Phase 2 installer (installer checks still pending) |
+| Package signatures | Remote repos (Arch + `[lithos]`) require `SigLevel = Required DatabaseOptional`; live `iso/airootfs/usr/share/lithos/config/pacman.conf` uses `LocalFileSigLevel = Optional` (no `TrustAll`); public `lithos-keyring` package and signed baseline GitHub Releases `[lithos]` repo exist; live `pacman-init.service` populates Arch + Lithos keys; ISO builds use a disposable public-only keyring (`scripts/prepare-build-keyring.sh`) and never need private signing keys | Maintainer signed clean-chroot refresh for `lithos-mirrorlist` `0.2.0-2`, refreshed-repo ISO/QEMU verification, and offline secret-key/revocation custody verification remain pending |
 | Secure Boot | Not supported (disable in firmware to boot ISO) | `sbctl` / shim evaluation & signed UKI/bootloader plan in Phase 5 |
 | Installed firewall | `firewalld` is the confirmed default for installed systems (ADR-0011), but is currently installed in `full` only and not enabled by default | Enable `firewalld` with safe desktop defaults in the installer (Phase 2/3) |
 | MAC (AppArmor) | `apparmor` installed in `full` only, not configured | Evaluate default AppArmor profile vs simplicity ADR in Phase 3 |

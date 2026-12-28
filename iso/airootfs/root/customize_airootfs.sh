@@ -14,24 +14,27 @@ cat > /etc/hosts <<'EOF'
 127.0.1.1 lithos.localdomain lithos
 EOF
 
-# Keep /etc/os-release as a symlink to /usr/lib/os-release (mkarchiso appends
-# IMAGE_ID and IMAGE_VERSION to /usr/lib/os-release during the ISO build).
+# Keep /etc/os-release as a symlink to /usr/lib/os-release and seed the live
+# identity from the installed lithos-branding package. mkarchiso already
+# appended the live-only IMAGE_ID and IMAGE_VERSION to /usr/lib/os-release, so
+# capture and restore those lines while replacing the base file.
+if [[ ! -r /usr/share/lithos/os-release ]]; then
+    echo "ERROR: lithos-branding package did not install /usr/share/lithos/os-release" >&2
+    exit 1
+fi
+if [[ ! -r /usr/lib/os-release ]]; then
+    echo "ERROR: /usr/lib/os-release is missing before live identity setup" >&2
+    exit 1
+fi
+image_id=$(sed -n 's/^IMAGE_ID=//p' /usr/lib/os-release)
+image_version=$(sed -n 's/^IMAGE_VERSION=//p' /usr/lib/os-release)
+if [[ -z "$image_id" || -z "$image_version" ]]; then
+    echo "ERROR: mkarchiso did not seed IMAGE_ID/IMAGE_VERSION in /usr/lib/os-release" >&2
+    exit 1
+fi
 rm -f /etc/os-release
-cat > /usr/lib/os-release <<'EOF'
-NAME="Lithos"
-PRETTY_NAME="Lithos Linux 0.2.0"
-ID=lithos
-ID_LIKE=arch
-BUILD_ID=rolling
-ANSI_COLOR="38;2;0;217;255"
-HOME_URL="https://github.com/uttampaliwal/lithos"
-DOCUMENTATION_URL="https://github.com/uttampaliwal/lithos/blob/master/README.md"
-SUPPORT_URL="https://github.com/uttampaliwal/lithos/issues"
-BUG_REPORT_URL="https://github.com/uttampaliwal/lithos/issues"
-LOGO=lithos
-IMAGE_ID=lithos
-IMAGE_VERSION=0.2.0
-EOF
+install -m 0644 /usr/share/lithos/os-release /usr/lib/os-release
+printf 'IMAGE_ID=%s\nIMAGE_VERSION=%s\n' "$image_id" "$image_version" >> /usr/lib/os-release
 ln -s ../usr/lib/os-release /etc/os-release
 
 cat > /etc/locale.conf <<'EOF'
@@ -48,8 +51,10 @@ if [[ -f /etc/locale.gen ]]; then
     locale-gen
 fi
 
-# The profile pacman.conf is kept in /usr/share/lithos/config so pacstrap's
-# pacman package cannot overwrite it before this script runs.
+# The live pacman.conf is kept in /usr/share/lithos/config so pacstrap's
+# pacman package cannot overwrite it before this script runs. It enables the
+# signed [lithos] repository through /etc/pacman.d/lithos-mirrorlist installed
+# by the lithos-mirrorlist package.
 install -m 0644 /usr/share/lithos/config/pacman.conf /etc/pacman.conf
 
 # ---------------------------------------------------------------------------
@@ -73,7 +78,8 @@ mkinitcpio -P
 # ---------------------------------------------------------------------------
 # Live user, groups, and dotfiles
 # ---------------------------------------------------------------------------
-# Deploy shared skel files so useradd and future users get the Lithos defaults.
+# Deploy shared skel files installed by the lithos-skel package so useradd and
+# future users get the Lithos defaults.
 install -d -m 0755 /etc/skel
 cp -a /usr/share/lithos/skel/. /etc/skel/
 

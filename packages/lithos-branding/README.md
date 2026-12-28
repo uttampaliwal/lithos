@@ -14,7 +14,10 @@ The package intentionally does **not** own `/usr/lib/os-release` or
 `/etc/os-release`; both are managed by `filesystem` (with `/etc/os-release`
 symlinked to `../usr/lib/os-release`).
 
-The wallpaper and metadata sources in this package are package-local symlinks
-to the canonical files under `iso/airootfs/usr/share/wallpapers/lithos/`.
-`scripts/repo-build.sh` dereferences them while staging so clean-chroot builds
-see regular files.
+All source files live directly in this package directory as regular files.
+`iso/airootfs/` no longer carries shared branding or wallpaper copies; the
+installed `lithos-branding` package is the single source of truth. On the live
+ISO, `mkarchiso` appends `IMAGE_ID` and `IMAGE_VERSION` to
+`/usr/lib/os-release` before running `customize_airootfs.sh`, which seeds the
+package's `/usr/share/lithos/os-release` and preserves those live-only image
+metadata lines.

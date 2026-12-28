@@ -27,7 +27,8 @@ it never conflicts with base packages or `pacman -Syu`.
   optionally `/etc/skel/` for future accounts). Existing user files are never
   overwritten silently; merge or offer a template/backup choice instead.
 
-The package source files are package-local symlinks to the canonical files
-under `iso/airootfs/usr/share/lithos/skel/`; `scripts/repo-build.sh`
-dereferences them while staging. The ISO still installs the overlay copy until
-Phase 1C switches it to install this package from `[lithos]`.
+All source files live directly in this package directory as regular files;
+there are no package-local symlinks or duplicate copies under `iso/airootfs/`.
+The live ISO installs this package from the signed `[lithos]` repository and
+`customize_airootfs.sh` copies `/usr/share/lithos/skel/.` into `/etc/skel/`
+and `/home/lithos/`.

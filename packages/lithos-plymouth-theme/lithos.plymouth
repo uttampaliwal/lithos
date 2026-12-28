@@ -1,1 +1,9 @@
-../../iso/airootfs/usr/share/plymouth/themes/lithos/lithos.plymouth
+# Lithos Plymouth Boot Theme
+[Plymouth Theme]
+Name=Lithos Cyberpunk
+Description=Lithos cyberpunk boot animation
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lithos
+ScriptFile=/usr/share/plymouth/themes/lithos/lithos.script

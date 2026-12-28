@@ -61,6 +61,5 @@ file_permissions=(
     ["/etc/pacman.d/mirrorlist"]="0:0:644"
     ["/root"]="0:0:700"
     ["/root/customize_airootfs.sh"]="0:0:755"
-    ["/usr/local/bin/lithpkg"]="0:0:755"
     ["/usr/local/bin/lithos-install"]="0:0:755"
 )

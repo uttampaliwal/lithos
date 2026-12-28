@@ -152,6 +152,20 @@ archinstall
 arch-install-scripts
 
 # ──────────────────────────────────────────────────────────────
+# LITHOS PACKAGES (signed [lithos] repository)
+# ──────────────────────────────────────────────────────────────
+
+lithos-keyring
+lithos-mirrorlist
+lithos-branding
+lithos-skel
+lithos-sddm-theme
+lithos-plymouth-theme
+lithos-desktop-kde
+lithos-hooks
+lithpkg
+
+# ──────────────────────────────────────────────────────────────
 # THEMING (Minimal cyberpunk)
 # ──────────────────────────────────────────────────────────────
 

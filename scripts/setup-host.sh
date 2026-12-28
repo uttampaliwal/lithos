@@ -42,6 +42,8 @@ echo ""
 HOST_PACKAGES=(
     archiso
     arch-install-scripts
+    archlinux-keyring
+    gnupg
     base-devel
     devtools
     namcap
@@ -71,8 +73,8 @@ echo -e "${GREEN}[2/3] Verifying required commands...${NC}"
 missing=()
 for cmd in mkarchiso pacstrap arch-chroot xorriso mksquashfs mkfs.fat mmd mcopy \
            bsdtar grub-mkstandalone grub-script-check python3 make unshare \
-           qemu-system-x86_64 makepkg repo-add extra-x86_64-build namcap \
-           shellcheck pytest; do
+           pacman-key gpg gpgconf qemu-system-x86_64 makepkg repo-add \
+           extra-x86_64-build namcap shellcheck pytest; do
     if ! command -v "${cmd}" >/dev/null 2>&1; then
         missing+=("${cmd}")
     fi

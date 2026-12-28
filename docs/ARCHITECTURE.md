@@ -22,13 +22,35 @@ flowchart LR
     H --> I["Hybrid ISO (BIOS Syslinux + UEFI GRUB)"]
 ```
 
-- **Build entry point**: `Makefile` wraps `mkarchiso -v -w $(WORK_DIR) -o $(OUT_DIR) $(PROFILE_DIR)` (`PROFILE_DIR` defaults to `iso`)
+- **Build entry point**: `Makefile` delegates to `scripts/build-iso.sh`, which creates a disposable public-only build keyring (`scripts/prepare-build-keyring.sh`) and wraps `mkarchiso -C <generated-conf> -v -w $(WORK_DIR) -o $(OUT_DIR) $(PROFILE_DIR)` (`PROFILE_DIR` defaults to `iso`)
 - **Current Alpha version**: `0.2.0` (SemVer during Alpha; see ADR-0012)
-- **Variants**: `VARIANT=minimal` (default, 78 direct packages) and `VARIANT=full` (186 direct packages)
+- **Variants**: `VARIANT=minimal` (default, 87 direct packages) and `VARIANT=full` (195 direct packages), both including all nine `[lithos]` packages
 - **Boot**: BIOS via Syslinux (`iso/syslinux/syslinux.cfg`), UEFI via GRUB (`iso/grub/grub.cfg` + `iso/grub/loopback.cfg`)
 - **Live desktop**: SDDM (X11 greeter, custom Qt6 theme) → KDE Plasma 6 (Wayland session)
 - **Installer today**: `lithos-install` launches stock `archinstall` (installs vanilla Arch; does **not** carry over Lithos branding, themes, `lithpkg`, or skel)
-- **Package manager wrapper**: `tools/lithpkg/lithpkg.py` (duplicated at `iso/airootfs/usr/local/bin/lithpkg`)
+- **Package manager wrapper**: `tools/lithpkg/lithpkg.py`, installed as `/usr/bin/lithpkg` by the `lithpkg` `[lithos]` package (package-local symlink; no live `/usr/local/bin/lithpkg` copy)
+
+### ISO package sources
+
+- **Arch repositories + signed `[lithos]`**: `iso/pacman.conf` enables `core`,
+  `extra`, `multilib`, and `[lithos]` with `SigLevel = Required DatabaseOptional`
+  and an explicit HTTPS GitHub Releases `repo-x86_64` server.
+- **Disposable build-only keyring**: `scripts/prepare-build-keyring.sh` creates a
+  temporary `GPGDir`/config containing the Arch Linux public keyring and the
+  public Lithos key from `packages/lithos-keyring/lithos.gpg` (with an ephemeral
+  local pacman master key); `mkarchiso -C` uses it and `scripts/build-iso.sh`
+  cleans it up. No production signing key is needed or stored.
+- **Live-only overlay**: `iso/airootfs/` is restricted to 13 live-only files
+  (live credentials/sudoers, live pacman config/mirrorlist/hook,
+  `pacman-init.service` and tmpfs keyring mount, archiso mkinitcpio hook, live
+  Plymouth/SDDM config and `theme.conf.user`, `customize_airootfs.sh`, and
+  `lithos-install`). Installed-system assets are canonical package files under
+  `packages/`.
+- **Live keyring**: `pacman-init.service` initializes the live tmpfs keyring and
+  runs `pacman-key --populate archlinux lithos`; `lithos-keyring` ships
+  `/usr/share/pacman/keyrings/lithos.gpg`. Installed systems do not use the
+  tmpfs keyring units. The maintainer must refresh the signed repository with
+  updated `lithos-mirrorlist` `0.2.0-2` before final ISO/QEMU verification.
 
 ---
 
@@ -39,16 +61,16 @@ These issues were identified directly by inspecting the current repository files
 | # | Severity | File | Finding | Fix (Phase 0) | Status |
 |---|----------|------|---------|---------------|--------|
 | 1 | **High** | `iso/airootfs/usr/share/lithos/config/pacman.conf` | Sets `LocalFileSigLevel = Optional TrustAll`, hardcodes `Architecture = x86_64`, enables `CheckSpace` (breaks in chroots), drifts completely from `iso/pacman.conf`. | Align with `iso/pacman.conf`; remove `TrustAll` (`LocalFileSigLevel = Optional`); use `Architecture = auto`. | **Fixed** (0.2.0) |
-| 2 | **High** | `iso/airootfs/etc/sudoers.d/lithos` & `iso/airootfs/root/customize_airootfs.sh` | No architectural boundary between **live-only** settings (`NOPASSWD: ALL`, `lithos:lithos`, `root:lithos`, `pacman-init`, `archiso` hooks) and **installed-system** assets. | Separate `live-only` overlays from shared `packages/` PKGBUILDs before building any installer that copies files. | **Open** (Phase 1) |
+| 2 | **High** | `iso/airootfs/etc/sudoers.d/lithos` & `iso/airootfs/root/customize_airootfs.sh` | No architectural boundary between **live-only** settings (`NOPASSWD: ALL`, `lithos:lithos`, `root:lithos`, `pacman-init`, `archiso` hooks) and **installed-system** assets. | Separate `live-only` overlays from shared `packages/` PKGBUILDs before building any installer that copies files. | **Fixed in-tree** (Phase 1C): canonical assets moved into `packages/`; `iso/airootfs/` reduced to the 13-file live-only allowlist; `make check` enforces symlink isolation and `[lithos]` wiring |
 | 3 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.bashrc` | Hardcodes `lithos@\h` in `PS1`; globally exports `QT_QPA_PLATFORM=wayland`, `GDK_BACKEND=wayland`, `XDG_CURRENT_DESKTOP=KDE`, `XDG_SESSION_TYPE=wayland` (breaks X11 apps, SSH, other DEs); `sysinfo()` calls `lspci` though `pciutils` is missing from `iso/packages.x86_64.minimal`; `extract()` calls `unrar`/`7z` absent from minimal. | Use `\u@\h`; remove desktop env exports from `.bashrc`; guard optional commands or install `pciutils`; remove surprise `rm -i`/`cp -i` aliases if unwanted. | **Fixed** (0.2.0) |
 | 4 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/micro/settings.json` | Contains INI-style text (`[general]`, `autosave true`), **not valid JSON** — `micro` fails to parse it. | Rewrite as valid JSON matching `micro` schema. | **Fixed** (0.2.0): flat valid JSON plus bundled `lithos-cyberpunk` colorscheme; verified against `micro` 2.0.15 |
 | 5 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `iso/airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. | **Fixed** (0.2.0): unused stub removed |
 | 6 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
 | 7 | **Low** | `iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `iso/packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
-| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Partially fixed** (Batch 1A): `packages/lithpkg/PKGBUILD` installs `/usr/bin/lithpkg`; ISO still ships the live mirror until Phase 1C |
+| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Fixed in-tree** (Phase 1C): live mirror deleted; `packages/lithpkg/lithpkg.py` is a relative symlink to the canonical source and both ISO variants install `/usr/bin/lithpkg` from `[lithos]` (refreshed-repo QEMU verification pending) |
 | 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C prep): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring unit tests, QEMU smoke script, nine local PKGBUILDs (including `lithos-hooks` and `lithos-keyring`) + `scripts/repo-build.sh` + `scripts/package-smoke.sh` (ephemeral-key local build/sign/stage/publish preflight) + Phase 1C checklists added; real clean-chroot builds, production signing/hosting, and ISO integration remain Phase 1C |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring/repo unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` added; baseline signed repository published to GitHub Releases `repo-x86_64`. Remaining: maintainer signed clean-chroot refresh for `lithos-mirrorlist` `0.2.0-2`, final ISO/QEMU verification, and Phase 2+ work |
 
 ---
 
@@ -125,38 +147,46 @@ flowchart TD
 **Phase 0 status**: The archiso profile now lives under `iso/` and host setup
 lives at `scripts/setup-host.sh` (the root `setup.sh` remains a thin wrapper).
 
-**Phase 1 Batch 1A/1B + Phase 1C prep status**: `packages/` now contains
+**Phase 1C cutover status**: `packages/` contains nine canonical PKGBUILDs:
 `lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
 `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
-`lithos-mirrorlist` (placeholder, no active mirrors), and `lithos-keyring`
-(public key export, master-fingerprint ownertrust, empty revoked list, and
-guarded `pacman-key --populate lithos` install scriptlet). `lithos-hooks`
-supplies only first-party hooks
-not owned upstream: guarded priority-80 Plymouth theme selection on
-install/upgrade of `lithos-plymouth-theme` (the theme package ships a
-trigger-only `/usr/lib/initcpio/install/lithos-plymouth-theme` file so upstream
-`90-mkinitcpio-install.hook` rebuilds once) and guarded systemd-boot ESP refresh
-on `systemd` upgrades; upstream mkinitcpio/snap-pac/GRUB hooks remain
+`lithos-mirrorlist` (active HTTPS GitHub Releases `repo-x86_64` mirror,
+`0.2.0-2`), and `lithos-keyring` (public key export, master-fingerprint
+ownertrust, empty revoked list, and guarded `pacman-key --populate lithos`
+install scriptlet). Shared installed-system assets were flipped into
+`packages/` as regular files; the only package symlink is
+`packages/lithpkg/lithpkg.py -> ../../tools/lithpkg/lithpkg.py`, and
+`iso/airootfs/` holds only the 13 documented live-only files. `lithos-hooks`
+supplies only first-party hooks not owned upstream: guarded priority-80 Plymouth
+theme selection on install/upgrade of `lithos-plymouth-theme` (the theme package
+ships a trigger-only `/usr/lib/initcpio/install/lithos-plymouth-theme` file so
+upstream `90-mkinitcpio-install.hook` rebuilds once) and guarded systemd-boot ESP
+refresh on `systemd` upgrades; upstream mkinitcpio/snap-pac/GRUB hooks remain
 package-owned. `scripts/repo-build.sh` topologically orders packages from
 `makepkg --printsrcinfo` dependencies, supports `--dry-run`/`--print-plan`, and
 builds all packages into an unsigned local repo for development while injecting
 local dependency archives into disposable clean-chroot copies via
 `extra-x86_64-build -- -I ...`; optional signing uses an external
-`LITHOS_GPG_KEY`;
-`scripts/repo-publish-check.sh` is the publication preflight for dereferenced
-flat files/signatures, requiring a pinned signer fingerprint, bidirectional
-`lithos.db` <-> archive consistency, rejects raw `.tar.*` duplicates, and
-enforces `< 2 GiB` assets. The SDDM package defaults `showLiveHint=false`; only
-the live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`
-enables the live credential hint. Production signing/hosting, verification of
-the offline backup of the release secret key and revocation certificate,
-`installer/calamares/`, and `configs/` remain pending; the Phase 2 installer
-design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md).
-Actionable checklists for the canonical-source flip, repo-aware clean-chroot
-builds, and `[lithos]` ISO wiring are in
-[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The ISO still uses
-`iso/airootfs/` until Phase 1C, which also flips canonical shared assets into
-`packages/`/`configs/` so `iso/airootfs/` becomes strictly live-only.
+`LITHOS_GPG_KEY`. `scripts/repo-publish-check.sh` is the publication preflight
+for dereferenced flat files/signatures, requiring a pinned signer fingerprint,
+bidirectional `lithos.db` <-> archive consistency, rejects raw `.tar.*`
+duplicates, and enforces `< 2 GiB` assets. The maintainer published a signed
+clean-chroot baseline repository to GitHub Releases `repo-x86_64` (pinned master
+fingerprint `A47983A166F45DCE40B4F1023275A3B627D50F47`). `iso/pacman.conf` and
+the live `/usr/share/lithos/config/pacman.conf` enable `[lithos]` with
+`SigLevel = Required DatabaseOptional`; both ISO variants install all nine
+packages; `scripts/prepare-build-keyring.sh` + `scripts/build-iso.sh` build with
+a disposable public-only keyring (Arch + Lithos public keys and an ephemeral local
+pacman master key). The SDDM package defaults `showLiveHint=false`; only the
+live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the
+live credential hint. Still pending: maintainer signed clean-chroot refresh and
+republish for updated `lithos-mirrorlist` `0.2.0-2` (removing the old `0.2.0-1`
+asset/signature), refreshed-repo minimal/full ISO builds and QEMU BIOS/UEFI
+verification, verification of the offline backup of the release secret key and
+revocation certificate, `installer/calamares/`, and `configs/` (the Phase 2
+installer design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)).
+Actionable evidence checklist in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md).
 
 ```text
 lithos/

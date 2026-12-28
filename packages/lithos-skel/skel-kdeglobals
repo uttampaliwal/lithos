@@ -1,1 +1,9 @@
-../../iso/airootfs/usr/share/lithos/skel/.config/kdeglobals
+[General]
+ColorScheme=LithosCyberpunk
+
+[KDE]
+LookAndFeelPackage=org.lithos.desktop
+widgetStyle=Breeze
+
+[Icons]
+Theme=Papirus-Dark

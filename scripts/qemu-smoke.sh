@@ -443,7 +443,44 @@ def main() -> int:
             "SUDO_NOPASSWD_OK",
         )
         command_check(
-            "lithpkg runs",
+            "live pacman keyring initialized with Arch and Lithos keys",
+            "systemctl is-active --quiet pacman-init.service && "
+            "sudo -n pacman-key --list-keys "
+            "A47983A166F45DCE40B4F1023275A3B627D50F47 >/dev/null 2>&1 && "
+            "echo LITHOS_KEYRING_OK",
+            "LITHOS_KEYRING_OK",
+        )
+        command_check(
+            "ISO installs all signed [lithos] packages",
+            "pacman -Q lithos-keyring lithos-mirrorlist lithos-branding "
+            "lithos-skel lithos-sddm-theme lithos-plymouth-theme "
+            "lithos-desktop-kde lithos-hooks lithpkg >/dev/null && "
+            "echo LITHOS_PACKAGES_OK",
+            "LITHOS_PACKAGES_OK",
+        )
+        command_check(
+            "live pacman config enables signed [lithos] repository",
+            "grep -Eq '^\\[lithos\\]$' /etc/pacman.conf && "
+            "grep -Eq 'SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' "
+            "/etc/pacman.conf && "
+            "grep -Eq '^Server[[:space:]]*=[[:space:]]*https://' "
+            "/etc/pacman.d/lithos-mirrorlist && echo LITHOS_REPO_OK",
+            "LITHOS_REPO_OK",
+        )
+        command_check(
+            "shared assets are owned by [lithos] packages",
+            "for f in /usr/bin/lithpkg /usr/share/sddm/themes/lithos/Main.qml "
+            "/usr/share/plymouth/themes/lithos/lithos.script "
+            "/usr/share/lithos/skel/.bashrc /usr/share/lithos/os-release "
+            "/usr/share/pacman/keyrings/lithos.gpg "
+            "/etc/pacman.d/lithos-mirrorlist; do "
+            "pacman -Qo \"$f\" >/dev/null || exit 1; done; "
+            "echo LITHOS_PROVENANCE_OK",
+            "LITHOS_PROVENANCE_OK",
+        )
+        command_check(
+            "lithpkg runs from /usr/bin/lithpkg",
+            "test -x /usr/bin/lithpkg && test ! -e /usr/local/bin/lithpkg && "
             "lithpkg --version",
             "lithpkg ",
         )
