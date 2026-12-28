@@ -1,0 +1,9 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = systemd
+
+[Action]
+Description = Updating systemd-boot on the EFI System Partition if installed...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/lithos-systemd-boot

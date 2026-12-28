@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Refresh systemd-boot in an existing ESP after systemd package updates.
+set -eu
+
+if ! command -v bootctl >/dev/null 2>&1; then
+    exit 0
+fi
+
+esp=$(bootctl --print-esp-path 2>/dev/null || true)
+if [ -z "$esp" ]; then
+    exit 0
+fi
+
+# Never install systemd-boot implicitly; only update an existing installation.
+if [ ! -f "$esp/EFI/systemd/systemd-bootx64.efi" ]; then
+    exit 0
+fi
+
+bootctl --variables=no --graceful update

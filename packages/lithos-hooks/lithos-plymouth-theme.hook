@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = lithos-plymouth-theme
+
+[Action]
+Description = Activating or refreshing the Lithos Plymouth theme...
+Depends = plymouth
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/lithos-plymouth-theme

@@ -48,15 +48,17 @@ Choose a package list with `VARIANT`:
 only packages from the configured official Arch repositories (`core`, `extra`,
 `multilib`).
 
-## Local package repository (Phase 1 Batch 1A/1B)
+## Local package repository (Phase 1 Batch 1A/1B + Phase 1C prep)
 
 The PKGBUILDs under `packages/` are `lithpkg`, `lithos-branding`,
 `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
-`lithos-desktop-kde`, and `lithos-mirrorlist` (placeholder mirrorlist, no active
-`Server` lines); `packages/lithos-keyring/README.md` is the specification for
-the future keyring package pending real offline key generation (see
-[packages/README.md](../packages/README.md)). Build them into a local pacman
-repository under `build/repo/x86_64/` (gitignored):
+`lithos-desktop-kde`, `lithos-hooks`, and `lithos-mirrorlist` (placeholder
+mirrorlist, no active `Server` lines); `packages/lithos-keyring/README.md` is
+the specification for the future keyring package pending real offline key
+generation (see [packages/README.md](../packages/README.md)). `lithos-hooks`
+provides guarded Plymouth theme activation and systemd-boot ESP refresh hooks
+without duplicating upstream mkinitcpio/snap-pac/GRUB hooks. Build them into a
+local pacman repository under `build/repo/x86_64/` (gitignored):
 
 ```bash
 # Quick local build without sudo (makepkg --nodeps --noconfirm; skips dependency checks)
@@ -132,7 +134,10 @@ the repository directory.
 The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
 package lists still use only official Arch repositories, and the live ISO still
 ships `/usr/local/bin/lithpkg`. Production signing keys, `lithos-keyring`,
-mirror hosting, and the ISO switch remain Phase 1C work. The SDDM package
+mirror hosting, repo-aware clean-chroot builds, and the ISO switch remain
+Phase 1C work. The actionable switchover checklists (canonical-source flip,
+repo-aware clean-chroot builds, and `[lithos]` ISO wiring) are in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The SDDM package
 defaults to `showLiveHint=false`; the live ISO enables the live credential hint
 with the live-only
 `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` overlay. Distro
@@ -237,6 +242,7 @@ choose another path.
 
 ## Documentation
 
+- [Phase 1C switchover checklists (planned)](PHASE1C_CHECKLIST.md)
 - [Phase 2 installer design (not yet implemented)](INSTALLER_DESIGN.md)
 - [Live environment and package management](live-environment.md)
 - [Testing in QEMU](testing.md)

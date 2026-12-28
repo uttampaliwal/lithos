@@ -61,7 +61,7 @@ check: ## Run static checks (shell/Python/PKGBUILD/GRUB/QML/package lists/versio
 	@set -euo pipefail; \
 		echo "Checking shell syntax..."; \
 		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/qemu-smoke.sh; \
-		sh -n packages/lithos-branding/lithos-os-release; \
+		sh -n packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot; \
 		echo "Checking Python syntax and lithpkg mirror..."; \
 		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py", "iso/airootfs/usr/local/bin/lithpkg")]'; \
 		cmp tools/lithpkg/lithpkg.py iso/airootfs/usr/local/bin/lithpkg; \
@@ -123,12 +123,12 @@ check: ## Run static checks (shell/Python/PKGBUILD/GRUB/QML/package lists/versio
 		done; \
 		if command -v shellcheck >/dev/null 2>&1; then \
 			echo "Running shellcheck..."; \
-			shellcheck -S warning setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/qemu-smoke.sh iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install packages/lithos-branding/lithos-os-release; \
+			shellcheck -S warning setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/qemu-smoke.sh iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot; \
 		else \
 			echo "shellcheck not found; skipping shellcheck"; \
 		fi; \
 		if command -v pytest >/dev/null 2>&1; then \
-			echo "Running lithpkg unit tests..."; \
+			echo "Running unit tests..."; \
 			pytest -q tests/unit; \
 		else \
 			echo "pytest not found; skipping unit tests (install python-pytest or use CI)"; \
