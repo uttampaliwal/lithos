@@ -467,31 +467,215 @@ repository containing `lithos-mirrorlist` `0.2.0-2`.
 
 ## Maintainer steps to finish Phase 1C verification
 
-The combined Phase 1C + Riven Crest release train contains `lithos-mirrorlist`
-`0.2.0-2` and the five rebranded packages (`lithos-branding`, `lithos-skel`,
-`lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`) at `0.2.0-2`,
-so one signed rebuild/republish and ISO/QEMU pass verifies both changes.
+The combined Phase 1C + Riven Crest release train updates six packages to
+`0.2.0-2`: `lithos-mirrorlist`, `lithos-branding`, `lithos-skel`,
+`lithos-sddm-theme`, `lithos-plymouth-theme`, and `lithos-desktop-kde`. The
+three unchanged packages remain at `lithos-hooks 0.2.0-1`,
+`lithos-keyring 0.2.0-1`, and `lithpkg 1.0.0-1`. One signed rebuild/republish
+and ISO/QEMU pass verifies both changes.
 
-1. On the signed clean-chroot host with the offline GPG keyring available and
-   `LITHOS_GPG_KEY` set to the pinned master/signing fingerprint, rebuild all
-   packages into a fresh repository directory. Always start clean: `repo-add`
-   replaces database entries but does not delete obsolete `0.2.0-1` archives, so
-   remove `build/repo/x86_64` (or at least the old mirrorlist and rebranded
-   package archives/signatures) first. Then regenerate `lithos.db`/`lithos.files`:
+Run the following from the repository root on the signed clean-chroot host,
+with the offline signing keyring available and `LITHOS_GPG_KEY` exported. The
+primary sequence rebuilds only the six updated packages while retaining the
+three untouched packages in the same `lithos.db`/`lithos.files`. If the local
+baseline repository directory is missing, restore all nine signed baseline
+packages plus `lithos.db`/`lithos.files` into `build/repo/x86_64/`, or rebuild
+all nine from scratch with `scripts/repo-build.sh --clean-chroot` after wiping
+`build/repo/x86_64/`.
 
-   ```bash
-   rm -rf build/repo/x86_64 build/publish
-   LITHOS_GPG_KEY=<fingerprint> scripts/repo-build.sh --clean-chroot
-   ```
-2. Stage dereferenced regular files with `cp -L` into an empty `build/publish/`
-   (do not include symlinks or raw `.tar.*` metadata) and run
-   `scripts/repo-publish-check.sh --repo-dir build/publish --gpg-key <fingerprint>`.
-3. Upload all flat assets and signatures to GitHub Releases tag `repo-x86_64`,
-   then delete the obsolete `0.2.0-1` archive and `.sig` assets for
-   `lithos-mirrorlist`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-   `lithos-plymouth-theme`, and `lithos-desktop-kde` from that release.
-4. Build serial-enabled `minimal` and `full` ISOs with `make build` (which uses
-   `scripts/build-iso.sh` and the disposable public-only keyring) and run
-   `scripts/qemu-smoke.sh bios` and `scripts/qemu-smoke.sh efi`.
-5. Verify offline secret-key/revocation custody and update this checklist with
-   command output, fingerprint, versions, and pass/fail evidence.
+### 1. Clean-chroot rebuild and sign the six updated packages
+
+Start from the existing signed baseline repository in `build/repo/x86_64/`
+(all nine packages at `0.2.0-1`/`1.0.0-1` plus signed metadata). Remove only
+the six obsolete `0.2.0-1` archive/signature pairs before rebuilding so stale
+files cannot be staged later; `repo-add` replaces their database entries with
+the new `0.2.0-2` archives while retaining the other three package entries.
+
+```bash
+export LITHOS_GPG_KEY=A47983A166F45DCE40B4F1023275A3B627D50F47
+
+for f in \
+  lithos-branding-0.2.0-1-any.pkg.tar.zst \
+  lithos-sddm-theme-0.2.0-1-any.pkg.tar.zst \
+  lithos-plymouth-theme-0.2.0-1-any.pkg.tar.zst \
+  lithos-skel-0.2.0-1-any.pkg.tar.zst \
+  lithos-desktop-kde-0.2.0-1-any.pkg.tar.zst \
+  lithos-mirrorlist-0.2.0-1-any.pkg.tar.zst; do
+  rm -f "build/repo/x86_64/$f" "build/repo/x86_64/$f.sig"
+done
+
+scripts/repo-build.sh --clean-chroot \
+  lithos-branding lithos-skel lithos-sddm-theme \
+  lithos-plymouth-theme lithos-desktop-kde lithos-mirrorlist
+```
+
+Confirm the refreshed database still contains all nine packages, with the six
+updated packages at `0.2.0-2` and the three untouched packages unchanged:
+
+```bash
+test "$(bsdtar -tf build/repo/x86_64/lithos.db.tar.gz | grep -c '/desc$')" -eq 9
+bsdtar -tf build/repo/x86_64/lithos.db.tar.gz | grep '/desc$' | sort
+```
+
+Expected entries:
+
+```text
+lithos-branding-0.2.0-2/desc
+lithos-desktop-kde-0.2.0-2/desc
+lithos-hooks-0.2.0-1/desc
+lithos-keyring-0.2.0-1/desc
+lithos-mirrorlist-0.2.0-2/desc
+lithos-plymouth-theme-0.2.0-2/desc
+lithos-sddm-theme-0.2.0-2/desc
+lithos-skel-0.2.0-2/desc
+lithpkg-1.0.0-1/desc
+```
+
+### 2. Stage dereferenced regular files and run the publication preflight
+
+Stage only the nine current archives, their signatures, and the four flat
+metadata files. `repo-publish-check.sh` rejects symlinks, missing/orphaned
+signatures, stale package archives absent from `lithos.db`, and database
+entries missing from the staging directory.
+
+```bash
+rm -rf build/publish
+mkdir -p build/publish
+cp -L build/repo/x86_64/lithos.db build/repo/x86_64/lithos.db.sig \
+      build/repo/x86_64/lithos.files build/repo/x86_64/lithos.files.sig \
+      build/repo/x86_64/*.pkg.tar.zst build/repo/x86_64/*.pkg.tar.zst.sig \
+      build/publish/
+
+# Ensure the active GPG keyring contains the public release key
+# (prefix with GNUPGHOME=/path/to/verification-keyring if using a separate one).
+scripts/repo-publish-check.sh --repo-dir build/publish \
+  --gpg-key "$LITHOS_GPG_KEY"
+```
+
+### 3. Upload in safe order, verify remote metadata, then prune old assets
+
+Upload the six new package archives and their 12 signatures first, verify they
+are downloadable, then replace `lithos.db`/`lithos.files` and their signatures,
+verify the remote database contents, and only then delete the obsolete
+`0.2.0-1` assets.
+
+```bash
+export REPO=uttampaliwal/lithos
+export TAG=repo-x86_64
+export BASE="https://github.com/$REPO/releases/download/$TAG"
+
+# 3a. Upload new 0.2.0-2 package archives and signatures first.
+gh release upload "$TAG" --repo "$REPO" \
+  build/publish/lithos-branding-0.2.0-2-any.pkg.tar.zst \
+  build/publish/lithos-branding-0.2.0-2-any.pkg.tar.zst.sig \
+  build/publish/lithos-skel-0.2.0-2-any.pkg.tar.zst \
+  build/publish/lithos-skel-0.2.0-2-any.pkg.tar.zst.sig \
+  build/publish/lithos-sddm-theme-0.2.0-2-any.pkg.tar.zst \
+  build/publish/lithos-sddm-theme-0.2.0-2-any.pkg.tar.zst.sig \
+  build/publish/lithos-plymouth-theme-0.2.0-2-any.pkg.tar.zst \
+  build/publish/lithos-plymouth-theme-0.2.0-2-any.pkg.tar.zst.sig \
+  build/publish/lithos-desktop-kde-0.2.0-2-any.pkg.tar.zst \
+  build/publish/lithos-desktop-kde-0.2.0-2-any.pkg.tar.zst.sig \
+  build/publish/lithos-mirrorlist-0.2.0-2-any.pkg.tar.zst \
+  build/publish/lithos-mirrorlist-0.2.0-2-any.pkg.tar.zst.sig
+
+for f in \
+  lithos-branding-0.2.0-2-any.pkg.tar.zst \
+  lithos-branding-0.2.0-2-any.pkg.tar.zst.sig \
+  lithos-skel-0.2.0-2-any.pkg.tar.zst \
+  lithos-skel-0.2.0-2-any.pkg.tar.zst.sig \
+  lithos-sddm-theme-0.2.0-2-any.pkg.tar.zst \
+  lithos-sddm-theme-0.2.0-2-any.pkg.tar.zst.sig \
+  lithos-plymouth-theme-0.2.0-2-any.pkg.tar.zst \
+  lithos-plymouth-theme-0.2.0-2-any.pkg.tar.zst.sig \
+  lithos-desktop-kde-0.2.0-2-any.pkg.tar.zst \
+  lithos-desktop-kde-0.2.0-2-any.pkg.tar.zst.sig \
+  lithos-mirrorlist-0.2.0-2-any.pkg.tar.zst \
+  lithos-mirrorlist-0.2.0-2-any.pkg.tar.zst.sig; do
+  curl -fsSIL "$BASE/$f" >/dev/null || { echo "missing upload: $f" >&2; exit 1; }
+done
+
+# 3b. Replace flat metadata and signatures.
+gh release upload "$TAG" --repo "$REPO" --clobber \
+  build/publish/lithos.db build/publish/lithos.db.sig \
+  build/publish/lithos.files build/publish/lithos.files.sig
+
+# Verify remote metadata matches the preflight-validated staged files and
+# still advertises all nine packages with the expected versions.
+for f in lithos.db lithos.db.sig lithos.files lithos.files.sig; do
+  curl -fsSL "$BASE/$f" -o "/tmp/$f.remote"
+  cmp "build/publish/$f" "/tmp/$f.remote"
+done
+gpg --verify /tmp/lithos.db.sig.remote /tmp/lithos.db.remote
+gpg --verify /tmp/lithos.files.sig.remote /tmp/lithos.files.remote
+
+remote_desc=$(bsdtar -tf /tmp/lithos.db.remote | grep '/desc$' | sort)
+printf '%s\n' "$remote_desc"
+for p in \
+  lithos-branding-0.2.0-2 \
+  lithos-skel-0.2.0-2 \
+  lithos-sddm-theme-0.2.0-2 \
+  lithos-plymouth-theme-0.2.0-2 \
+  lithos-desktop-kde-0.2.0-2 \
+  lithos-mirrorlist-0.2.0-2 \
+  lithos-hooks-0.2.0-1 \
+  lithos-keyring-0.2.0-1 \
+  lithpkg-1.0.0-1; do
+  printf '%s\n' "$remote_desc" | grep -qx "$p/desc" ||
+    { echo "unexpected remote DB: missing $p" >&2; exit 1; }
+done
+
+# 3c. Delete obsolete 0.2.0-1 assets ONLY after 3a/3b verification passed.
+# Keep lithos-hooks-0.2.0-1, lithos-keyring-0.2.0-1, and lithpkg-1.0.0-1.
+for f in \
+  lithos-branding-0.2.0-1-any.pkg.tar.zst \
+  lithos-branding-0.2.0-1-any.pkg.tar.zst.sig \
+  lithos-skel-0.2.0-1-any.pkg.tar.zst \
+  lithos-skel-0.2.0-1-any.pkg.tar.zst.sig \
+  lithos-sddm-theme-0.2.0-1-any.pkg.tar.zst \
+  lithos-sddm-theme-0.2.0-1-any.pkg.tar.zst.sig \
+  lithos-plymouth-theme-0.2.0-1-any.pkg.tar.zst \
+  lithos-plymouth-theme-0.2.0-1-any.pkg.tar.zst.sig \
+  lithos-desktop-kde-0.2.0-1-any.pkg.tar.zst \
+  lithos-desktop-kde-0.2.0-1-any.pkg.tar.zst.sig \
+  lithos-mirrorlist-0.2.0-1-any.pkg.tar.zst \
+  lithos-mirrorlist-0.2.0-1-any.pkg.tar.zst.sig; do
+  gh release delete-asset "$TAG" "$f" --yes --repo "$REPO"
+done
+
+gh release view "$TAG" --repo "$REPO" \
+  --json assets --jq '.assets[].name' | sort
+```
+
+The final release listing should contain 22 flat assets: 12 new `0.2.0-2`
+package/signature files, 6 unchanged `0.2.0-1`/`1.0.0-1` package/signature
+files, and 4 metadata/signature files.
+
+### 4. Build the minimal ISO and run QEMU BIOS + UEFI smoke tests
+
+`make build` uses `scripts/build-iso.sh` (disposable public-only build keyring)
+and needs no host pacman-key import or production private key. The smoke script
+checks live keyring state, all nine `[lithos]` packages and their `0.2.0-2`
+versions, `[lithos]` pacman config, package provenance with `pacman -Qo` for
+branded files, exclusion of live-only files from package ownership, and
+`showLiveHint=true` in live-only `theme.conf.user`.
+
+```bash
+make build VARIANT=minimal \
+  KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+make iso-info
+
+# Optional: capture SDDM screenshot while running the serial smoke tests.
+SMOKE_SCREENDUMP_DIR=/tmp/lithos-sddm-bios scripts/qemu-smoke.sh bios
+SMOKE_SCREENDUMP_DIR=/tmp/lithos-sddm-efi scripts/qemu-smoke.sh efi
+```
+
+Also record manual visual confirmation of GRUB, Plymouth (normal boot and
+password-dialog hiding), SDDM, and Plasma `LithosRivenCrest` if performing the
+full visual pass; optional `VARIANT=full` build uses the same signed repo.
+
+### 5. Record evidence and custody verification
+
+Verify offline secret-key/revocation custody and update this checklist with
+command output, fingerprint, package versions, and pass/fail evidence before
+merging the release train into `master`.

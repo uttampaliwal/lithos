@@ -459,6 +459,14 @@ def main() -> int:
             "LITHOS_PACKAGES_OK",
         )
         command_check(
+            "ISO installs the refreshed 0.2.0-2 Lithos packages",
+            "for p in lithos-branding lithos-skel lithos-sddm-theme "
+            "lithos-plymouth-theme lithos-desktop-kde lithos-mirrorlist; do "
+            "pacman -Q \"$p\" | grep -Fq ' 0.2.0-2' || exit 1; done; "
+            "echo LITHOS_VERSIONS_OK",
+            "LITHOS_VERSIONS_OK",
+        )
+        command_check(
             "live pacman config enables signed [lithos] repository",
             "grep -Eq '^\\[lithos\\]$' /etc/pacman.conf && "
             "grep -Eq 'SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' "
@@ -471,12 +479,28 @@ def main() -> int:
             "shared assets are owned by [lithos] packages",
             "for f in /usr/bin/lithpkg /usr/share/sddm/themes/lithos/Main.qml "
             "/usr/share/plymouth/themes/lithos/lithos.script "
+            "/usr/share/plymouth/themes/lithos/lithos.plymouth "
+            "/usr/share/plasma/look-and-feel/org.lithos.desktop/metadata.json "
+            "/usr/share/wallpapers/lithos/contents/images/1920x1080.png "
             "/usr/share/lithos/skel/.bashrc /usr/share/lithos/os-release "
             "/usr/share/pacman/keyrings/lithos.gpg "
             "/etc/pacman.d/lithos-mirrorlist; do "
             "pacman -Qo \"$f\" >/dev/null || exit 1; done; "
             "echo LITHOS_PROVENANCE_OK",
             "LITHOS_PROVENANCE_OK",
+        )
+        command_check(
+            "live-only files and live SDDM hint stay outside [lithos] packages",
+            "for f in /etc/sudoers.d/lithos "
+            "/usr/share/sddm/themes/lithos/theme.conf.user "
+            "/etc/systemd/system/pacman-init.service "
+            "/etc/mkinitcpio.conf.d/archiso.conf; do "
+            "if pacman -Qoq \"$f\" 2>/dev/null | "
+            "grep -Eq '^(lithos-|lithpkg$)'; then exit 1; fi; done; "
+            "grep -Fqx 'showLiveHint=true' "
+            "/usr/share/sddm/themes/lithos/theme.conf.user && "
+            "echo LITHOS_LIVE_ONLY_OK",
+            "LITHOS_LIVE_ONLY_OK",
         )
         command_check(
             "lithpkg runs from /usr/bin/lithpkg",

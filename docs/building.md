@@ -196,6 +196,29 @@ The ISO now consumes `[lithos]` in both variants:
   `[lithos]` packages (no duplicates; `make check` enforces coverage of every
   `packages/*/PKGBUILD`).
 
+Fresh build-host key trust: `make build` does **not** require importing the
+Lithos release public key into the host's `/etc/pacman.d/gnupg` keyring.
+`scripts/build-iso.sh` calls `scripts/prepare-build-keyring.sh`, which reads
+`packages/lithos-keyring/lithos.gpg` and `lithos-trusted`, populates a
+disposable keyring with those public keys plus the Arch Linux keyrings from
+`/usr/share/pacman/keyrings/archlinux.gpg` (installed by `archlinux-keyring` via
+`./setup.sh`), generates an ephemeral local pacman master key inside that
+disposable keyring, and passes the resulting `pacman.conf` to `mkarchiso -C`.
+No host keyring modification or production private key is needed, and
+signature verification remains `SigLevel = Required DatabaseOptional`.
+
+If you bypass `scripts/build-iso.sh` and invoke `mkarchiso`/`pacstrap`
+manually, you must provide an equivalent trusted keyring. On a fresh Arch host
+using the system keyring, import and trust the public Lithos release key before
+building (never disable signature checks):
+
+```bash
+sudo pacman-key --init
+sudo pacman-key --populate archlinux
+sudo pacman-key --populate-from "$PWD/packages/lithos-keyring" --populate lithos
+pacman-key --list-keys A47983A166F45DCE40B4F1023275A3B627D50F47
+```
+
 The maintainer signed and published a baseline clean-chroot repository to
 GitHub Releases (`repo-x86_64`, pinned master fingerprint
 `A47983A166F45DCE40B4F1023275A3B627D50F47`); `scripts/repo-publish-check.sh`
@@ -205,7 +228,12 @@ still needs the same maintainer-signed clean-chroot rebuild, regenerated
 `lithos.db`/`lithos.files`, publication preflight, upload of flat assets, and
 removal of the obsolete `0.2.0-1` archives/signatures for those six packages.
 Until then the published release still serves the placeholder mirrorlist and
-previous branding packages.
+previous branding packages. Stage only the nine current package archives plus
+metadata after the rebuild; `scripts/repo-publish-check.sh` rejects both
+missing/orphaned signatures and stale archives not listed in `lithos.db`, so
+do not stage obsolete `0.2.0-1` files alongside the new set. The exact signed
+build, preflight, safe-order upload, and QEMU runbook is in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#maintainer-steps-to-finish-phase-1c-verification).
 
 Production signing/offline key-backup custody verification, real
 `extra-x86_64-build` clean-chroot verification of the updated packages (the CI
