@@ -1,4 +1,4 @@
-# Alacritty Configuration - Lithos Cyberpunk
+# Alacritty Configuration - Lithos Riven Crest
 
 [window]
 padding = { x = 10, y = 10 }
@@ -28,51 +28,51 @@ style = "Italic"
 family = "Cascadia Code"
 style = "Bold Italic"
 
-# Cyberpunk color scheme
+# Riven Crest color scheme
 [colors.primary]
-background = "#0a0a0a"
-foreground = "#e0e0e0"
-bright_foreground = "#ffffff"
+background = "#1B2733"
+foreground = "#F6F0E4"
+bright_foreground = "#F6F0E4"
 
 [colors.cursor]
-text = "#0a0a0a"
-cursor = "#00d9ff"
+text = "#1B2733"
+cursor = "#C65A32"
 
 [colors.vi_mode_cursor]
-text = "#0a0a0a"
-cursor = "#ff00ff"
+text = "#1B2733"
+cursor = "#F6F0E4"
 
 [colors.selection]
-text = "#e0e0e0"
-background = "#00d9ff"
+text = "#1B2733"
+background = "#A7B0B7"
 
 [colors.search.matches]
-foreground = "#0a0a0a"
-background = "#00d9ff"
+foreground = "#1B2733"
+background = "#C65A32"
 
 [colors.search.focused_match]
-foreground = "#0a0a0a"
-background = "#ff00ff"
+foreground = "#1B2733"
+background = "#F6F0E4"
 
 [colors.normal]
-black = "#0a0a0a"
-red = "#ff0055"
-green = "#00ff88"
-yellow = "#ffff00"
-blue = "#00d9ff"
-magenta = "#ff00ff"
-cyan = "#00ffff"
-white = "#e0e0e0"
+black = "#141D26"
+red = "#C65A32"
+green = "#98A88F"
+yellow = "#D9BE8C"
+blue = "#7C95A8"
+magenta = "#B5837A"
+cyan = "#7FA6A8"
+white = "#A7B0B7"
 
 [colors.bright]
-black = "#333333"
-red = "#ff3377"
-green = "#33ff99"
-yellow = "#ffff33"
-blue = "#33ddff"
-magenta = "#ff33ff"
-cyan = "#33ffff"
-white = "#ffffff"
+black = "#5F6A73"
+red = "#E08A6A"
+green = "#BCC9B2"
+yellow = "#EBD7AF"
+blue = "#A3B8C8"
+magenta = "#D8AEA6"
+cyan = "#A6C4C4"
+white = "#F6F0E4"
 
 [keyboard]
 bindings = [

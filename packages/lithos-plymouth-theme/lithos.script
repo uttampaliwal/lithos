@@ -2,8 +2,8 @@
 # The script plugin has its own small language - see the plymouth
 # documentation and the example "script" theme for reference.
 
-Window.SetBackgroundTopColor(0.016, 0.024, 0.070);
-Window.SetBackgroundBottomColor(0.008, 0.010, 0.028);
+Window.SetBackgroundTopColor(0.106, 0.153, 0.200);
+Window.SetBackgroundBottomColor(0.078, 0.114, 0.149);
 
 # ---------------------------------------------------------------------------
 # Branding
@@ -190,7 +190,7 @@ message_sprite.SetPosition(10, 10, 10000);
 
 fun display_message_callback (text)
 {
-    my_image = Image.Text(text, 0.85, 0.92, 1);
+    my_image = Image.Text(text, 0.965, 0.941, 0.894);
     message_sprite.SetImage(my_image);
 }
 

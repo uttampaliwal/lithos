@@ -6,7 +6,7 @@ Rectangle {
     id: root
     width: 1920
     height: 1080
-    color: "#05060f"
+    color: "#1B2733"
 
     // SDDM exposes theme.conf as a QVariantMap in QML (INI values arrive as
     // strings); there is no boolValue()/stringValue() method on the config
@@ -42,18 +42,18 @@ Rectangle {
     readonly property string backgroundSource: configString("background", "background.png")
     readonly property string logoSource: configString("logo", "logo.png")
     readonly property string logoSmallSource: configString("logoSmall", "logo-small.png")
-    readonly property string accentValue: configString("accentColor", "#00d9ff")
+    readonly property string accentValue: configString("accentColor", "#C65A32")
     readonly property bool showLiveHint: configBool("showLiveHint", false)
     readonly property string subtitleText: configString("subtitle", "LITHOS LINUX")
 
-    // Lithos cyberpunk palette
+    // Lithos Riven Crest palette
     readonly property color accent: accentValue
-    readonly property color accentSoft: "#66e6ff"
-    readonly property color textPrimary: "#e6ecff"
-    readonly property color textMuted: "#8b9bbd"
-    readonly property color panelColor: Qt.rgba(0.035, 0.05, 0.11, 0.84)
-    readonly property color fieldColor: Qt.rgba(0.02, 0.03, 0.075, 0.82)
-    readonly property color danger: "#ff4d8d"
+    readonly property color accentSoft: "#F6F0E4"
+    readonly property color textPrimary: "#F6F0E4"
+    readonly property color textMuted: "#A7B0B7"
+    readonly property color panelColor: Qt.rgba(0.078, 0.114, 0.149, 0.88)
+    readonly property color fieldColor: Qt.rgba(0.106, 0.153, 0.2, 0.82)
+    readonly property color danger: "#E08A6A"
 
     property bool busy: false
     property date now: new Date()
@@ -135,17 +135,17 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0.01, 0.015, 0.04, 0.32)
+        color: Qt.rgba(0.106, 0.153, 0.2, 0.32)
     }
 
     // Subtle vignette-like edges
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0.01, 0.02, 0.05, 0.62) }
+            GradientStop { position: 0.0; color: Qt.rgba(0.078, 0.114, 0.149, 0.62) }
             GradientStop { position: 0.28; color: "transparent" }
             GradientStop { position: 0.72; color: "transparent" }
-            GradientStop { position: 1.0; color: Qt.rgba(0.01, 0.015, 0.04, 0.78) }
+            GradientStop { position: 1.0; color: Qt.rgba(0.078, 0.114, 0.149, 0.78) }
         }
     }
 
@@ -240,7 +240,7 @@ Rectangle {
         height: cardLayout.implicitHeight + 64
         radius: 20
         color: root.panelColor
-        border.color: Qt.rgba(0, 0.85, 1, 0.45)
+        border.color: Qt.rgba(0.776, 0.353, 0.196, 0.45)
         border.width: 1
 
         // Corner accents
@@ -301,7 +301,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: Qt.rgba(0, 0.85, 1, 0.28)
+                color: Qt.rgba(0.776, 0.353, 0.196, 0.28)
             }
 
             // Username
@@ -319,10 +319,10 @@ Rectangle {
                 Layout.preferredHeight: 46
                 text: userModel.lastUser.length > 0 ? userModel.lastUser : (root.showLiveHint ? "lithos" : "")
                 placeholderText: "Username"
-                placeholderTextColor: Qt.rgba(0.55, 0.62, 0.78, 0.7)
+                placeholderTextColor: Qt.rgba(0.655, 0.690, 0.720, 0.7)
                 color: root.textPrimary
-                selectionColor: root.accent
-                selectedTextColor: "#05060f"
+                selectionColor: "#A7B0B7"
+                selectedTextColor: "#1B2733"
                 font.family: "Cascadia Code"
                 font.pixelSize: 14
                 selectByMouse: true
@@ -334,7 +334,7 @@ Rectangle {
                     color: root.fieldColor
                     radius: 9
                     border.width: 1
-                    border.color: userField.activeFocus ? root.accent : Qt.rgba(0.35, 0.45, 0.65, 0.45)
+                    border.color: userField.activeFocus ? root.accent : Qt.rgba(0.655, 0.690, 0.720, 0.45)
 
                     Behavior on border.color { ColorAnimation { duration: 120 } }
                 }
@@ -360,10 +360,10 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
                 placeholderText: "Password"
-                placeholderTextColor: Qt.rgba(0.55, 0.62, 0.78, 0.7)
+                placeholderTextColor: Qt.rgba(0.655, 0.690, 0.720, 0.7)
                 color: root.textPrimary
-                selectionColor: root.accent
-                selectedTextColor: "#05060f"
+                selectionColor: "#A7B0B7"
+                selectedTextColor: "#1B2733"
                 echoMode: TextInput.Password
                 passwordCharacter: "\u2022"
                 font.family: "Cascadia Code"
@@ -377,7 +377,7 @@ Rectangle {
                     color: root.fieldColor
                     radius: 9
                     border.width: 1
-                    border.color: passwordField.activeFocus ? root.accent : Qt.rgba(0.35, 0.45, 0.65, 0.45)
+                    border.color: passwordField.activeFocus ? root.accent : Qt.rgba(0.655, 0.690, 0.720, 0.45)
 
                     Behavior on border.color { ColorAnimation { duration: 120 } }
                 }
@@ -409,7 +409,7 @@ Rectangle {
                     color: root.fieldColor
                     radius: 9
                     border.width: 1
-                    border.color: sessionCombo.activeFocus ? root.accent : Qt.rgba(0.35, 0.45, 0.65, 0.45)
+                    border.color: sessionCombo.activeFocus ? root.accent : Qt.rgba(0.655, 0.690, 0.720, 0.45)
                 }
 
                 contentItem: Text {
@@ -437,14 +437,14 @@ Rectangle {
 
                     contentItem: Text {
                         text: model[sessionCombo.textRole] !== undefined ? model[sessionCombo.textRole] : (model.name !== undefined ? model.name : modelData)
-                        color: highlighted ? root.accent : root.textPrimary
+                        color: root.textPrimary
                         font: sessionCombo.font
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
                     }
 
                     background: Rectangle {
-                        color: highlighted ? Qt.rgba(0, 0.85, 1, 0.14) : "transparent"
+                        color: highlighted ? Qt.rgba(0.776, 0.353, 0.196, 0.14) : "transparent"
                     }
                 }
 
@@ -464,8 +464,8 @@ Rectangle {
                     }
 
                     background: Rectangle {
-                        color: "#0a1022"
-                        border.color: Qt.rgba(0, 0.85, 1, 0.45)
+                        color: "#1B2733"
+                        border.color: Qt.rgba(0.776, 0.353, 0.196, 0.45)
                         border.width: 1
                         radius: 9
                     }
@@ -502,7 +502,7 @@ Rectangle {
 
                 contentItem: Text {
                     text: loginButton.text
-                    color: "#041018"
+                    color: loginButton.down ? "#F6F0E4" : "#1B2733"
                     font: loginButton.font
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -510,9 +510,11 @@ Rectangle {
 
                 background: Rectangle {
                     radius: 9
-                    color: loginButton.down ? "#00a9c9"
-                         : loginButton.hovered ? "#4ce7ff"
-                         : root.accent
+                    color: loginButton.down ? "#5F6A73"
+                         : loginButton.hovered ? "#A7B0B7"
+                         : "#F6F0E4"
+                    border.width: 1
+                    border.color: root.accent
                     opacity: loginButton.enabled ? 1.0 : 0.6
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -528,8 +530,8 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
                 radius: 7
-                color: Qt.rgba(0, 0.85, 1, 0.08)
-                border.color: Qt.rgba(0, 0.85, 1, 0.28)
+                color: Qt.rgba(0.776, 0.353, 0.196, 0.10)
+                border.color: Qt.rgba(0.776, 0.353, 0.196, 0.28)
                 border.width: 1
 
                 Text {
@@ -585,7 +587,7 @@ Rectangle {
 
         Text {
             text: "LITHOS LINUX  //  ARCH LINUX BASE"
-            color: Qt.rgba(0.55, 0.62, 0.78, 0.65)
+            color: Qt.rgba(0.655, 0.690, 0.720, 0.70)
             font.family: "Cascadia Code"
             font.pixelSize: 10
             font.letterSpacing: 1.5
@@ -595,7 +597,7 @@ Rectangle {
 
         Text {
             text: sddm.hostName.length > 0 ? "HOST // " + sddm.hostName : "LITHOS LINUX"
-            color: Qt.rgba(0.55, 0.62, 0.78, 0.65)
+            color: Qt.rgba(0.655, 0.690, 0.720, 0.70)
             font.family: "Cascadia Code"
             font.pixelSize: 10
             font.letterSpacing: 1.5
@@ -616,7 +618,7 @@ Rectangle {
         contentItem: Text {
             id: powerLabel
             text: powerButton.text
-            color: powerButton.hovered ? "#00d9ff" : "#8b9bbd"
+            color: powerButton.hovered ? "#F6F0E4" : "#A7B0B7"
             font: powerButton.font
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -624,8 +626,8 @@ Rectangle {
 
         background: Rectangle {
             radius: 7
-            color: powerButton.hovered ? Qt.rgba(0, 0.85, 1, 0.10) : Qt.rgba(0.06, 0.08, 0.16, 0.65)
-            border.color: powerButton.hovered ? "#00d9ff" : Qt.rgba(0.35, 0.45, 0.65, 0.35)
+            color: powerButton.hovered ? Qt.rgba(0.776, 0.353, 0.196, 0.16) : Qt.rgba(0.078, 0.114, 0.149, 0.65)
+            border.color: powerButton.hovered ? "#C65A32" : Qt.rgba(0.655, 0.690, 0.720, 0.35)
             border.width: 1
         }
 

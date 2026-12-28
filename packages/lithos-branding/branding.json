@@ -6,8 +6,8 @@
     "homepage": "https://github.com/uttampaliwal/lithos",
     "license": "GPL-3.0-only",
     "colors": {
-        "primary": "#00d9ff",
-        "accent": "#00ff88",
-        "background": "#0a0a0a"
+        "primary": "#F6F0E4",
+        "accent": "#C65A32",
+        "background": "#1B2733"
     }
 }

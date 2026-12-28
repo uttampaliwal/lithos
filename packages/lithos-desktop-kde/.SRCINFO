@@ -28,7 +28,7 @@ pkgbase = lithos-desktop-kde
 	source = defaults
 	source = org.kde.plasma.desktop-layout.js
 	sha256sums = 8bf4b189f7befca1ada3e1534ad203a3cfd0b261e2f085711d916ac82854ebfe
-	sha256sums = 6f1fefee6536411648823adc2a96bbaa12a5c81f4be2b628c8153bbf4d0d37d8
+	sha256sums = 8c055e7d785b5aee589f9bd38a2ed3ccb4358bccd053545548fc1f74279205a8
 	sha256sums = f3e641417c4d49827e84174b6ef08e5ef914984a0cd93e04164644f64b8b3ddb
 
 pkgname = lithos-desktop-kde

@@ -7,9 +7,13 @@ Ships the shared Lithos user dotfiles under `/usr/share/lithos/skel/`:
 - `.config/kdeglobals`
 - `.config/kitty/kitty.conf`
 - `.config/micro/settings.json`
-- `.config/micro/colorschemes/lithos-cyberpunk.micro`
+- `.config/micro/colorschemes/lithos-riven-crest.micro`
 - `.config/nvim/init.lua`
-- `.local/share/color-schemes/LithosCyberpunk.colors`
+- `.local/share/color-schemes/LithosRivenCrest.colors`
+
+All terminal and editor themes use the Lithos Riven Crest palette (Basalt,
+Limestone, Terracotta, Slate) with muted tonal ANSI variants for syntax
+contrast.
 
 ## Why `/usr/share/lithos/skel/`?
 

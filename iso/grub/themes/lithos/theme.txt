@@ -1,13 +1,13 @@
-# Lithos Cyberpunk GRUB Theme
+# Lithos Riven Crest GRUB Theme
 
 # Global settings
 title-text: ""
-desktop-color: "#05060f"
+desktop-color: "#1B2733"
 desktop-image: "background.png"
 terminal-font: "DejaVu Sans Regular 12"
 message-font: "DejaVu Sans Regular 12"
-message-color: "#e6ecff"
-message-bg-color: "#05060f"
+message-color: "#F6F0E4"
+message-bg-color: "#1B2733"
 
 # Title
 + label {
@@ -17,7 +17,7 @@ message-bg-color: "#05060f"
     height = 10%
     text = "LITHOS"
     font = "DejaVu Sans Bold 48"
-    color = "#e6f7ff"
+    color = "#F6F0E4"
     align = "center"
 }
 
@@ -27,9 +27,9 @@ message-bg-color: "#05060f"
     left = 20%
     width = 60%
     height = 4%
-    text = "A Futuristic Linux Distribution"
+    text = "ARCH-BASED LINUX"
     font = "DejaVu Sans Regular 16"
-    color = "#8b9bbd"
+    color = "#A7B0B7"
     align = "center"
 }
 
@@ -43,8 +43,8 @@ message-bg-color: "#05060f"
     selected_item_pixmap_style = "select_*.png"
     item_font = "DejaVu Sans Regular 16"
     selected_item_font = "DejaVu Sans Bold 16"
-    item_color = "#c6d4f0"
-    selected_item_color = "#e6f7ff"
+    item_color = "#F6F0E4"
+    selected_item_color = "#1B2733"
     item_height = 36
     item_padding = 4
     item_spacing = 10
@@ -62,10 +62,10 @@ message-bg-color: "#05060f"
     top = 85%
     height = 18
     font = "DejaVu Sans Regular 12"
-    text_color = "#8b9bbd"
-    fg_color = "#00d9ff"
-    bg_color = "#0a1022"
-    border_color = "#1e3a5f"
+    text_color = "#F6F0E4"
+    fg_color = "#C65A32"
+    bg_color = "#1B2733"
+    border_color = "#5F6A73"
     text = "@TIMEOUT_NOTIFICATION_LONG@"
 }
 
@@ -77,6 +77,6 @@ message-bg-color: "#05060f"
     height = 4%
     text = "LITHOS LINUX 0.2  //  LIVE MEDIUM"
     font = "DejaVu Sans Regular 12"
-    color = "#5f7295"
+    color = "#A7B0B7"
     align = "center"
 }

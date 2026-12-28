@@ -1,4 +1,4 @@
-# ~/.bashrc - Lithos Cyberpunk Terminal
+# ~/.bashrc - Lithos Riven Crest Terminal
 # Executed by bash for non-login shells
 
 # If not running interactively, don't do anything
@@ -26,7 +26,7 @@ alias fgrep='fgrep --color=auto'
 alias egrep='egrep --color=auto'
 alias diff='diff --color=auto'
 
-# Cyberpunk aliases
+# Navigation aliases
 alias ll='ls -alF --color=auto'
 alias la='ls -A'
 alias l='ls -CF'
@@ -107,28 +107,28 @@ extract() {
 
 # System info
 sysinfo() {
-    echo -e "\033[0;36m╔══════════════════════════════════════════════════╗\033[0m"
-    echo -e "\033[0;36m║              SYSTEM INFORMATION                   ║\033[0m"
-    echo -e "\033[0;36m╚══════════════════════════════════════════════════╝\033[0m"
-    echo -e "\033[0;33mOS:\033[0m      $(cat /etc/os-release | grep PRETTY_NAME | cut -d= -f2 | tr -d '\"')"
-    echo -e "\033[0;33mKernel:\033[0m  $(uname -r)"
-    echo -e "\033[0;33mUptime:\033[0m  $(uptime -p)"
-    echo -e "\033[0;33mCPU:\033[0m     $(lscpu | grep 'Model name' | cut -d: -f2 | xargs)"
-    echo -e "\033[0;33mMemory:\033[0m  $(free -h | awk '/^Mem:/ {print $3 "/" $2}')"
-    echo -e "\033[0;33mDisk:\033[0m    $(df -h / | awk 'NR==2 {print $3 "/" $2 " (" $5 " used)"}')"
+    echo -e "\033[38;2;198;90;50m╔══════════════════════════════════════════════════╗\033[0m"
+    echo -e "\033[38;2;198;90;50m║              SYSTEM INFORMATION                   ║\033[0m"
+    echo -e "\033[38;2;198;90;50m╚══════════════════════════════════════════════════╝\033[0m"
+    echo -e "\033[38;2;167;176;183mOS:\033[0m      $(cat /etc/os-release | grep PRETTY_NAME | cut -d= -f2 | tr -d '\"')"
+    echo -e "\033[38;2;167;176;183mKernel:\033[0m  $(uname -r)"
+    echo -e "\033[38;2;167;176;183mUptime:\033[0m  $(uptime -p)"
+    echo -e "\033[38;2;167;176;183mCPU:\033[0m     $(lscpu | grep 'Model name' | cut -d: -f2 | xargs)"
+    echo -e "\033[38;2;167;176;183mMemory:\033[0m  $(free -h | awk '/^Mem:/ {print $3 "/" $2}')"
+    echo -e "\033[38;2;167;176;183mDisk:\033[0m    $(df -h / | awk 'NR==2 {print $3 "/" $2 " (" $5 " used)"}')"
     local gpu="unavailable"
     if command -v lspci >/dev/null 2>&1; then
         gpu="$(lspci | grep VGA | cut -d: -f3 | xargs)"
     fi
-    echo -e "\033[0;33mGPU:\033[0m     $gpu"
+    echo -e "\033[38;2;167;176;183mGPU:\033[0m     $gpu"
     echo ""
 }
 
 # Custom prompt
-PS1='\n\[\033[0;36m\]╔══════════════════════════════════════════════════╗\033[0m\n'
-PS1+='\[\033[0;36m\]║\033[0m \[\033[0;33m\]\u\033[0m@\033[0;33m\h\033[0m \[\033[0;36m\]║\033[0m \[\033[0;33m\]\w\033[0m\n'
-PS1+='\[\033[0;36m\]╚══════════════════════════════════════════════════╝\033[0m\n'
-PS1+='\[\033[0;36m\]❯\033[0m '
+PS1='\n\[\033[38;2;198;90;50m\]╔══════════════════════════════════════════════════╗\033[0m\n'
+PS1+='\[\033[38;2;198;90;50m\]║\033[0m \[\033[38;2;246;240;228m\]\u\033[0m@\033[38;2;246;240;228m\h\033[0m \[\033[38;2;198;90;50m\]║\033[0m \[\033[38;2;246;240;228m\]\w\033[0m\n'
+PS1+='\[\033[38;2;198;90;50m\]╚══════════════════════════════════════════════════╝\033[0m\n'
+PS1+='\[\033[38;2;198;90;50m\]❯\033[0m '
 
 # Enable color support for less
 export LESS="-R"

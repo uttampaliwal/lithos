@@ -1,6 +1,6 @@
 # Lithos
 
-Lithos is a futuristic, Arch-based Linux distribution built as an
+Lithos is an Arch-based Linux distribution built as an
 [archiso](https://wiki.archlinux.org/title/Archiso) profile. It produces a
 bootable x86_64 live ISO with KDE Plasma 6 (Wayland), a custom SDDM login
 theme, a Plymouth boot splash, Lithos-branded GRUB/Syslinux menus, and a small

@@ -1,4 +1,4 @@
--- Lithos Cyberpunk Neovim Configuration
+-- Lithos Riven Crest Neovim Configuration
 
 -- Set leader key
 vim.g.mapleader = " "
@@ -56,45 +56,45 @@ vim.o.clipboard = "unnamedplus"
 -- Completion
 vim.o.completeopt = "menu,menuone,noselect"
 
--- Cyberpunk color scheme
+-- Riven Crest color scheme
 vim.cmd([[
   colorscheme retrobox
   
   " Custom highlights
-  hi Normal guibg=#0a0a0a guifg=#e0e0e0
-  hi Comment guifg=#6c7086
-  hi Constant guifg=#00d9ff
-  hi String guifg=#00ff88
-  hi Number guifg=#ff00ff
-  hi Boolean guifg=#ff0055
-  hi Function guifg=#00d9ff
-  hi Identifier guifg=#e0e0e0
-  hi Keyword guifg=#ff00ff
-  hi Statement guifg=#ff00ff
-  hi PreProc guifg=#00d9ff
-  hi Type guifg=#ffff00
-  hi Special guifg=#00ffff
-  hi Error guifg=#ff0055 guibg=#0a0a0a
-  hi Todo guifg=#ffff00 guibg=#0a0a0a gui=bold
+  hi Normal guibg=#1B2733 guifg=#F6F0E4
+  hi Comment guifg=#A7B0B7
+  hi Constant guifg=#D9BE8C
+  hi String guifg=#98A88F
+  hi Number guifg=#B5837A
+  hi Boolean guifg=#C65A32
+  hi Function guifg=#7FA6A8
+  hi Identifier guifg=#F6F0E4
+  hi Keyword guifg=#C65A32
+  hi Statement guifg=#C65A32
+  hi PreProc guifg=#7C95A8
+  hi Type guifg=#D9BE8C
+  hi Special guifg=#7FA6A8
+  hi Error guifg=#E08A6A guibg=#1B2733
+  hi Todo guifg=#D9BE8C guibg=#1B2733 gui=bold
   
   " Line number colors
-  hi LineNr guifg=#333333
-  hi CursorLineNr guifg=#00d9ff gui=bold
+  hi LineNr guifg=#5F6A73
+  hi CursorLineNr guifg=#F6F0E4 gui=bold
   
   " Status line
-  hi StatusLine guibg=#1a1a2e guifg=#00d9ff
-  hi StatusLineNC guibg=#1a1a2e guifg=#6c7086
+  hi StatusLine guibg=#5F6A73 guifg=#F6F0E4
+  hi StatusLineNC guibg=#141D26 guifg=#A7B0B7
   
   " Tab line
-  hi TabLine guibg=#1a1a2e guifg=#6c7086
-  hi TabLineFill guibg=#1a1a2e
-  hi TabLineSel guibg=#00d9ff guifg=#0a0a0a gui=bold
+  hi TabLine guibg=#141D26 guifg=#A7B0B7
+  hi TabLineFill guibg=#141D26
+  hi TabLineSel guibg=#F6F0E4 guifg=#1B2733 gui=bold
   
   " Sign column
-  hi SignColumn guibg=#0a0a0a guifg=#333333
+  hi SignColumn guibg=#1B2733 guifg=#5F6A73
   
   " Visual selection
-  hi Visual guibg=#00d9ff guifg=#0a0a0a
+  hi Visual guibg=#F6F0E4 guifg=#1B2733
 ]])
 
 -- Key mappings
