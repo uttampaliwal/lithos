@@ -130,14 +130,15 @@ lives at `scripts/setup-host.sh` (the root `setup.sh` remains a thin wrapper).
 `lithos-plymouth-theme`, `lithos-desktop-kde`, and `lithos-mirrorlist`
 (placeholder, no active mirrors), plus the `lithos-keyring` specification.
 `scripts/repo-build.sh` builds them into an unsigned local repo for development
-and supports optional signing with an external `LITHOS_GPG_KEY`. The SDDM
-package defaults `showLiveHint=false`; only the live-only
-`iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the live
-credential hint. `scripts/repo-build.sh` builds the local repo and
+and supports optional signing with an external `LITHOS_GPG_KEY`;
 `scripts/repo-publish-check.sh` is the publication preflight for dereferenced
-real files/signatures/2 GiB assets. Production keys/hosting,
-`lithos-keyring` packaging, `lithos-hooks`, `installer/calamares/`, and
-`configs/` remain pending; the Phase 2 installer design contract is in
+flat files/signatures, requiring a pinned signer fingerprint, bidirectional
+`lithos.db` <-> archive consistency, rejects raw `.tar.*` duplicates, and
+enforces `< 2 GiB` assets. The SDDM package defaults `showLiveHint=false`; only
+the live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`
+enables the live credential hint. Production keys/hosting, `lithos-keyring`
+packaging, `lithos-hooks`, `installer/calamares/`, and `configs/` remain
+pending; the Phase 2 installer design contract is in
 [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md). The ISO still uses `iso/airootfs/`
 until Phase 1C, which also flips canonical shared assets into
 `packages/`/`configs/` so `iso/airootfs/` becomes strictly live-only.

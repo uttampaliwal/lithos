@@ -84,10 +84,12 @@ No production signing key is stored in this repository.
 
 Before publishing a signed repository (for example to GitHub Releases),
 dereference the `repo-add` symlinks into a staging directory and run
-`scripts/repo-publish-check.sh --repo-dir <staging-dir>`. It verifies real
-regular files for `lithos.db`/`lithos.files` and their `.sig` files, valid GPG
-signatures on packages and metadata, no orphan signatures, and the GitHub
-Releases `< 2 GiB` per-asset limit from ADR-0013. See
+`scripts/repo-publish-check.sh --repo-dir <staging-dir> --gpg-key <expected-fingerprint>`
+(or set `LITHOS_GPG_KEY`). It verifies real regular files for
+`lithos.db`/`lithos.files` and their `.sig` files, pins all GPG signatures to
+the expected signer fingerprint, rejects raw `lithos.db.tar.*` duplicates,
+checks bidirectional `lithos.db` <-> package archive consistency, and enforces
+the GitHub Releases `< 2 GiB` per-asset limit from ADR-0013. See
 [docs/building.md](../docs/building.md#repository-publication-preflight-phase-1c).
 
 ## File-ownership rules

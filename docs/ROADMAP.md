@@ -73,8 +73,10 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > `theme.conf.user` overlay. `lithos-keyring` is a specification only pending
 > the real offline-generated public key/fingerprint.
 > `scripts/repo-publish-check.sh` adds a Phase 1C publication preflight:
-> it rejects symlinked/empty/missing/orphaned assets, invalid GPG signatures,
-> and any asset >= 2 GiB per ADR-0013. This does **not** complete Phase 1:
+> it requires a pinned signer fingerprint, rejects symlinked/empty/missing/
+> orphaned assets and raw `.tar.*` metadata duplicates, verifies bidirectional
+> `lithos.db` <-> archive consistency, and rejects any asset >= 2 GiB per
+> ADR-0013. This does **not** complete Phase 1:
 > clean-chroot builds (including repo-aware `lithos-*` dependencies),
 > production GPG keys/keyring package, repo hosting/real mirrors, `[lithos]`
 > ISO integration, and live-only cleanup/canonical source flip remain pending.

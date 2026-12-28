@@ -122,10 +122,11 @@ scripts/repo-build.sh --help
 scripts/repo-build.sh --local --srcinfo
 
 # 4b. Publication preflight (Phase 1C): pass a staging directory of dereferenced
-#     regular files signed by a key present in the active GNUPGHOME; enforces
-#     real .db/.files/.sig files, valid signatures, and < 2 GiB assets (ADR-0013)
+#     regular files plus the pinned signer fingerprint (--gpg-key or
+#     LITHOS_GPG_KEY); enforces real flat .db/.files/.sig files, pinned valid
+#     signatures, bidirectional DB/archive consistency, and < 2 GiB assets
 scripts/repo-publish-check.sh --help
-scripts/repo-publish-check.sh --repo-dir build/publish
+scripts/repo-publish-check.sh --repo-dir build/publish --gpg-key <FINGERPRINT>
 
 # 5. Build ISO (non-root; default VARIANT=minimal)
 make build VARIANT=minimal

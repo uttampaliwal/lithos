@@ -136,6 +136,37 @@ consistent and limits what must be scrubbed.
    chosen user account(s), regenerate machine/SSH state and pacman keyrings,
    and rebuild initramfs plus the selected bootloader.
 
+**Mandatory Offline target-chroot cleanup (fail closed):**
+
+After unpacking the pristine image and before first boot, the installer must
+perform these operations in the target chroot (the same checks run again in
+`lithos_verify`):
+
+- **Strip archiso hooks and rebuild initramfs:** remove
+  `/etc/mkinitcpio.conf.d/archiso.conf` (and any other archiso drop-in),
+  remove `mkinitcpio-archiso` with pacman
+  (`pacman -Rns --noconfirm mkinitcpio-archiso`), assert it is absent from the
+  target package database, write the normal installed-system
+  `/etc/mkinitcpio.conf` hooks (no `archiso` or `archiso_loop_mnt`; use
+  `systemd` + `sd-encrypt` when LUKS2 is enabled), and run `mkinitcpio -P` for
+  every installed kernel after bootloader/kernel configuration. A failure to
+  remove the package or regenerate initramfs aborts the install.
+- **Remove live credentials and overlays:** delete
+  `/etc/sudoers.d/lithos` (no `NOPASSWD` remains), delete the live `lithos`
+  account/group and `/home/lithos`, ensure the target root password hash is
+  locked (`!`/`*`) or set by the installer to a new password and never retains
+  the live ISO root hash, remove
+  `/usr/share/sddm/themes/lithos/theme.conf.user`, remove
+  `pacman-init.service`/`etc-pacman.d-gnupg.mount` and their enablement links,
+  and remove the copied live `/etc/machine-id`. Never copy live-only sudoers,
+  the live `lithos` user/credentials/hashes, the live root password hash, or
+  `theme.conf.user` into the target.
+- **Enable the firewall:** the Offline ISO payload/package set must include
+  `firewalld`; in the target chroot run `systemctl enable firewalld.service`
+  and configure the safe desktop zone (section 7.4). If `firewalld` is
+  missing from the offline payload, fail explicitly rather than silently
+  skipping firewall enablement.
+
 **Scope and honesty:**
 
 - Offline installs the curated Plasma 6 system shipped on the ISO. It cannot
@@ -143,7 +174,9 @@ consistent and limits what must be scrubbed.
   or kernel option absent from the offline image). The UI must say so and point
   to Online install instead of pretending it can fetch packages.
 - Offline install must not leave `mkinitcpio-archiso`, archiso hooks, the live
-  `lithos` account, live passwords, or tmpfs keyring units on the target.
+  `lithos` account, live passwords, `theme.conf.user`, or tmpfs keyring units
+  on the target. The packaged `lithos-sddm-theme` default
+  (`showLiveHint=false`) is used without the live overlay.
 - Offline install still requires the same post-install verifier gate as Online
   install. If cleanup cannot prove a clean target, installation fails.
 
@@ -296,15 +329,30 @@ Implementation requirements:
 - Use a passphrase supplied interactively by the user; no keyfile or recovery
   key is silently generated. The installer must warn the user to back up any
   LUKS header/recovery material they create; document the recovery procedure.
-- Target initramfs must use normal installed-system hooks (for example
-  `systemd` + `sd-encrypt`, or the tested equivalent) — never the live
-  `archiso` hooks. Configure root unlock via kernel command line
-  (`rd.luks.name=<LUKS-PARTUUID>=cryptroot root=/dev/mapper/cryptroot ...`) or
-  `/etc/crypttab.initramfs` as appropriate, and ensure `/etc/crypttab` covers
-  any additional encrypted swap/volume.
-- Separate unencrypted `/boot` on BIOS (and the ESP `/boot` on UEFI) means GRUB
-  does not need to unlock the root to read kernels/initramfs in the baseline
-  flow. Root is unlocked by the initramfs. Encrypted `/boot` is not part of the
+- **Mandatory initramfs hook pairing:** the target `/etc/mkinitcpio.conf` (or
+  active drop-in) must use `systemd` + `sd-encrypt` for LUKS2, for example:
+  `HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)`
+  (add `plymouth` at the verified position for the selected kernel; final hook
+  order must be tested in QEMU). **Never use `udev` + `sd-encrypt` together**
+  and never mix the legacy `encrypt` hook with `systemd` hooks — that breaks
+  boot-time LUKS unlock. Never retain the live `archiso`/`archiso_loop_mnt`
+  hooks.
+- Configure root unlock with the explicit kernel command line parameters
+  `rd.luks.name=<UUID>=cryptroot root=/dev/mapper/cryptroot rootflags=subvol=@,compress=zstd:3,noatime rw`
+  where `<UUID>` is the LUKS2 partition/container UUID. Unencrypted Btrfs root
+  omits `rd.luks.name` but still requires
+  `rootflags=subvol=@,compress=zstd:3,noatime`. An equivalent
+  `/etc/crypttab.initramfs` approach is acceptable only after it is verified in
+  QEMU; ensure `/etc/crypttab` covers any additional encrypted swap/volume.
+- **GRUB + LUKS2 caveats:** the baseline keeps `/boot` on the ESP (UEFI) or a
+  separate unencrypted ext4 partition (BIOS), so GRUB does not unlock the root
+  filesystem; the initramfs unlocks it via `sd-encrypt`. If a future design
+  asks GRUB itself to unlock LUKS2 (`GRUB_ENABLE_CRYPTODISK=y` or encrypted
+  `/boot`), note that GRUB cryptomount support varies by build: many GRUB
+  builds cannot unlock LUKS2 Argon2id (the `cryptsetup luksFormat` default)
+  and require a PBKDF2 LUKS2 volume. Do not assume GRUB can unlock Argon2id
+  LUKS2; verify in QEMU and either use PBKDF2-compatible LUKS2 for GRUB-unlocked
+  volumes or keep `/boot` unencrypted. Encrypted `/boot` is not part of the
   Phase 2 baseline; if considered later it needs a separate ADR and QEMU tests.
 - TPM2 auto-unlock is Phase 5 (opt-in, recovery key mandatory); do not claim
   it in Phase 2.
@@ -323,14 +371,18 @@ Bootloader implementation notes:
 - **systemd-boot:** install to the ESP with `bootctl install` (or equivalent
   verified invocation), write `/boot/loader/loader.conf` and per-kernel loader
   entries with `root=`, `rootflags=subvol=@...`, LUKS unlock parameters as
-  needed, `rw`, and `quiet splash` for Plymouth. Keep at least a fallback
-  kernel entry (optional `linux-lts` selection) as a recovery path. Run
-  `mkinitcpio -P` for every selected kernel.
+  needed (`rd.luks.name=<UUID>=cryptroot` for LUKS2), `rw`, and `quiet splash`
+  for Plymouth. Keep at least a fallback kernel entry (optional `linux-lts`
+  selection) as a recovery path. Run `mkinitcpio -P` for every selected kernel.
 - **GRUB:** write `/etc/default/grub` with `GRUB_CMDLINE_LINUX` and
-  `GRUB_CMDLINE_LINUX_DEFAULT`, install to the correct target (`x86_64-efi` on
-  UEFI with the ESP path; `i386-pc` on BIOS device), and run `grub-mkconfig -o
-  /boot/grub/grub.cfg`. For Btrfs with `grub-btrfs`, install/enable its daemon
-  only for the supported (unencrypted, tested) path and regenerate its config.
+  `GRUB_CMDLINE_LINUX_DEFAULT` (for LUKS2 + Btrfs include
+  `rd.luks.name=<UUID>=cryptroot root=/dev/mapper/cryptroot
+  rootflags=subvol=@...`), install to the correct target (`x86_64-efi` on UEFI
+  with the ESP path; `i386-pc` on BIOS device), and run `grub-mkconfig -o
+  /boot/grub/grub.cfg`.
+  For Btrfs with `grub-btrfs`, install/enable its daemon only for the supported
+  (unencrypted, tested) path and regenerate its config. Follow the GRUB +
+  LUKS2 Argon2id/PBKDF2 caveat in section 5.3.
 - **Snapshots:** on Btrfs, configure `snapper` config for `/` and
   `snap-pac`; verify a test package transaction produces pre/post snapshots.
   `snapper rollback <id>` followed by reboot is the universal recovery path;
@@ -371,10 +423,18 @@ runs even though the source should already be clean.
   `showLiveHint=false`, and ensure there is no live-user autologin. The packaged
   theme must remain the source of shared theme assets.
 - Remove `/etc/mkinitcpio.conf.d/archiso.conf` (and any live archiso drop-in),
-  remove the `mkinitcpio-archiso` package cleanly in the target chroot, and
-  rebuild initramfs using installed-system hooks (including encryption,
-  filesystem, and Plymouth as configured). No `archiso`/`archiso_loop_mnt`
-  references may remain in target mkinitcpio configuration or package database.
+  remove the `mkinitcpio-archiso` package cleanly in the target chroot with
+  pacman (`pacman -Rns --noconfirm mkinitcpio-archiso`), and regenerate the
+  target initramfs with `mkinitcpio -P` after writing installed-system hooks
+  (including `systemd` + `sd-encrypt` for LUKS2, filesystem, and Plymouth as
+  configured). No `archiso`/`archiso_loop_mnt` references may remain in target
+  mkinitcpio configuration or package database, and every installed kernel must
+  have a freshly generated initramfs.
+- Enable `firewalld.service` cleanly in the target chroot with
+  `systemctl enable firewalld.service` (creating the target systemd wants
+  link) and apply the safe desktop zone configuration from section 7.4. In
+  Offline mode the image/package payload must provide `firewalld`; missing
+  firewall packages are an explicit installation failure, not a silent skip.
 - Replace live identity/network state: hostname/hosts/locale/timezone/localtime
   from installer choices; remove live NetworkManager connection profiles/state
   and regenerate SSH host keys (or ensure no live host keys are copied); clear
@@ -404,12 +464,12 @@ unexpected error. Calamares must abort installation on nonzero exit.
 | No live root password | Target root shadow hash is locked (`!`/`*`) or was set by the installer to a new password; it does not equal the live ISO root hash. |
 | No live pacman-init/tmpfs keyring | Target `/etc/systemd/system/pacman-init.service` and `/etc/systemd/system/etc-pacman.d-gnupg.mount` are absent; no unit enablement symlink for `pacman-init.service` exists; `pacman-init.service` is not enabled; target `/etc/pacman.d/gnupg` is a real initialized keyring directory (not a tmpfs mount unit). |
 | No live SDDM overlay | Target `/usr/share/sddm/themes/lithos/theme.conf.user` is absent; no active `showLiveHint=true` in target SDDM config/theme; no live-user autologin. |
-| No archiso hooks | No `archiso` or `archiso_loop_mnt` token in target `/etc/mkinitcpio.conf`, `/etc/mkinitcpio.conf.d/*`, or `/etc/mkinitcpio.d/*`; `mkinitcpio-archiso` is not installed in the target pacman database; target initramfs images exist and were generated after cleanup. |
+| No archiso hooks | No `archiso` or `archiso_loop_mnt` token in target `/etc/mkinitcpio.conf`, `/etc/mkinitcpio.conf.d/*`, or `/etc/mkinitcpio.d/*`; `mkinitcpio-archiso` is not installed in the target pacman database; target initramfs images exist and were generated by `mkinitcpio -P` for every installed kernel after cleanup. For LUKS2, hooks pair `systemd` with `sd-encrypt` (never `udev` + `sd-encrypt`) and boot entries carry `rd.luks.name=<UUID>=cryptroot`, `root=/dev/mapper/cryptroot`, and `rootflags=subvol=@`. |
 | Valid unique machine-id | Target `/etc/machine-id` exists, is a single line matching `^[0-9a-f]{32}$`, is non-empty, is not all zeros, and differs from the live ISO machine-id (captured before copy). If `/var/lib/dbus/machine-id` exists, it matches the target machine-id. |
 | Pacman verification policy | Active target `/etc/pacman.conf` has `SigLevel = Required DatabaseOptional` (verified via target config parsing / `pacman-conf` in chroot, not just comments); zero occurrences of `TrustAll` under `/etc/pacman.conf` and `/etc/pacman.d/`; remote repositories do not relax `SigLevel`. `[lithos]` uses the real mirrorlist once hosted, never an `Optional TrustAll` placeholder. |
 | Target boot/storage config | `/etc/fstab` has valid target entries (including Btrfs subvolumes when selected); `/etc/crypttab` exists for additional encrypted volumes; selected bootloader config exists and references the target root/LUKS UUID correctly. |
 | Live state cleanup | No copied live NetworkManager profiles, `/root` shell history, or `/home/lithos`; SSH host keys were regenerated/absent as appropriate. |
-| Firewall state (installed system) | `firewalld.service` is enabled in target systemd wants; default zone configuration is the safe desktop baseline (no SSH service exposed unless user opted into SSH server). |
+| Firewall state (installed system) | `firewalld` is installed; `systemctl enable firewalld.service` was run in the target chroot and the enablement symlink exists in target systemd wants; default zone configuration is the safe desktop baseline (no SSH service exposed unless user opted into SSH server). |
 
 Implementation notes for the verifier:
 
@@ -460,13 +520,19 @@ Implementation notes for the verifier:
 
 ### 7.4 `firewalld` (ADR-0011)
 
-- On installed systems only, install `firewalld`, enable `firewalld.service`,
-  and apply a safe desktop default zone compatible with NetworkManager.
+- On installed systems only, install `firewalld`, run
+  `systemctl enable firewalld.service` inside the target chroot (never only on
+  the live host), and apply a safe desktop default zone compatible with
+  NetworkManager. The Offline ISO payload/package set must include `firewalld`
+  (add it to the offline package list during Phase 2); if unavailable, the
+  install fails explicitly.
 - Baseline: default `public` zone, allow outbound traffic and DHCP client
   leases; do not expose `ssh` or other inbound services unless the user enables
   an SSH server option (then allow `ssh` in the relevant zone). Use
   `firewall-offline-cmd` or drop-in zone XML in the target chroot so first boot
-  starts with the intended rules. The live ISO does not have to run `firewalld`.
+  starts with the intended rules. Verify the target enablement symlink and
+  first-boot `firewall-cmd --state` = `running`. The live ISO does not have to
+  run `firewalld`.
 - Verify in QEMU that `firewall-cmd --state` is `running` on the installed
   system and that no unexpected inbound service is open by default.
 

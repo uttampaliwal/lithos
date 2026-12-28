@@ -109,16 +109,23 @@ cp -L build/repo/x86_64/lithos.db build/repo/x86_64/lithos.db.sig \
       build/repo/x86_64/lithos.files build/repo/x86_64/lithos.files.sig \
       build/repo/x86_64/*.pkg.tar.* build/publish/
 
-# Use a GNUPGHOME/keyring containing the public key that signed the repo.
+# Use a GNUPGHOME/keyring containing the public key that signed the repo, and
+# pin the expected signer fingerprint (required; ambient keyring trust is not
+# enough). LITHOS_GPG_KEY can be used instead of --gpg-key.
 GNUPGHOME=/path/to/verification-keyring \
-  scripts/repo-publish-check.sh --repo-dir build/publish
+  scripts/repo-publish-check.sh --repo-dir build/publish \
+    --gpg-key 0123456789ABCDEF0123456789ABCDEF01234567
 ```
 
 The check rejects symlinks, empty files, missing or orphaned `.sig` files,
-invalid GPG signatures (including any package archive in the directory), and
-any asset `>= 2 GiB`. It requires at least one package archive and checks both
-`lithos.db`/`lithos.files` and optional `lithos.db.tar.*`/`lithos.files.tar.*`
-files if present. The signing public key must be in the active GPG keyring;
+invalid or wrong-signer GPG signatures (including any package archive in the
+directory), raw `lithos.db.tar.*`/`lithos.files.tar.*` duplicates, and any asset
+`>= 2 GiB` (the exact 2147483648-byte boundary fails). It requires at least one
+package archive, pins every signature to the exact `--gpg-key`/`LITHOS_GPG_KEY`
+fingerprint (or a subkey certified by it), and verifies `lithos.db`
+bidirectionally: every staged package archive must be listed in `lithos.db`
+and every `lithos.db` `%FILENAME%` entry must exist as a regular file in the
+staging directory. The pinned public key must be in the active GPG keyring;
 the script never creates or reads production private keys and never writes to
 the repository directory.
 
