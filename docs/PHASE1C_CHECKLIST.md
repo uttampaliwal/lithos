@@ -486,13 +486,21 @@ all nine from scratch with `scripts/repo-build.sh --clean-chroot` after wiping
 ### 1. Clean-chroot rebuild and sign the six updated packages
 
 Start from the existing signed baseline repository in `build/repo/x86_64/`
-(all nine packages at `0.2.0-1`/`1.0.0-1` plus signed metadata). Remove only
-the six obsolete `0.2.0-1` archive/signature pairs before rebuilding so stale
-files cannot be staged later; `repo-add` replaces their database entries with
-the new `0.2.0-2` archives while retaining the other three package entries.
+(all nine packages at `0.2.0-1`/`1.0.0-1` plus signed metadata). Back it up
+before deleting anything so an interrupted clean-chroot build can be rolled
+back (`rm -rf build/repo/x86_64 && cp -a build/repo/x86_64.bak build/repo/x86_64`).
+Remove only the six obsolete `0.2.0-1` archive/signature pairs before
+rebuilding so stale files cannot be staged later; `repo-add` replaces their
+database entries with the new `0.2.0-2` archives while retaining the other
+three package entries.
 
 ```bash
 export LITHOS_GPG_KEY=A47983A166F45DCE40B4F1023275A3B627D50F47
+
+# Preserve the working signed baseline before removing/rebuilding anything.
+if [[ ! -e build/repo/x86_64.bak ]]; then
+  cp -a build/repo/x86_64 build/repo/x86_64.bak
+fi
 
 for f in \
   lithos-branding-0.2.0-1-any.pkg.tar.zst \
@@ -554,6 +562,9 @@ scripts/repo-publish-check.sh --repo-dir build/publish \
 
 ### 3. Upload in safe order, verify remote metadata, then prune old assets
 
+Before uploading anything in this step, confirm the offline backup of the
+release secret key and revocation certificate is stored safely off-repo.
+
 Upload the six new package archives and their 12 signatures first, verify they
 are downloadable, then replace `lithos.db`/`lithos.files` and their signatures,
 verify the remote database contents, and only then delete the obsolete
@@ -602,6 +613,9 @@ gh release upload "$TAG" --repo "$REPO" --clobber \
 
 # Verify remote metadata matches the preflight-validated staged files and
 # still advertises all nine packages with the expected versions.
+# If GitHub's CDN briefly serves the pre-clobber metadata for ~10-30 seconds,
+# wait ~15 seconds and rerun this loop (or append "?t=$(date +%s)" to "$BASE/$f"
+# to bypass a cached response).
 for f in lithos.db lithos.db.sig lithos.files lithos.files.sig; do
   curl -fsSL "$BASE/$f" -o "/tmp/$f.remote"
   cmp "build/publish/$f" "/tmp/$f.remote"
