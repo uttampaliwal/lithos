@@ -96,6 +96,32 @@ scripts/repo-build.sh --local --repo-dir /path/to/repo/x86_64
 LITHOS_GPG_KEY=0123456789ABCDEF scripts/repo-build.sh --local
 ```
 
+### Repository publication preflight (Phase 1C)
+
+`repo-add` writes symlinks such as `lithos.db -> lithos.db.tar.gz` and
+`lithos.db.sig -> lithos.db.tar.gz.sig`. GitHub Releases serves files as flat
+filenames, does not preserve symlinks, and rejects assets of 2 GiB or larger
+(ADR-0013). Stage regular copies before publishing and check them:
+
+```bash
+mkdir -p build/publish
+cp -L build/repo/x86_64/lithos.db build/repo/x86_64/lithos.db.sig \
+      build/repo/x86_64/lithos.files build/repo/x86_64/lithos.files.sig \
+      build/repo/x86_64/*.pkg.tar.* build/publish/
+
+# Use a GNUPGHOME/keyring containing the public key that signed the repo.
+GNUPGHOME=/path/to/verification-keyring \
+  scripts/repo-publish-check.sh --repo-dir build/publish
+```
+
+The check rejects symlinks, empty files, missing or orphaned `.sig` files,
+invalid GPG signatures (including any package archive in the directory), and
+any asset `>= 2 GiB`. It requires at least one package archive and checks both
+`lithos.db`/`lithos.files` and optional `lithos.db.tar.*`/`lithos.files.tar.*`
+files if present. The signing public key must be in the active GPG keyring;
+the script never creates or reads production private keys and never writes to
+the repository directory.
+
 The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
 package lists still use only official Arch repositories, and the live ISO still
 ships `/usr/local/bin/lithpkg`. Production signing keys, `lithos-keyring`,
@@ -204,5 +230,6 @@ choose another path.
 
 ## Documentation
 
+- [Phase 2 installer design (not yet implemented)](INSTALLER_DESIGN.md)
 - [Live environment and package management](live-environment.md)
 - [Testing in QEMU](testing.md)

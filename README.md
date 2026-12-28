@@ -160,7 +160,9 @@ There is no custom installer or unattended answer file yet; review
 installs a standard Arch Linux system with the packages and settings chosen in
 its prompts; it does not yet copy the Lithos live desktop theme, `lithpkg`,
 `/etc/os-release` branding, or other live-only customizations to the target
-disk.
+disk. The planned Phase 2 Calamares installer design (Offline/Online modes,
+Btrfs/LUKS2, bootloader/snapshot strategy, and fail-closed live-cleanup
+verification) is documented in `docs/INSTALLER_DESIGN.md`.
 
 ## Building and testing
 

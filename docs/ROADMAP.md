@@ -71,10 +71,13 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > opt-in ephemeral-key signing path were exercised. The SDDM package defaults
 > `showLiveHint=false`; the live ISO enables the hint through a live-only
 > `theme.conf.user` overlay. `lithos-keyring` is a specification only pending
-> the real offline-generated public key/fingerprint. This does **not** complete
-> Phase 1: clean-chroot builds (including repo-aware `lithos-*` dependencies),
-> production GPG keys/keyring package, repo hosting/real mirrors, `[lithos]` ISO
-> integration, and live-only cleanup/canonical source flip remain pending.
+> the real offline-generated public key/fingerprint.
+> `scripts/repo-publish-check.sh` adds a Phase 1C publication preflight:
+> it rejects symlinked/empty/missing/orphaned assets, invalid GPG signatures,
+> and any asset >= 2 GiB per ADR-0013. This does **not** complete Phase 1:
+> clean-chroot builds (including repo-aware `lithos-*` dependencies),
+> production GPG keys/keyring package, repo hosting/real mirrors, `[lithos]`
+> ISO integration, and live-only cleanup/canonical source flip remain pending.
 
 ### Deliverables
 - [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git) — Batch 1B intentionally did not generate production keys; workflow documented in `packages/lithos-keyring/README.md`
@@ -105,6 +108,13 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 ## Phase 2 — Production Installer (Calamares + Btrfs/LUKS2 + Offline/Online)
 
 **Goal**: Make installing Lithos to disk genuinely match **EndeavourOS / CachyOS** — branded, reliable, safe, and carrying over full Lithos identity, desktop, tools, and defaults.
+
+> **Phase 2 design contract (not implemented):** [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)
+> specifies the planned Calamares pipeline (`settings.conf`/branding/modules),
+> Offline/Online modes, Btrfs `@/@home/@log/@pkg/@snapshots` + `zstd:3` + `noatime`,
+> LUKS2, `systemd-boot`/GRUB snapshot-rollback scope, `firewalld`, opt-in `paru`,
+> and the fail-closed post-install live-cleanup verification checks. No Phase 2
+> implementation deliverable below is complete yet; Phase 1C must finish first.
 
 ### Deliverables
 - [ ] Package `lithos-calamares` & `lithos-calamares-config` in `packages/` (or `installer/calamares/`)

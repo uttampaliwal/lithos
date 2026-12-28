@@ -82,6 +82,14 @@ local-development-only warning. Set `LITHOS_GPG_KEY` to a GPG key ID or
 fingerprint to sign package archives and the database with `repo-add -s -v`.
 No production signing key is stored in this repository.
 
+Before publishing a signed repository (for example to GitHub Releases),
+dereference the `repo-add` symlinks into a staging directory and run
+`scripts/repo-publish-check.sh --repo-dir <staging-dir>`. It verifies real
+regular files for `lithos.db`/`lithos.files` and their `.sig` files, valid GPG
+signatures on packages and metadata, no orphan signatures, and the GitHub
+Releases `< 2 GiB` per-asset limit from ADR-0013. See
+[docs/building.md](../docs/building.md#repository-publication-preflight-phase-1c).
+
 ## File-ownership rules
 
 - `lithos-branding` never packages `/usr/lib/os-release` or `/etc/os-release`

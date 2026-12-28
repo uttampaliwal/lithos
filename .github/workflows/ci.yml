@@ -39,6 +39,7 @@ jobs:
             setup.sh \
             scripts/setup-host.sh \
             scripts/repo-build.sh \
+            scripts/repo-publish-check.sh \
             iso/profiledef.sh \
             iso/airootfs/root/customize_airootfs.sh \
             iso/airootfs/usr/local/bin/lithos-install \

@@ -11,7 +11,8 @@ One-stop documentation hub for **Lithos Linux** (and the handoff plan to the fut
 | [AGENTS.md](../AGENTS.md) | Canonical rules, invariants, commands, known bugs, and Definition of Done for AI agents & contributors |
 | [ROADMAP.md](ROADMAP.md) | Master phased plan: Alpha ISO → EndeavourOS/CachyOS-grade daily driver → separate scratch Rust OS |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Full audit of current codebase + exact bugs found + target monorepo structure + migration plan + subsystem designs |
-| [DECISIONS.md](DECISIONS.md) | Architecture Decision Records (ADR-0001 to ADR-0013) explaining every major technical choice |
+| [DECISIONS.md](DECISIONS.md) | Architecture Decision Records (ADR-0001 to ADR-0014) explaining every major technical choice |
+| [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md) | Phase 2 installer design contract: Calamares Offline/Online modes, Btrfs/LUKS2, bootloaders, snapshot rollback, firewalld, opt-in paru, and fail-closed live-cleanup verification |
 | [STANDARDS.md](STANDARDS.md) | Standards for PKGBUILDs, Archiso, Bash, Python, QML, Calamares, boot/Btrfs, security, commits, and CI |
 | [AI_GUIDE.md](AI_GUIDE.md) | How to collaborate effectively with AI coding agents (session startup, prompt templates, verification matrix) |
 | [RUST_OS_BRIDGE.md](RUST_OS_BRIDGE.md) | Detailed technical roadmap for the future **from-scratch Rust OS** (separate repo, decoupled from Lithos Linux) |

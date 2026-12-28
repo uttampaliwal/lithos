@@ -13,7 +13,7 @@ This file is the **single source of truth** for AI coding agents and human contr
 | Fact | Value |
 |------|-------|
 | Project | Lithos Linux (x86_64 rolling release, `ID=lithos`, `ID_LIKE=arch`) |
-| Current stage | **Phase 0 / Alpha 0.2.0 live ISO + Phase 1 Batch 1A/1B local package pipeline** — BIOS/UEFI boot, SDDM + Plasma 6 Wayland, `lithpkg`, stock `archinstall` launcher, seven local PKGBUILDs (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-mirrorlist`) + `lithos-keyring` spec + `scripts/repo-build.sh` (clean-chroot/production-key/hosting pending; ISO not yet consuming `[lithos]`) |
+| Current stage | **Phase 0 / Alpha 0.2.0 live ISO + Phase 1 Batch 1A/1B local package pipeline + Phase 2 installer design** — BIOS/UEFI boot, SDDM + Plasma 6 Wayland, `lithpkg`, stock `archinstall` launcher, seven local PKGBUILDs (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-mirrorlist`) + `lithos-keyring` spec + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh`; Phase 2 Calamares design is documented in `docs/INSTALLER_DESIGN.md` (not implemented; clean-chroot/production-key/hosting pending; ISO not yet consuming `[lithos]`) |
 | Target stage | **EndeavourOS / CachyOS-grade daily-driver distro** — signed `[lithos]` repo, PKGBUILD-first packages, Calamares installer, Btrfs + snapshots, Welcome/Assistant tools, hardware/GPU handling, automated CI/signing/QEMU smoke tests |
 | License | `GPL-3.0-only` |
 | Canonical docs index | [docs/README.md](docs/README.md) |
@@ -27,6 +27,7 @@ This file is the **single source of truth** for AI coding agents and human contr
 | Repo layout, current bugs, target monorepo, subsystem design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Why a decision was made (don't re-litigate silently) | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Coding, packaging, security, shell/Python/QML, commit standards | [docs/STANDARDS.md](docs/STANDARDS.md) |
+| Phase 2 installer design (Calamares, Btrfs/LUKS2, cleanup checks) | [docs/INSTALLER_DESIGN.md](docs/INSTALLER_DESIGN.md) |
 | AI workflow, prompt patterns, verification matrix | [docs/AI_GUIDE.md](docs/AI_GUIDE.md) |
 | Future from-scratch Rust OS roadmap (separate project) | [docs/RUST_OS_BRIDGE.md](docs/RUST_OS_BRIDGE.md) |
 | Current build/live/test instructions | [docs/building.md](docs/building.md), [docs/live-environment.md](docs/live-environment.md), [docs/testing.md](docs/testing.md) |
@@ -39,8 +40,8 @@ This file is the **single source of truth** for AI coding agents and human contr
 
 **Always check the live repository before assuming target directories exist.**
 
-- **Current layout (monorepo)**: `iso/` (archiso profile: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`), `packages/` (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-mirrorlist` PKGBUILDs and package-local symlinks, plus `lithos-keyring` specification README), `tools/lithpkg/lithpkg.py`, `scripts/qemu-smoke.sh`, `scripts/repo-build.sh`, `scripts/setup-host.sh`, root `setup.sh` wrapper, `tests/unit/test_lithpkg.py`, `Makefile`, `docs/`.
-- **Planned subsystems (Phases 1C–2+)**: `lithos-keyring` PKGBUILD after real offline key generation, production signing/hosting, remaining `packages/` PKGBUILDs (`lithos-hooks`, etc.), `installer/` (Calamares config & modules), `configs/` (shared base config templates), plus future `tools/` apps (`lithos-welcome`, `lithos-assistant`, `lithos-doctor`) and `tests/{integration,qemu}` helpers. Local repo output lives in gitignored `build/`.
+- **Current layout (monorepo)**: `iso/` (archiso profile: `profiledef.sh`, `pacman.conf`, `packages.x86_64.minimal`, `packages.x86_64`, `airootfs/`, `grub/`, `syslinux/`), `packages/` (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-mirrorlist` PKGBUILDs and package-local symlinks, plus `lithos-keyring` specification README), `installer/README.md`, `tools/lithpkg/lithpkg.py`, `scripts/qemu-smoke.sh`, `scripts/repo-build.sh`, `scripts/repo-publish-check.sh`, `scripts/setup-host.sh`, root `setup.sh` wrapper, `tests/unit/test_lithpkg.py`, `tests/unit/test_repo_publish_check.py`, `Makefile`, `docs/` (including `docs/INSTALLER_DESIGN.md` design contract).
+- **Planned subsystems (Phases 1C–2+)**: `lithos-keyring` PKGBUILD after real offline key generation, production signing/hosting, remaining `packages/` PKGBUILDs (`lithos-hooks`, `lithos-calamares`, `lithos-calamares-config`, etc.), `installer/calamares/` (Calamares config & modules), `configs/` (shared base config templates), plus future `tools/` apps (`lithos-welcome`, `lithos-assistant`, `lithos-doctor`) and `tests/{integration,qemu}` helpers. Local repo output lives in gitignored `build/`.
 - See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-target-monorepo-structure--migration-plan) for the monorepo layout details.
 
 ### Active Uncommitted / In-Flight Build Guardrail
@@ -120,6 +121,12 @@ scripts/repo-build.sh --help
 # Regenerate .SRCINFO only when requested:
 scripts/repo-build.sh --local --srcinfo
 
+# 4b. Publication preflight (Phase 1C): pass a staging directory of dereferenced
+#     regular files signed by a key present in the active GNUPGHOME; enforces
+#     real .db/.files/.sig files, valid signatures, and < 2 GiB assets (ADR-0013)
+scripts/repo-publish-check.sh --help
+scripts/repo-publish-check.sh --repo-dir build/publish
+
 # 5. Build ISO (non-root; default VARIANT=minimal)
 make build VARIANT=minimal
 make build VARIANT=full
@@ -147,8 +154,8 @@ The config audit bugs from [docs/ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-cur
 
 1. Live-only vs. installed-system files are not fully separated yet (Phase 1C; critical before any installer copies files to disk). The SDDM live credential hint is now config-gated (`showLiveHint=false` by default; enabled only by live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`), but shared theme/skel/branding assets still live under `iso/airootfs/`.
 2. `iso/airootfs/usr/local/bin/lithpkg` is still a verbatim mirror of `tools/lithpkg/lithpkg.py`; the `lithpkg` PKGBUILD now installs `/usr/bin/lithpkg` for the future `[lithos]` repo, but the ISO switch and deletion of the live mirror remain Phase 1C.
-3. Stock `archinstall` installs plain Arch and does not carry over Lithos branding, themes, or `lithpkg` (Phase 2 Calamares installer pending).
-4. `packages/` now holds seven local PKGBUILDs (Batch 1A/1B) plus the `lithos-keyring` specification. `lithos-keyring` awaits an offline-generated public key/fingerprint; `lithos-mirrorlist` has no active mirrors; production signing/hosting, `lithos-hooks`, `installer/`, and `configs/` are not yet implemented. `iso/` is still the current ISO source of truth and does not consume `[lithos]`.
+3. Stock `archinstall` installs plain Arch and does not carry over Lithos branding, themes, or `lithpkg` (Phase 2 Calamares installer pending; design contract in `docs/INSTALLER_DESIGN.md`, no Calamares modules implemented yet).
+4. `packages/` now holds seven local PKGBUILDs (Batch 1A/1B) plus the `lithos-keyring` specification. `lithos-keyring` awaits an offline-generated public key/fingerprint; `lithos-mirrorlist` has no active mirrors; production signing/hosting, `lithos-hooks`, `installer/calamares/`, and `configs/` are not yet implemented. `scripts/repo-publish-check.sh` provides the publication preflight (real files/signatures/2 GiB limit) but no artifacts have been published. `iso/` is still the current ISO source of truth and does not consume `[lithos]`.
 5. Clean-chroot builds of the Batch 1A/1B packages via `extra-x86_64-build` still need verification on a host with working sudo/devtools chroot access (the chroot also needs repo-aware handling for `lithos-*` dependencies); local `makepkg --nodeps` builds, `namcap`, conflict checks, and an ephemeral-key signing path were verified on the host.
 6. `out.old/lithos-1.0.0-x86_64.iso` remains untouched pending explicit user confirmation before deletion.
 
