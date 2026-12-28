@@ -73,9 +73,10 @@ implemented yet.
 - **Installer access** — `lithos-install` launches `archinstall`
 - **Package pipeline foundation** — PKGBUILDs under `packages/`
   (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-  `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-mirrorlist`
-  placeholder; `lithos-keyring` spec) and `scripts/repo-build.sh` build a local
-  pacman repository; the ISO does not yet consume `[lithos]`
+  `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
+  `lithos-mirrorlist` placeholder; `lithos-keyring` spec) and
+  `scripts/repo-build.sh` build a local pacman repository; the ISO does not yet
+  consume `[lithos]` (Phase 1C checklists in `docs/PHASE1C_CHECKLIST.md`)
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -242,6 +243,7 @@ lithos/
 │   ├── lithos-sddm-theme/         # Qt6 SDDM theme (showLiveHint=false default)
 │   ├── lithos-plymouth-theme/     # Plymouth boot splash theme
 │   ├── lithos-desktop-kde/        # Plasma 6 meta-package + Look-and-Feel
+│   ├── lithos-hooks/              # Guarded Plymouth/systemd-boot pacman hooks
 │   ├── lithos-mirrorlist/         # placeholder /etc/pacman.d/lithos-mirrorlist
 │   └── lithos-keyring/            # specification pending real public key
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
@@ -250,7 +252,8 @@ lithos/
 │   ├── repo-build.sh              # Build local packages + repo-add DB
 │   └── setup-host.sh              # Arch build dependency setup
 ├── tests/unit/test_lithpkg.py     # Offline lithpkg pytest suite
-├── docs/                          # Building, live environment, and QEMU testing guides
+├── tests/unit/test_lithos_hooks.py # Offline hook-script pytest suite
+├── docs/                          # Building, Phase 1C checklists, live environment, and QEMU testing guides
 ├── Makefile                       # Checks, unit tests, build, ISO info, QEMU tests, clean
 ├── setup.sh                       # Compatibility wrapper for scripts/setup-host.sh
 ├── LICENSE                        # GNU GPL v3.0-only

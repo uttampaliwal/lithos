@@ -62,13 +62,17 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 **Goal**: Stop shipping installed-system files as loose `iso/airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
 
-> **Batch 1A/1B progress (local repo pipeline + 7 initial PKGBUILDs + keyring spec):**
+> **Batch 1A/1B + Phase 1C prep progress (local repo pipeline + 8 initial PKGBUILDs + keyring spec):**
 > `packages/lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-> `lithos-plymouth-theme`, `lithos-desktop-kde`, and `lithos-mirrorlist`
-> (placeholder with no active `Server` lines) plus `scripts/repo-build.sh`
-> exist. Local builds (`makepkg --nodeps --noconfirm`) populate an unsigned
-> `build/repo/x86_64/` database; `namcap`, package file-conflict checks, and the
-> opt-in ephemeral-key signing path were exercised. The SDDM package defaults
+> `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, and
+> `lithos-mirrorlist` (placeholder with no active `Server` lines) plus
+> `scripts/repo-build.sh` exist. Local builds (`makepkg --nodeps --noconfirm`)
+> populate an unsigned `build/repo/x86_64/` database; `namcap`, package
+> file-conflict checks, and the opt-in ephemeral-key signing path were
+> exercised. `lithos-hooks` provides only genuinely needed first-party hooks
+> (guarded Plymouth theme activation and systemd-boot ESP refresh) without
+> duplicating upstream mkinitcpio/snap-pac/GRUB hooks; its unit tests are under
+> `tests/unit/test_lithos_hooks.py`. The SDDM package defaults
 > `showLiveHint=false`; the live ISO enables the hint through a live-only
 > `theme.conf.user` overlay. `lithos-keyring` is a specification only pending
 > the real offline-generated public key/fingerprint.
@@ -76,8 +80,10 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > it requires a pinned signer fingerprint, rejects symlinked/empty/missing/
 > orphaned assets and raw `.tar.*` metadata duplicates, verifies bidirectional
 > `lithos.db` <-> archive consistency, and rejects any asset >= 2 GiB per
-> ADR-0013. This does **not** complete Phase 1:
-> clean-chroot builds (including repo-aware `lithos-*` dependencies),
+> ADR-0013. Actionable Phase 1C checklists for the canonical-source flip,
+> repo-aware clean-chroot builds, and `[lithos]` ISO wiring are in
+> [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). This does **not** complete
+> Phase 1: clean-chroot builds (including repo-aware `lithos-*` dependencies),
 > production GPG keys/keyring package, repo hosting/real mirrors, `[lithos]`
 > ISO integration, and live-only cleanup/canonical source flip remain pending.
 
@@ -92,12 +98,12 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - [x] `lithos-desktop-kde` (meta-package + Plasma 6 Look-and-Feel + sane default configs) — Batch 1B
   - [x] `lithos-skel` (shared clean dotfiles installed to `/etc/skel`) — Batch 1A, deployed from `/usr/share/lithos/skel/`
   - [x] `lithpkg` (canonical CLI package replacing the `iso/airootfs/usr/local/bin/lithpkg` mirror) — Batch 1A package; ISO switch pending Phase 1C
-  - [ ] `lithos-hooks` (pacman hooks: kernel/mkinitcpio/grub/snapshot hooks, clean cache notices)
+  - [x] `lithos-hooks` (minimal first-party pacman hooks: guarded Plymouth theme activation and systemd-boot ESP refresh; upstream mkinitcpio/snap-pac/GRUB hooks stay package-owned) — local package with unit tests; clean-chroot/publication verification remains under the checklist below
 - [x] Implement `scripts/repo-build.sh` (clean chroot build with `pkgctl` / `devtools` `extra-x86_64-build`, `namcap` check, GPG sign, `repo-add -s -v`); local builds and ephemeral-key signing verified
-- [ ] Verify clean-chroot builds with `extra-x86_64-build`, including repo-aware handling for local `lithos-*` dependencies
+- [ ] Verify clean-chroot builds with `extra-x86_64-build`, including repo-aware handling for local `lithos-*` dependencies (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh))
 - [ ] Host `[lithos]` repo (initial: GitHub Releases for repository artifacts and metadata per ADR-0013, with an external mirror/object-storage plan for ISOs because GitHub Releases caps assets at 2 GiB and the minimal ISO already exceeds that)
-- [ ] Update `iso/pacman.conf` and `iso/packages.x86_64.*` to install Lithos components **from `[lithos]`**
-- [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner) and flip canonical shared assets into `packages/`/`configs/`
+- [ ] Update `iso/pacman.conf` and `iso/packages.x86_64.*` to install Lithos components **from `[lithos]`** (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#3-lithos-iso-wiring-and-verification))
+- [ ] Strictly isolate `iso/airootfs/` to **live-only** overlays (live user, `NOPASSWD` sudo, `pacman-init`, archiso hooks, live SDDM banner) and flip canonical shared assets into `packages/`/`configs/` (checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#1-canonical-source-flip-isoairootfs-becomes-live-only))
 
 ### Exit Gate
 - Every Lithos-branded file on a system comes from an installed pacman package (`pacman -Qo`)

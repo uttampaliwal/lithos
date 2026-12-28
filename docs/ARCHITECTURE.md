@@ -48,7 +48,7 @@ These issues were identified directly by inspecting the current repository files
 | 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Partially fixed** (Batch 1A): `packages/lithpkg/PKGBUILD` installs `/usr/bin/lithpkg`; ISO still ships the live mirror until Phase 1C |
 | 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B): CI JSON/TOML validation, shellcheck, offline `lithpkg` unit tests, QEMU smoke script, `iso/` monorepo layout, seven local PKGBUILDs + `lithos-keyring` spec + `scripts/repo-build.sh` added; production signing/hosting and ISO integration remain Phase 1C |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C prep): CI JSON/TOML validation, shellcheck, offline `lithpkg`/package-hook unit tests, QEMU smoke script, `iso/` monorepo layout, eight local PKGBUILDs (including `lithos-hooks`) + `lithos-keyring` spec + `scripts/repo-build.sh` + Phase 1C checklists added; production signing/hosting and ISO integration remain Phase 1C |
 
 ---
 
@@ -125,22 +125,28 @@ flowchart TD
 **Phase 0 status**: The archiso profile now lives under `iso/` and host setup
 lives at `scripts/setup-host.sh` (the root `setup.sh` remains a thin wrapper).
 
-**Phase 1 Batch 1A/1B status**: `packages/` now contains `lithpkg`,
-`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-`lithos-plymouth-theme`, `lithos-desktop-kde`, and `lithos-mirrorlist`
-(placeholder, no active mirrors), plus the `lithos-keyring` specification.
-`scripts/repo-build.sh` builds them into an unsigned local repo for development
-and supports optional signing with an external `LITHOS_GPG_KEY`;
+**Phase 1 Batch 1A/1B + Phase 1C prep status**: `packages/` now contains
+`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
+`lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, and
+`lithos-mirrorlist` (placeholder, no active mirrors), plus the
+`lithos-keyring` specification. `lithos-hooks` supplies only first-party hooks
+not owned upstream: guarded Plymouth theme activation (install/upgrade of
+`lithos-plymouth-theme`) and guarded systemd-boot ESP refresh on `systemd`
+upgrades; upstream mkinitcpio/snap-pac/GRUB hooks remain package-owned.
+`scripts/repo-build.sh` builds all packages into an unsigned local repo for
+development and supports optional signing with an external `LITHOS_GPG_KEY`;
 `scripts/repo-publish-check.sh` is the publication preflight for dereferenced
 flat files/signatures, requiring a pinned signer fingerprint, bidirectional
 `lithos.db` <-> archive consistency, rejects raw `.tar.*` duplicates, and
 enforces `< 2 GiB` assets. The SDDM package defaults `showLiveHint=false`; only
 the live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`
 enables the live credential hint. Production keys/hosting, `lithos-keyring`
-packaging, `lithos-hooks`, `installer/calamares/`, and `configs/` remain
-pending; the Phase 2 installer design contract is in
-[INSTALLER_DESIGN.md](INSTALLER_DESIGN.md). The ISO still uses `iso/airootfs/`
-until Phase 1C, which also flips canonical shared assets into
+packaging, `installer/calamares/`, and `configs/` remain pending; the Phase 2
+installer design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md).
+Actionable checklists for the canonical-source flip, repo-aware clean-chroot
+builds, and `[lithos]` ISO wiring are in
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). The ISO still uses
+`iso/airootfs/` until Phase 1C, which also flips canonical shared assets into
 `packages/`/`configs/` so `iso/airootfs/` becomes strictly live-only.
 
 ```text
@@ -220,6 +226,7 @@ lithos/
     ├── STANDARDS.md
     ├── AI_GUIDE.md
     ├── RUST_OS_BRIDGE.md
+    ├── PHASE1C_CHECKLIST.md
     ├── building.md
     ├── live-environment.md
     └── testing.md

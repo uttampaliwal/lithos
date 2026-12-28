@@ -44,7 +44,9 @@ jobs:
             iso/airootfs/root/customize_airootfs.sh \
             iso/airootfs/usr/local/bin/lithos-install \
             scripts/qemu-smoke.sh \
-            packages/lithos-branding/lithos-os-release
+            packages/lithos-branding/lithos-os-release \
+            packages/lithos-hooks/lithos-plymouth-theme \
+            packages/lithos-hooks/lithos-systemd-boot
 
       - name: Validate JSON and TOML dotfiles
         run: |

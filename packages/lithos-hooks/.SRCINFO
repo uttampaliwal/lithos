@@ -1,0 +1,22 @@
+pkgbase = lithos-hooks
+	pkgdesc = Minimal first-party Lithos pacman hooks for installed systems
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/uttampaliwal/lithos
+	arch = any
+	license = GPL-3.0-only
+	depends = bash
+	depends = awk
+	optdepends = plymouth: activate the lithos Plymouth theme on theme install or upgrade
+	optdepends = systemd: refresh systemd-boot on systemd upgrades when systemd-boot is installed
+	optdepends = mkinitcpio: rebuild the initramfs when activating the Lithos Plymouth theme
+	source = lithos-plymouth-theme
+	source = lithos-plymouth-theme.hook
+	source = lithos-systemd-boot
+	source = lithos-systemd-boot.hook
+	sha256sums = 1cb3baa1230c726dc070bc8a26b7343902f13cffc4f3c1338e62cf4ea7c57ee3
+	sha256sums = e47802f0bb121a4011d8ca3524a47486892d05f5c4a50a34ba92acc839cd2c7c
+	sha256sums = c9cbc3e43155c40f508f1281fba033d27b3edfa6c0ddbc0e4fcf9dee4889d27f
+	sha256sums = 883b37f6b47d7558d3a8a67b6ea73bf9d6eccfa090e2bb2750ec703019a4394f
+
+pkgname = lithos-hooks

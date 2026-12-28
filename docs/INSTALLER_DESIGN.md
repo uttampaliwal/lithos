@@ -189,7 +189,7 @@ perform these operations in the target chroot (the same checks run again in
    (kernel such as `linux-lts`, browser, development tools, office, gaming,
    extra fonts/codecs). The default profile always includes the Lithos packages:
    `lithos-branding`, `lithos-skel`, `lithos-desktop-kde`,
-   `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-hooks` (once shipped),
+   `lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-hooks`,
    `lithos-mirrorlist`, `lithos-keyring`, `lithpkg`, and supporting Plasma 6
    packages.
 2. Before `pacstrap`/package installation, initialize the live keyring (the

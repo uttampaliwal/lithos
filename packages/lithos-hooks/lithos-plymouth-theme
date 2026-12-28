@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Select or refresh the Lithos Plymouth theme without overriding an explicit
+# different user selection.
+set -eu
+
+conf=${LITHOS_PLYMOUTH_CONF:-/etc/plymouth/plymouthd.conf}
+theme_dir=${LITHOS_PLYMOUTH_THEME_DIR:-/usr/share/plymouth/themes/lithos}
+preset_dir=${LITHOS_MKINITCPIO_PRESET_DIR:-/etc/mkinitcpio.d}
+theme_name=lithos
+
+if ! command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    exit 0
+fi
+if [ ! -r "$theme_dir/lithos.plymouth" ]; then
+    exit 0
+fi
+
+current=
+if [ -e "$conf" ]; then
+    [ -r "$conf" ] || exit 0
+    current=$(awk '
+        /^[[:space:]]*#/ { next }
+        /^[[:space:]]*\[/ {
+            section = $0
+            gsub(/^[[:space:]]*\[|\][[:space:]]*$/, "", section)
+            next
+        }
+        section == "Daemon" && $0 ~ /^[[:space:]]*Theme[[:space:]]*=/ {
+            value = $0
+            sub(/^[^=]*=/, "", value)
+            sub(/[[:space:]]*#.*$/, "", value)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+            print value
+            exit
+        }
+    ' "$conf")
+fi
+
+# Respect a deliberate non-Lithos theme selection on install and upgrade.
+if [ -n "$current" ] && [ "$current" != "$theme_name" ]; then
+    exit 0
+fi
+
+has_preset=0
+for preset in "$preset_dir"/*.preset; do
+    if [ -f "$preset" ]; then
+        has_preset=1
+        break
+    fi
+done
+
+if [ "$has_preset" -eq 1 ] && command -v mkinitcpio >/dev/null 2>&1; then
+    plymouth-set-default-theme -R "$theme_name"
+else
+    plymouth-set-default-theme "$theme_name"
+fi
