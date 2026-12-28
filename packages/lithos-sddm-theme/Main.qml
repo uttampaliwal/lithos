@@ -41,6 +41,7 @@ Rectangle {
 
     readonly property string backgroundSource: configString("background", "background.png")
     readonly property string logoSource: configString("logo", "logo.png")
+    readonly property string logoSmallSource: configString("logoSmall", "logo-small.png")
     readonly property string accentValue: configString("accentColor", "#00d9ff")
     readonly property bool showLiveHint: configBool("showLiveHint", false)
     readonly property string subtitleText: configString("subtitle", "LITHOS LINUX")
@@ -161,12 +162,13 @@ Rectangle {
         spacing: 14
 
         Image {
-            source: root.resolveAsset(root.logoSource, "logo.png")
-            Layout.preferredWidth: 42
-            Layout.preferredHeight: 42
+            // 32 px micro icon: marks below 48 px omit the terracotta seam.
+            source: root.resolveAsset(root.logoSmallSource, "logo-small.png")
+            Layout.preferredWidth: 32
+            Layout.preferredHeight: 32
             Layout.alignment: Qt.AlignVCenter
             fillMode: Image.PreserveAspectFit
-            smooth: true
+            smooth: false
         }
 
         ColumnLayout {
