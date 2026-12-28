@@ -75,8 +75,10 @@ implemented yet.
   (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
   `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
   `lithos-mirrorlist` placeholder; `lithos-keyring` spec) and
-  `scripts/repo-build.sh` build a local pacman repository; the ISO does not yet
-  consume `[lithos]` (Phase 1C checklists in `docs/PHASE1C_CHECKLIST.md`)
+  `scripts/repo-build.sh` (dependency-ordered `--dry-run` planning and local
+  dependency `-I` injection into clean-chroot copies) build a local pacman
+  repository; the ISO does not yet consume `[lithos]` (Phase 1C checklists in
+  `docs/PHASE1C_CHECKLIST.md`)
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -177,6 +179,7 @@ around `scripts/setup-host.sh`) installs `archiso`, QEMU (`qemu-desktop`), OVMF
 ```bash
 make check
 make test-unit
+scripts/repo-build.sh --dry-run     # dependency order + clean-chroot -I plan
 make repo-build REPO_ARGS=--local   # local repo in build/repo/x86_64 (makepkg --nodeps; no sudo)
 make build VARIANT=minimal
 make iso-info
@@ -184,9 +187,9 @@ make test-bios
 make test-efi
 ```
 
-`make test-unit` runs the offline `lithpkg` pytest suite (requires `pytest`);
-`make check` also runs it when `pytest` is installed and skips it with a notice
-otherwise.
+`make test-unit` runs the offline `lithpkg`, hooks, repo-build, and
+publication-check pytest suites (requires `pytest`); `make check` also runs them
+when `pytest` is installed and skips them with a notice otherwise.
 
 For automated headless boot verification, build an ISO with a serial console
 and run the smoke test in BIOS or UEFI mode:
@@ -253,6 +256,7 @@ lithos/
 │   └── setup-host.sh              # Arch build dependency setup
 ├── tests/unit/test_lithpkg.py     # Offline lithpkg pytest suite
 ├── tests/unit/test_lithos_hooks.py # Offline hook-script pytest suite
+├── tests/unit/test_repo_build.py  # Offline repo-build planning/dependency tests
 ├── docs/                          # Building, Phase 1C checklists, live environment, and QEMU testing guides
 ├── Makefile                       # Checks, unit tests, build, ISO info, QEMU tests, clean
 ├── setup.sh                       # Compatibility wrapper for scripts/setup-host.sh

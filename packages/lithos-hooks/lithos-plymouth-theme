@@ -1,12 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Select or refresh the Lithos Plymouth theme without overriding an explicit
-# different user selection.
+# Select or refresh the Lithos Plymouth theme configuration without overriding
+# an explicit different user selection. This runs before mkinitcpio's
+# 90-mkinitcpio-install.hook, which performs the initramfs rebuild once after
+# the selection is written.
 set -eu
 
 conf=${LITHOS_PLYMOUTH_CONF:-/etc/plymouth/plymouthd.conf}
 theme_dir=${LITHOS_PLYMOUTH_THEME_DIR:-/usr/share/plymouth/themes/lithos}
-preset_dir=${LITHOS_MKINITCPIO_PRESET_DIR:-/etc/mkinitcpio.d}
 theme_name=lithos
 
 if ! command -v plymouth-set-default-theme >/dev/null 2>&1; then
@@ -42,16 +43,7 @@ if [ -n "$current" ] && [ "$current" != "$theme_name" ]; then
     exit 0
 fi
 
-has_preset=0
-for preset in "$preset_dir"/*.preset; do
-    if [ -f "$preset" ]; then
-        has_preset=1
-        break
-    fi
-done
-
-if [ "$has_preset" -eq 1 ] && command -v mkinitcpio >/dev/null 2>&1; then
-    plymouth-set-default-theme -R "$theme_name"
-else
-    plymouth-set-default-theme "$theme_name"
-fi
+# Do not pass -R: mkinitcpio's 90-mkinitcpio-install.hook rebuilds the initramfs
+# once from this package's usr/lib/initcpio/* path trigger. Calling -R here
+# would duplicate that rebuild in the same transaction.
+plymouth-set-default-theme "$theme_name"

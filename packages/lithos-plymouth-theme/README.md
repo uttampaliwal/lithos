@@ -17,12 +17,21 @@ sudo plymouth-set-default-theme -R lithos
 ```
 
 That updates `Theme=lithos` in `/etc/plymouth/plymouthd.conf` and rebuilds the
-initramfs. The `lithos-hooks` package also ships a guarded pacman hook that
-selects the `lithos` theme on install/upgrade when no different explicit user
-theme is configured, and rebuilds the initramfs with
-`plymouth-set-default-theme -R lithos` only when `mkinitcpio` and presets are
-present. The live ISO keeps its own `/etc/plymouth/plymouthd.conf` overlay
-until Phase 1C switches the ISO to install this package from `[lithos]`.
+initramfs. The `lithos-hooks` package also ships a guarded pacman hook at
+`80-lithos-plymouth-theme.hook` that selects the `lithos` theme on
+install/upgrade when no different explicit user theme is configured. It only
+writes the theme selection and does not rebuild the initramfs itself.
+
+Instead, this package installs a trigger-only mkinitcpio install hook at
+`/usr/lib/initcpio/install/lithos-plymouth-theme`. That file matches
+mkinitcpio's `90-mkinitcpio-install.hook` path trigger (`usr/lib/initcpio/*`),
+so the upstream hook rebuilds the initramfs exactly once, after the priority-80
+theme-selection hook has run, on every install or upgrade of this package. This
+avoids duplicate initramfs rebuilds in transactions that also install or
+upgrade `plymouth` or a kernel.
+
+The live ISO keeps its own `/etc/plymouth/plymouthd.conf` overlay until
+Phase 1C switches the ISO to install this package from `[lithos]`.
 
 ## Source layout
 

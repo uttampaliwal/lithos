@@ -9,13 +9,15 @@ arch=('any')
 url="https://github.com/uttampaliwal/lithos"
 license=('GPL-3.0-only')
 # Runtime splash theme loaded by Plymouth; namcap cannot infer this from assets.
-depends=('plymouth')
+# bash is needed by the mkinitcpio install hook's shebang (also pulled by plymouth).
+depends=('plymouth' 'bash')
 source=(
     'box.png'
     'bullet.png'
     'entry.png'
     'lithos.plymouth'
     'lithos.script'
+    'lithos-plymouth-theme.mkinitcpio'
     'lock.png'
     'logo.png'
     'progress_bar.png'
@@ -28,6 +30,7 @@ sha256sums=(
     '95f64a7b8cb3ca4808446f5da409863c05a39a8cfa316324eeb762c2d0f4067a'
     '3dc56b5da8a642135997e0455b5aac478cfe7c72e3efeab3ec32ec9ac891fbe6'
     '4c8ddc69b7649f84e6dd01b1d540bea345226777ff8ad4d567626cdf150d6377'
+    'c169bba191e71835d748237d181b9cfd6f8bc353db67262b098def4d15ae2cb0'
     '0bba80f70d3cad0983f1c3c35a14961d7c7b09e397370f4e3cd22aac9388be26'
     'd5bd88fbfa272cd779884898266e4e3270d4cfb7b89c94f7c964121a2d4efe18'
     '5b44a945bf050c7083445326ac0856cfa8ae399aeefe2b10c0d11bffac836cc8'
@@ -56,4 +59,8 @@ package() {
         "$pkgdir/usr/share/plymouth/themes/lithos/progress_box.png"
     install -Dm0644 "$srcdir/wordmark.png" \
         "$pkgdir/usr/share/plymouth/themes/lithos/wordmark.png"
+    # Trigger-only hook: makes mkinitcpio's 90-mkinitcpio-install.hook rebuild
+    # the initramfs once when this theme package is installed or upgraded.
+    install -Dm0644 "$srcdir/lithos-plymouth-theme.mkinitcpio" \
+        "$pkgdir/usr/lib/initcpio/install/lithos-plymouth-theme"
 }
