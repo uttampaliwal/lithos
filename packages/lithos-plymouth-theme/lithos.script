@@ -150,6 +150,9 @@ fun display_normal_callback ()
 fun display_password_callback (prompt, bullets)
 {
     global.status = "password";
+    # Keep the centered password dialog clear of the larger Riven Crest marks.
+    logo.sprite.SetOpacity(0);
+    wordmark.sprite.SetOpacity(0);
     if (!global.dialog)
         dialog_setup();
     else
