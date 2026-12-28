@@ -92,7 +92,7 @@ To change an **Accepted** decision, add a new ADR that supersedes it rather than
 - **Status**: Accepted
 - **Context**: Lithos needs low-cost initial hosting for signed `[lithos]` repository artifacts, checksums, and release metadata, but GitHub Releases imposes a **2 GiB per-asset limit**. The current minimal ISO already exceeds that limit at roughly 2.1 GiB.
 - **Decision**: Use **GitHub Releases** for initial repository packages, metadata, checksums, and signatures. Do **not** assume full ISO assets can be hosted there: plan an external HTTPS mirror/object-storage/CDN path (for example Cloudflare R2 or a static mirror) or verified split/compressed delivery before public ISO releases.
-- **Consequences**: Phase 1/6 release tooling must check asset sizes against the 2 GiB limit, keep checksums and signatures published with release notes, and never publish truncated assets. GitHub Releases remains suitable for smaller repository artifacts and metadata.
+- **Consequences**: Phase 1/6 release tooling must check asset sizes against the 2 GiB limit, keep checksums and signatures published with release notes, and never publish truncated assets. GitHub Releases serves assets as flat filenames under `.../releases/download/<tag>/` (no nested `/$repo/os/$arch` paths) and does not preserve symlinks, so repo publication must upload regular-file copies of `lithos.db`/`lithos.files` and signatures and point the mirrorlist at the flat URL (or use a static/object-storage mirror for nested paths). GitHub Releases remains suitable for smaller repository artifacts and metadata.
 
 ## ADR-0014: Phase 1 Local-Repo Packaging Boundaries (Batch 1B)
 - **Status**: Accepted

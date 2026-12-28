@@ -93,10 +93,11 @@ check: ## Run static checks (shell/Python/PKGBUILD/GRUB/QML/package lists/versio
 		os_version=$$(sed -n 's/^VERSION_ID="\([^"]*\)"$$/\1/p' packages/lithos-branding/os-release); \
 		live_os_version=$$(sed -n 's/^IMAGE_VERSION=\(.*\)$$/\1/p' iso/airootfs/root/customize_airootfs.sh); \
 		live_pretty_version=$$(sed -n 's/^PRETTY_NAME="Lithos Linux \([^"]*\)"$$/\1/p' iso/airootfs/root/customize_airootfs.sh); \
+		live_sddm_subtitle_version=$$(sed -n 's/^subtitle=.*v\([0-9][0-9.]*\)$$/\1/p' iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user); \
 		branding_version=$$(python3 -c 'import json; print(json.load(open("packages/lithos-branding/branding.json"))["version"])'); \
 		branding_pkgver=$$(sed -n 's/^pkgver=//p' packages/lithos-branding/PKGBUILD); \
-		if [ "$$iso_version" != "$(VERSION)" ] || [ "$$os_version" != "$(VERSION)" ] || [ "$$live_os_version" != "$(VERSION)" ] || [ "$$live_pretty_version" != "$(VERSION)" ] || [ "$$branding_version" != "$(VERSION)" ] || [ "$$branding_pkgver" != "$(VERSION)" ]; then \
-			echo "Version mismatch: Makefile=$(VERSION) iso/profiledef.sh=$$iso_version os-release=$$os_version live IMAGE_VERSION=$$live_os_version live PRETTY_NAME=$$live_pretty_version branding.json=$$branding_version lithos-branding/PKGBUILD=$$branding_pkgver" >&2; \
+		if [ "$$iso_version" != "$(VERSION)" ] || [ "$$os_version" != "$(VERSION)" ] || [ "$$live_os_version" != "$(VERSION)" ] || [ "$$live_pretty_version" != "$(VERSION)" ] || [ "$$live_sddm_subtitle_version" != "$(VERSION)" ] || [ "$$branding_version" != "$(VERSION)" ] || [ "$$branding_pkgver" != "$(VERSION)" ]; then \
+			echo "Version mismatch: Makefile=$(VERSION) iso/profiledef.sh=$$iso_version os-release=$$os_version live IMAGE_VERSION=$$live_os_version live PRETTY_NAME=$$live_pretty_version live SDDM subtitle=$$live_sddm_subtitle_version branding.json=$$branding_version lithos-branding/PKGBUILD=$$branding_pkgver" >&2; \
 			exit 1; \
 		fi; \
 		if command -v grub-script-check >/dev/null 2>&1; then \

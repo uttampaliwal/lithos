@@ -104,6 +104,8 @@ defaults to `showLiveHint=false`; the live ISO enables the live credential hint
 with the live-only
 `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` overlay. Distro
 versions stay synced in `Makefile`, `iso/profiledef.sh`,
+`iso/airootfs/root/customize_airootfs.sh`,
+`iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
 `packages/lithos-branding/os-release`, and
 `packages/lithos-branding/branding.json`; `make check` verifies this.
 

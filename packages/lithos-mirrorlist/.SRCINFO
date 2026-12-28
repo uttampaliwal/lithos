@@ -7,6 +7,6 @@ pkgbase = lithos-mirrorlist
 	license = GPL-3.0-only
 	backup = etc/pacman.d/lithos-mirrorlist
 	source = lithos-mirrorlist
-	sha256sums = ca805fef86f05b3fcc56fa57cf1f361d1bc43d15131683cc7d0eba8c1dce7995
+	sha256sums = 5e952855623b41b7c3b5903d30074230b49ceb9e0c31df8d795edc89426d782f
 
 pkgname = lithos-mirrorlist

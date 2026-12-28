@@ -266,6 +266,8 @@ lithos/
   `packages/lithos-skel/`.
 - **ISO metadata**: edit `iso_name`, `iso_label`, `iso_version`, `iso_publisher`,
   and `install_dir` in `iso/profiledef.sh`; keep `Makefile`,
+  `iso/airootfs/root/customize_airootfs.sh`,
+  `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
   `packages/lithos-branding/os-release`, and
   `packages/lithos-branding/branding.json` in sync (`make check` verifies).
 - **Live configuration**: edit `iso/airootfs/root/customize_airootfs.sh` and

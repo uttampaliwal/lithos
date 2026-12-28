@@ -72,6 +72,7 @@ a repo-aware chroot and remain unverified on this host.
 PKGBUILD` when installed, and verifies distro version sync across
 `Makefile`, `iso/profiledef.sh`,
 `iso/airootfs/root/customize_airootfs.sh`,
+`iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
 `packages/lithos-branding/os-release`,
 `packages/lithos-branding/branding.json`, and
 `packages/lithos-branding/PKGBUILD`.

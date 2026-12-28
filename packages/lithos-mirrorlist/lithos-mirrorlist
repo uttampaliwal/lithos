@@ -3,8 +3,17 @@
 # No public [lithos] mirrors are configured yet. Production signing,
 # lithos-keyring, and repository hosting are pending Phase 1C.
 #
-# After official HTTPS mirror hosting is live, add one or more real mirrors:
-#   Server = https://<official-lithos-mirror>/lithos/$repo/os/$arch
+# Hosting notes (ADR-0013):
+# - Static/object-storage mirrors can use a nested path such as:
+#     Server = https://<official-lithos-mirror>/lithos/$repo/os/$arch
+# - GitHub Releases serves assets as flat filenames under
+#     https://github.com/<owner>/<repo>/releases/download/<tag>/
+#   It does not support /$repo/os/$arch nesting and does not preserve symlinks.
+#   For GitHub Releases hosting, upload regular-file copies of lithos.db,
+#   lithos.db.sig, lithos.files, and lithos.files.sig (never only symlinks of
+#   lithos.db/lithos.files) and use the flat release URL as the Server base.
+#   For example, with a release tag named repo-$arch:
+#     Server = https://github.com/uttampaliwal/lithos/releases/download/repo-$arch
 #
 # This file intentionally contains no active Server lines so pacman never
 # contacts a nonexistent or placeholder mirror.

@@ -47,6 +47,8 @@ Provide the repository maintainer with:
 
 1. `lithos.gpg` (binary public export of the master key and signing subkey).
 2. `MASTER_FPR` and `SIGNING_FPR` (40 uppercase hex characters each).
+   `MASTER_FPR` goes into `lithos-trusted` as `MASTER_FPR:4:` so subkey
+   rotation remains seamless; `SIGNING_FPR` is for verification/documentation.
 3. Confirmed key validity/user IDs and desired trusted key list.
 
 Do not send the private key, passphrase, or revocation certificate.
@@ -57,15 +59,46 @@ Example layout for `packages/lithos-keyring/`:
 
 - `lithos.gpg` — public key(s), installed to
   `/usr/share/pacman/keyrings/lithos.gpg`.
-- `lithos-trusted` — `pacman-key` ownertrust lines for the primary and/or
-  signing fingerprint(s), format `40CHARFINGERPRINT:4:` (one per line).
+- `lithos-trusted` — `pacman-key` ownertrust lines. Put the offline master
+  key fingerprint in this file, format `MASTER_FPR:4:` (40 uppercase hex
+  characters followed by `:4:`). Locally signing the certify-only master key
+  means signing-subkey rotations under the same master continue to validate
+  without replacing the trusted file; do **not** list only `SIGNING_FPR:4:` or
+  subkey rotation will break existing users' trust.
 - `lithos-revoked` — revoked fingerprints (initially empty/comments only;
   append fingerprints whenever a key is revoked).
-- `lithos-keyring.install` — run `pacman-key --populate lithos` after install
-  and upgrade when `pacman-key` is available.
+- `lithos-keyring.install` — similar to `archlinux-keyring`'s scriptlet: define
+  a `populate_lithos()` helper that calls `usr/bin/pacman-key -l >/dev/null
+  2>&1` first and only then runs `usr/bin/pacman-key --populate lithos`; guard
+  both `post_install` (check `[ -x usr/bin/pacman-key ]`) and `post_upgrade`
+  calls. Relative in-chroot paths and the `-l` check prevent failures when a
+  keyring has not been initialized yet (for example during `pacstrap`).
 - `PKGBUILD` — `depends=('pacman')`, `arch=('any')`, `backup=()`, installs the
   three keyring files under `/usr/share/pacman/keyrings/` plus the install
   scriptlet; `.SRCINFO` generated with `scripts/repo-build.sh --local --srcinfo`.
+
+Sketch of the install scriptlet (use the real `lithos` name in place of
+`archlinux` in `populate_lithos`):
+
+```sh
+#!/bin/sh
+
+populate_lithos() {
+	if usr/bin/pacman-key -l >/dev/null 2>&1; then
+		usr/bin/pacman-key --populate lithos
+	fi
+}
+
+post_install() {
+	if [ -x usr/bin/pacman-key ]; then
+		populate_lithos
+	fi
+}
+
+post_upgrade() {
+	populate_lithos
+}
+```
 
 Once packaged, users (and the live/installer keyring setup) load the keyring
 with:
