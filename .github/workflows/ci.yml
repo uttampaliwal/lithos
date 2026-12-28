@@ -74,7 +74,10 @@ jobs:
           PY
 
       - name: Run unit tests
-        run: make test-unit
+        run: |
+          # makepkg and scripts/repo-build.sh refuse to run as root; reuse the
+          # writable copy owned by the unprivileged builder user.
+          su - builder -c 'cd /tmp/lithos-src && make test-unit'
 
 # Future jobs (Phase 0/1/6 — see docs/ROADMAP.md):
 # - package-build: clean chroot PKGBUILD build + namcap for packages/*
