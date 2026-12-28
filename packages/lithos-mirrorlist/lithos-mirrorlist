@@ -1,7 +1,7 @@
 # Lithos package repository mirrorlist
 #
-# No public [lithos] mirrors are configured yet. Production signing,
-# lithos-keyring, and repository hosting are pending Phase 1C.
+# No public [lithos] mirrors are configured yet. Production signing/offline
+# key custody and repository hosting are pending Phase 1C.
 #
 # Hosting notes (ADR-0013):
 # - Static/object-storage mirrors can use a nested path such as:

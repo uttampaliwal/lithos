@@ -1,119 +1,152 @@
-# lithos-keyring (specification only)
+# lithos-keyring
 
-**Status: pending production key generation. No PKGBUILD or public key is
-committed yet.** The repository must never contain private keys, revocation
-certificates, passphrases, or placeholder/dev public keys.
+Public pacman keyring package for the signed `[lithos]` repository.
 
-## Required user action
+Only public keyring material is committed to this repository. Private keys,
+passphrases, and revocation certificates must remain offline and must never be
+committed or shared. The package is built and tested, while `[lithos]` hosting,
+`lithos-mirrorlist` URLs, and ISO wiring remain Phase 1C work.
 
-Generate and back up the real Lithos release key **offline** (air-gapped
-machine or dedicated offline environment), then provide only the exported
-public key and its 40-hex fingerprint.
+## Release key
 
-Suggested key shape:
+| Item | Value |
+|------|-------|
+| Identity | `Lithos Release Signing <release@lithos.invalid>` |
+| Master key (certify-only; keep offline) | `A47983A166F45DCE40B4F1023275A3B627D50F47` (`ed25519`, no expiry) |
+| Signing subkey (use only in signing workflow) | `B844C3EE96D7A210443B48417F863EF91417BE21` (`ed25519`, expires `2028-12-27`) |
+| Public export | `lithos.gpg` (binary OpenPGP public key containing master + signing subkey) |
+| Pinned ownertrust | `lithos-trusted` → `A47983A166F45DCE40B4F1023275A3B627D50F47:4:` |
+| Revoked keys | `lithos-revoked` (initially empty) |
 
-- Primary/master key: certify-only, kept offline; used only to manage subkeys.
-- Signing subkey: signs packages and the `[lithos]` database; use a limited
-  validity (for example 1–2 years) and rotate with a new subkey as needed.
-- No encryption subkey is required for package signing.
+Commit `lithos.gpg`, `lithos-trusted`, `lithos-revoked`, `PKGBUILD`,
+`lithos-keyring.install`, and the generated `.SRCINFO`. Never commit
+`lithos-master.asc`, `lithos-revoke.asc`, or any other private material.
 
-Exact offline steps (replace the identity and paths as appropriate):
+## Key ceremony (offline generation and backup)
+
+Generate and back up the release key **offline** (air-gapped machine or a
+dedicated offline environment), and keep the certify-only master key off signing
+hosts. This is the ceremony used for future rotations and regenerations;
+replace the identity, fingerprints, and backup path as appropriate. These
+commands assume GnuPG 2.4+.
 
 ```bash
+umask 077
 export GNUPGHOME="$(mktemp -d)"
 chmod 700 "$GNUPGHOME"
 
-# 1. Create the offline primary key (certify-only).
+# 1. Create the certify-only primary key (no expiry).
 gpg --quick-generate-key "Lithos Release Signing <release@lithos.invalid>" ed25519 cert never
-gpg --list-keys --with-colons --fingerprint
-# Record the 40-hex primary fingerprint as MASTER_FPR.
 
-# 2. Add the signing subkey (for example 2-year expiry).
-gpg --quick-add-key MASTER_FPR ed25519 sign 2y
-gpg --list-keys --with-colons --fingerprint
+# Record the 40-hex primary fingerprint and verify the [C] usage.
+gpg --list-keys --with-fingerprint
+MASTER_FPR=$(gpg --list-keys --with-colons --fingerprint "Lithos Release Signing" |
+  awk -F: '/^fpr:/ {print $10; exit}')
+printf 'MASTER_FPR=%s\n' "$MASTER_FPR"
+gpg --quick-add-key "$MASTER_FPR" ed25519 sign 2y
 
-# 3. Back up the private material and revocation certificate offline; this
-#    copy must NEVER be committed to git or copied to a signing host unless a
-#    deliberate release-signing workflow requires the subkey.
-gpg --export-secret-keys --armor MASTER_FPR > /path/to/offline-backup/lithos-master.asc
-gpg --output /path/to/offline-backup/lithos-revoke.asc --gen-revoke MASTER_FPR
+# Record the signing subkey fingerprint (the fpr immediately after the sub record).
+gpg --list-keys --with-fingerprint --with-subkey-fingerprint "$MASTER_FPR"
+SIGNING_FPR=$(gpg --list-keys --with-colons --fingerprint "$MASTER_FPR" |
+  awk -F: '$1 == "sub" {seen=1; next} seen && $1 == "fpr" {print $10; exit}')
+printf 'SIGNING_FPR=%s\n' "$SIGNING_FPR"
 
-# 4. Export ONLY the public key (master + subkeys) for packaging.
-gpg --export MASTER_FPR > lithos.gpg
-gpg --show-keys --with-fingerprint lithos.gpg
+# 2. Back up private material and a revocation certificate to secure offline
+#    media. Replace /run/media/offline/lithos-backup with a real mounted path;
+#    do not use a placeholder path or a copy that stays on the signing host.
+BACKUP_DIR=/run/media/offline/lithos-backup
+mkdir -p -m 700 "$BACKUP_DIR"
+gpg --export-secret-keys --armor "$MASTER_FPR" > "$BACKUP_DIR/lithos-master.asc"
+gpg --output "$BACKUP_DIR/lithos-revoke.asc" --gen-revoke "$MASTER_FPR"
+chmod 600 "$BACKUP_DIR/lithos-master.asc" "$BACKUP_DIR/lithos-revoke.asc"
+
+# 3. Export ONLY the public key (master + signing subkey) for packaging.
+gpg --export "$MASTER_FPR" > "$BACKUP_DIR/lithos.gpg"
+gpg --show-keys --with-fingerprint --with-subkey-fingerprint "$BACKUP_DIR/lithos.gpg"
+
+# 4. Once the offline backups are verified, remove the temporary keyring.
+gpgconf --kill all
+rm -rf -- "$GNUPGHOME"
 ```
 
-Provide the repository maintainer with:
+`--gen-revoke` is interactive: confirm creation and choose a reason code
+(typically `0 = No reason specified`). Verify the offline backup by restoring
+it into a disposable GPG home and checking that both the primary `[C]` key and
+the `[S]` signing subkey are present. Do not paste, commit, or upload
+`lithos-master.asc` or `lithos-revoke.asc`.
 
-1. `lithos.gpg` (binary public export of the master key and signing subkey).
-2. `MASTER_FPR` and `SIGNING_FPR` (40 uppercase hex characters each).
-   `MASTER_FPR` goes into `lithos-trusted` as `MASTER_FPR:4:` so subkey
-   rotation remains seamless; `SIGNING_FPR` is for verification/documentation.
-3. Confirmed key validity/user IDs and desired trusted key list.
+## Installed files
 
-Do not send the private key, passphrase, or revocation certificate.
+| File | Purpose |
+|------|---------|
+| `/usr/share/pacman/keyrings/lithos.gpg` | Public master key and signing subkey(s) |
+| `/usr/share/pacman/keyrings/lithos-trusted` | `pacman-key` ownertrust pinned to the certify-only master fingerprint (`:4:`) |
+| `/usr/share/pacman/keyrings/lithos-revoked` | Revoked-key fingerprints, one 40-hex fingerprint per line |
 
-## Package specification (once the public key exists)
+`lithos-keyring.install` is embedded as the package install scriptlet. It
+defines `populate_lithos()`, which calls
+`usr/bin/pacman-key -l >/dev/null 2>&1` first and only then runs
+`usr/bin/pacman-key --populate lithos`. Both `post_install` (after checking
+`[ -x usr/bin/pacman-key ]`) and `post_upgrade` use that guard so installs or
+upgrades in a chroot/`pacstrap` where the keyring has not been initialized do
+not fail.
 
-Example layout for `packages/lithos-keyring/`:
-
-- `lithos.gpg` — public key(s), installed to
-  `/usr/share/pacman/keyrings/lithos.gpg`.
-- `lithos-trusted` — `pacman-key` ownertrust lines. Put the offline master
-  key fingerprint in this file, format `MASTER_FPR:4:` (40 uppercase hex
-  characters followed by `:4:`). Locally signing the certify-only master key
-  means signing-subkey rotations under the same master continue to validate
-  without replacing the trusted file; do **not** list only `SIGNING_FPR:4:` or
-  subkey rotation will break existing users' trust.
-- `lithos-revoked` — revoked fingerprints (initially empty/comments only;
-  append fingerprints whenever a key is revoked).
-- `lithos-keyring.install` — similar to `archlinux-keyring`'s scriptlet: define
-  a `populate_lithos()` helper that calls `usr/bin/pacman-key -l >/dev/null
-  2>&1` first and only then runs `usr/bin/pacman-key --populate lithos`; guard
-  both `post_install` (check `[ -x usr/bin/pacman-key ]`) and `post_upgrade`
-  calls. Relative in-chroot paths and the `-l` check prevent failures when a
-  keyring has not been initialized yet (for example during `pacstrap`).
-- `PKGBUILD` — `depends=('pacman')`, `arch=('any')`, `backup=()`, installs the
-  three keyring files under `/usr/share/pacman/keyrings/` plus the install
-  scriptlet; `.SRCINFO` generated with `scripts/repo-build.sh --local --srcinfo`.
-
-Sketch of the install scriptlet (use the real `lithos` name in place of
-`archlinux` in `populate_lithos`):
-
-```sh
-#!/bin/sh
-
-populate_lithos() {
-	if usr/bin/pacman-key -l >/dev/null 2>&1; then
-		usr/bin/pacman-key --populate lithos
-	fi
-}
-
-post_install() {
-	if [ -x usr/bin/pacman-key ]; then
-		populate_lithos
-	fi
-}
-
-post_upgrade() {
-	populate_lithos
-}
-```
-
-Once packaged, users (and the live/installer keyring setup) load the keyring
-with:
+Users and the live/installer keyring setup can populate the keyring with:
 
 ```bash
 sudo pacman-key --populate lithos
 ```
 
-Verification before publishing `[lithos]`:
+Verify the installed public key and trust entry:
 
 ```bash
-gpg --show-keys --with-fingerprint /usr/share/pacman/keyrings/lithos.gpg
-sudo pacman-key --finger <FINGERPRINT>
+gpg --show-keys --with-fingerprint --with-subkey-fingerprint \
+  /usr/share/pacman/keyrings/lithos.gpg
+sudo pacman-key --finger A47983A166F45DCE40B4F1023275A3B627D50F47
 ```
 
-Phase 1C will then enable the repository in pacman configuration with
+## Trust, rotation, and revocation policy
+
+- **Why pin the master:** `lithos-trusted` trusts the certify-only master
+  fingerprint (`A47983A166F45DCE40B4F1023275A3B627D50F47:4:`). New signing
+  subkeys certified by that master remain trusted after a keyring update, so
+  routine signing-subkey rotation does not require re-trusting a new root.
+  Do not pin only the signing subkey fingerprint.
+- **Routine rotation:** Before the signing subkey expires, add a new signing
+  subkey under the offline master, export the updated public key to
+  `lithos.gpg`, bump `pkgrel`, regenerate `.SRCINFO`, and publish the updated
+  `lithos-keyring`.
+- **Revocation:** Revoke a compromised or superseded key/subkey with the
+  offline master key, append its 40-hex fingerprint to `lithos-revoked`, and
+  update `lithos.gpg`/`lithos-trusted` as needed. Keep `lithos-revoked` to one
+  fingerprint per line with no comments or blank lines (`pacman-key` passes
+  each line to GPG). Bump `pkgrel` and publish the new keyring immediately;
+  publish a new signing subkey before signing further repository updates.
+- **Offline custody:** Keep the master secret key and a revocation certificate
+  backed up offline and separate from signing hosts. Signing workflows use only
+  the signing subkey (`LITHOS_GPG_KEY=B844C3EE96D7A210443B48417F863EF91417BE21`).
+- **No secrets in git:** Do not commit private keys, passphrases, or revocation
+  certificates. Build and verification hosts only need this public keyring.
+
+## Building and verification
+
+```bash
+# Local package build and namcap check
+scripts/repo-build.sh --local lithos-keyring
+namcap packages/lithos-keyring/*.pkg.tar.*   # or the archive in --repo-dir
+
+# Offline unit tests
+pytest -q tests/unit/test_lithos_keyring.py
+
+# Disposable keyring population test (root required; or use `unshare -r`)
+tmp=$(mktemp -d)
+pacman-key --gpgdir "$tmp/gnupg" --init
+pacman-key --gpgdir "$tmp/gnupg" \
+  --populate-from packages/lithos-keyring --populate lithos
+pacman-key --gpgdir "$tmp/gnupg" --finger lithos
+rm -rf "$tmp"
+```
+
+Phase 1C will enable the repository in pacman configuration with
 `SigLevel = Required DatabaseOptional`, add the real HTTPS mirror URL to
 `lithos-mirrorlist`, and sign packages/database with the signing subkey.

@@ -1,9 +1,9 @@
 # Lithos Packages
 
 PKGBUILDs for the future signed `[lithos]` repository. Phase 1 Batch 1A/1B plus
-Phase 1C prep provides eight buildable packages (including `lithos-hooks`) plus
-the `lithos-keyring` specification; the ISO still uses loose `iso/airootfs/`
-files until the Phase 1C switchover. See
+Phase 1C prep provides nine buildable packages (including `lithos-hooks` and
+the public `lithos-keyring`); the ISO still uses loose `iso/airootfs/` files
+until the Phase 1C switchover. See
 [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md) for the canonical-source
 flip, repo-aware clean-chroot build, and `[lithos]` ISO wiring checklists.
 
@@ -17,7 +17,7 @@ flip, repo-aware clean-chroot build, and `[lithos]` ISO wiring checklists.
 | `lithos-desktop-kde` | `0.2.0-1` | `/usr/share/plasma/look-and-feel/org.lithos.desktop/` |
 | `lithos-hooks` | `0.2.0-1` | `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook`, `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook`, `/usr/share/libalpm/scripts/lithos-{plymouth-theme,systemd-boot}` |
 | `lithos-mirrorlist` | `0.2.0-1` | `/etc/pacman.d/lithos-mirrorlist` (placeholder, `backup`) |
-| `lithos-keyring` | spec only | no PKGBUILD yet; see `lithos-keyring/README.md` |
+| `lithos-keyring` | `0.2.0-1` | `/usr/share/pacman/keyrings/{lithos.gpg,lithos-trusted,lithos-revoked}` plus guarded `pacman-key --populate lithos` install scriptlet |
 
 ## Source layout and single source of truth
 
@@ -45,9 +45,12 @@ flip, repo-aware clean-chroot build, and `[lithos]` ISO wiring checklists.
   `90-mkinitcpio-install.hook` rebuilds the initramfs once after selection.
 - `packages/lithos-mirrorlist/lithos-mirrorlist` is a placeholder with no
   active `Server` lines until Phase 1C provides real HTTPS mirror hosting.
-- `packages/lithos-keyring/README.md` is the specification for the future keyring
-  package; no PKGBUILD or key material is committed until the real public key
-  and fingerprint are provided.
+- `packages/lithos-keyring/` is self-contained: it ships the public key export
+  (`lithos.gpg`), master-fingerprint ownertrust (`lithos-trusted`), initially
+  empty revoked list (`lithos-revoked`), guarded install scriptlet, and
+  `.SRCINFO`. Private key exports, passphrases, and revocation certificates are
+  never committed; the offline key ceremony, rotation, and revocation policy
+  are documented in `lithos-keyring/README.md`.
 
 `scripts/repo-build.sh` copies each package directory into a staging tree with
 `cp -RL`, dereferencing symlinks so local `makepkg` and clean-chroot
@@ -139,6 +142,10 @@ the GitHub Releases `< 2 GiB` per-asset limit from ADR-0013. See
 - `lithos-mirrorlist` owns only `/etc/pacman.d/lithos-mirrorlist` (not
   `/etc/pacman.d/mirrorlist`); it is registered in `backup` and contains no
   active mirrors yet.
+- `lithos-keyring` owns only `/usr/share/pacman/keyrings/lithos.gpg`,
+  `lithos-trusted`, and `lithos-revoked`; its install scriptlet only populates
+  the local pacman keyring after `pacman-key` has been initialized and never
+  ships private key material.
 
 ## Phase 1C checklists
 
@@ -181,10 +188,10 @@ reverse that direction when the ISO begins installing from `[lithos]`:
 
 ## Still pending for Phase 1
 
-- `lithos-keyring` PKGBUILD after the real public GPG key/fingerprint is
-  provided; remaining Phase 1 packages
-- production signing key workflow, `[lithos]` repository hosting, and real
-  HTTPS mirror entries in `lithos-mirrorlist`
+- maintainer verification of the offline backup of the release secret key and
+  revocation certificate; remaining Phase 1 packages
+- production signing workflow, `[lithos]` repository hosting, and real HTTPS
+  mirror entries in `lithos-mirrorlist`
 - Phase 1C ISO switch and canonical-source flip per
   [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md)
 - clean-chroot builds (including repo-aware chroot handling for local

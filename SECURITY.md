@@ -13,7 +13,7 @@ Lithos is currently in **pre-production Alpha** (`0.2.0` live ISO milestone). On
 | Area | Current Status | Planned Fix |
 |------|----------------|-------------|
 | Live credentials | `lithos`/`lithos` and `root`/`lithos` with `NOPASSWD: ALL` for `wheel` (intentional on live ISO only) | Strict live-vs-installed separation in Phase 1; never copied to disk |
-| Package signatures | Remote repos require `SigLevel = Required DatabaseOptional`; live `iso/airootfs/usr/share/lithos/config/pacman.conf` uses `LocalFileSigLevel = Optional` (no `TrustAll`) | Add signed `[lithos]` repo + `lithos-keyring` in Phase 1 |
+| Package signatures | Remote repos require `SigLevel = Required DatabaseOptional`; live `iso/airootfs/usr/share/lithos/config/pacman.conf` uses `LocalFileSigLevel = Optional` (no `TrustAll`); public `lithos-keyring` package exists | Wire signed `[lithos]` repo + keyring into ISO/system config in Phase 1C |
 | Secure Boot | Not supported (disable in firmware to boot ISO) | `sbctl` / shim evaluation & signed UKI/bootloader plan in Phase 5 |
 | Installed firewall | `firewalld` is the confirmed default for installed systems (ADR-0011), but is currently installed in `full` only and not enabled by default | Enable `firewalld` with safe desktop defaults in the installer (Phase 2/3) |
 | MAC (AppArmor) | `apparmor` installed in `full` only, not configured | Evaluate default AppArmor profile vs simplicity ADR in Phase 3 |

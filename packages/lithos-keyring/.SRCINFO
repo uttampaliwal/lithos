@@ -1,0 +1,17 @@
+pkgbase = lithos-keyring
+	pkgdesc = Lithos pacman keyring for the signed [lithos] repository
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/uttampaliwal/lithos
+	install = lithos-keyring.install
+	arch = any
+	license = GPL-3.0-only
+	depends = pacman
+	source = lithos.gpg
+	source = lithos-trusted
+	source = lithos-revoked
+	sha256sums = a38e9a3c0ac1536c7464636468ac77a4a18029536ea90805fadcd1c0e12ece1c
+	sha256sums = 6d74eabde00b9cdee2f99ab5b383fb7a057bad4d400b9974c29eed87b8012f5a
+	sha256sums = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+pkgname = lithos-keyring

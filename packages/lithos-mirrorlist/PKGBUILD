@@ -10,7 +10,7 @@ url="https://github.com/uttampaliwal/lithos"
 license=('GPL-3.0-only')
 backup=('etc/pacman.d/lithos-mirrorlist')
 source=('lithos-mirrorlist')
-sha256sums=('5e952855623b41b7c3b5903d30074230b49ceb9e0c31df8d795edc89426d782f')
+sha256sums=('b16dd7d83723d112c413e481078204a74863f9117edf433316447b2869fb20ec')
 
 package() {
     install -Dm0644 "$srcdir/lithos-mirrorlist" \
