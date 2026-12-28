@@ -62,11 +62,11 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 **Goal**: Stop shipping installed-system files as loose `iso/airootfs/` blobs. Like EndeavourOS and CachyOS, make Lithos **real Arch packages** in a signed pacman repository.
 
-> **Batch 1A/1B + Phase 1C prep progress (local repo pipeline + 8 initial PKGBUILDs + keyring spec):**
+> **Batch 1A/1B + Phase 1C prep progress (local repo pipeline + 9 initial PKGBUILDs, including public keyring):**
 > `packages/lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-> `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`, and
-> `lithos-mirrorlist` (placeholder with no active `Server` lines) plus
-> `scripts/repo-build.sh` exist. Local builds (`makepkg --nodeps --noconfirm`)
+> `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
+> `lithos-mirrorlist` (placeholder with no active `Server` lines), and
+> `lithos-keyring` plus `scripts/repo-build.sh` exist. Local builds (`makepkg --nodeps --noconfirm`)
 > populate an unsigned `build/repo/x86_64/` database; `namcap`, package
 > file-conflict checks, and the opt-in ephemeral-key signing path were
 > exercised. `scripts/repo-build.sh` now derives local dependency edges from
@@ -82,8 +82,12 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > refresh) without duplicating upstream mkinitcpio/snap-pac/GRUB hooks; its unit
 > tests are under `tests/unit/test_lithos_hooks.py`. The SDDM package defaults
 > `showLiveHint=false`; the live ISO enables the hint through a live-only
-> `theme.conf.user` overlay. `lithos-keyring` is a specification only pending
-> the real offline-generated public key/fingerprint.
+> `theme.conf.user` overlay. `lithos-keyring` packages the real public release
+> key (certify-only master + signing subkey), pinned master ownertrust, empty
+> revoked list, and guarded `pacman-key --populate lithos` install scriptlet,
+> with offline unit tests under `tests/unit/test_lithos_keyring.py`; verifying
+> secure offline backup of the secret key and revocation certificate remains
+> maintainer-pending.
 > `scripts/repo-publish-check.sh` adds a Phase 1C publication preflight:
 > it requires a pinned signer fingerprint, rejects symlinked/empty/missing/
 > orphaned assets and raw `.tar.*` metadata duplicates, verifies bidirectional
@@ -92,13 +96,14 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > repo-aware clean-chroot builds, and `[lithos]` ISO wiring are in
 > [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md). This does **not** complete
 > Phase 1: clean-chroot builds (including repo-aware `lithos-*` dependencies),
-> production GPG keys/keyring package, repo hosting/real mirrors, `[lithos]`
-> ISO integration, and live-only cleanup/canonical source flip remain pending.
+> offline key backup/custody verification and production signing, repo
+> hosting/real mirrors, `[lithos]` ISO integration, and live-only
+> cleanup/canonical source flip remain pending.
 
 ### Deliverables
-- [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git) — Batch 1B intentionally did not generate production keys; workflow documented in `packages/lithos-keyring/README.md`
+- [ ] Create GPG release/package signing key pair (offline primary key + signing subkey; **never** committed to git) — certify-only primary key `A47983A166F45DCE40B4F1023275A3B627D50F47` and signing subkey `B844C3EE96D7A210443B48417F863EF91417BE21` exist and the public key is packaged in `lithos-keyring`; offline-generation/custody verification and secure backup confirmation remain pending. Ceremony documented in `packages/lithos-keyring/README.md`.
 - [ ] Author initial `packages/` PKGBUILDs:
-  - [ ] `lithos-keyring` (public GPG key + trusted pacman-key setup) — specification committed in `packages/lithos-keyring/README.md`; no PKGBUILD/key yet pending offline key generation
+  - [x] `lithos-keyring` (public GPG key + trusted pacman-key setup) — PKGBUILD, `.SRCINFO`, public `lithos.gpg`, `lithos-trusted` master ownertrust, empty `lithos-revoked`, guarded install scriptlet, unit tests, local build/namcap, and disposable `pacman-key --populate lithos` test verified; offline backup remains tracked above
   - [ ] `lithos-mirrorlist` (Lithos repo mirrors, HTTPS only) — placeholder package shipped in Batch 1B with no active `Server` lines; real mirrors pending hosting
   - [x] `lithos-branding` (`/usr/lib/os-release`, logos, wallpapers, desktop branding) — Batch 1A
   - [x] `lithos-sddm-theme` (Qt6 SDDM theme — without live-only credential hint on installed systems!) — Batch 1B, live hint gated by live-only `theme.conf.user`

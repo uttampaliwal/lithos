@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+
+populate_lithos() {
+    if usr/bin/pacman-key -l >/dev/null 2>&1; then
+        usr/bin/pacman-key --populate lithos
+    fi
+}
+
+post_install() {
+    if [ -x usr/bin/pacman-key ]; then
+        populate_lithos
+    fi
+}
+
+post_upgrade() {
+    if [ -x usr/bin/pacman-key ]; then
+        populate_lithos
+    fi
+}

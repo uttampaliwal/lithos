@@ -1,9 +1,9 @@
 # Phase 1C Switchover Checklist
 
 **Status: Planned — not started (Phase 1C prep in progress).** Phase 1C prep
-has added the local `packages/lithos-hooks` package and its tests, plus
-dependency-ordered, repo-aware clean-chroot planning in
-`scripts/repo-build.sh` with offline `--dry-run`/unit coverage. The ISO still
+has added the local `packages/lithos-hooks` and `packages/lithos-keyring`
+packages and their tests, plus dependency-ordered, repo-aware clean-chroot
+planning in `scripts/repo-build.sh` with offline `--dry-run`/unit coverage. The ISO still
 consumes only official Arch repositories and still ships loose shared files
 under `iso/airootfs/`. Do not check off an item until the listed command or
 test passes and record the evidence in the PR.
@@ -20,10 +20,22 @@ until all three checklists below and the Phase 1 exit gate are complete.
       (`lithos.gpg`), master/signing fingerprints, and revocation policy per
       `packages/lithos-keyring/README.md`; no private key or passphrase is in
       the repository.
-- [ ] `packages/lithos-keyring/` has a real PKGBUILD, `.SRCINFO`,
+      - Progress (2026-12-28): maintainer supplied the public export
+        `lithos.gpg`, master fingerprint
+        `A47983A166F45DCE40B4F1023275A3B627D50F47`, signing subkey fingerprint
+        `B844C3EE96D7A210443B48417F863EF91417BE21`, and initial empty
+        revocation list policy; no private key material is in the repository.
+        Offline-generation/environment and secure offline backup/custody
+        verification remain pending before production signing.
+- [x] `packages/lithos-keyring/` has a real PKGBUILD, `.SRCINFO`,
       `lithos.gpg`, `lithos-trusted`, `lithos-revoked`, and install scriptlet;
       `pacman-key --populate lithos` succeeds in a disposable test root and
-      `.SRCINFO` passes `make check`.
+      `.SRCINFO` passes `make check`. (Verified: `make check` and
+      `make test-unit` pass; local `repo-build.sh --local` archive contains
+      only `/usr/share/pacman/keyrings/{lithos.gpg,lithos-trusted,lithos-revoked}`
+      plus `.INSTALL`; disposable `unshare -r` keyring test populated the key
+      and pinned ownertrust; unit coverage in
+      `tests/unit/test_lithos_keyring.py`.)
 - [ ] Real HTTPS hosting for repository metadata/packages exists and its URL
       shape matches the published files (GitHub Releases flat filenames per
       ADR-0013, or a nested mirror layout). No placeholder URL, HTTP-only
@@ -158,7 +170,7 @@ chroot access.
 - [x] Confirm the build order works for the existing graph: leaf packages
       (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
       `lithos-plymouth-theme`, `lithos-hooks`, `lithos-mirrorlist`,
-      `lithos-keyring` once present) before `lithos-desktop-kde` (which
+      `lithos-keyring`) before `lithos-desktop-kde` (which
       depends on `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`, and
       `lithos-plymouth-theme`). (Verified with `scripts/repo-build.sh --dry-run`
       and the synthetic graph tests in `tests/unit/test_repo_build.py`.)

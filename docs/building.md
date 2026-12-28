@@ -52,10 +52,11 @@ only packages from the configured official Arch repositories (`core`, `extra`,
 
 The PKGBUILDs under `packages/` are `lithpkg`, `lithos-branding`,
 `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
-`lithos-desktop-kde`, `lithos-hooks`, and `lithos-mirrorlist` (placeholder
-mirrorlist, no active `Server` lines); `packages/lithos-keyring/README.md` is
-the specification for the future keyring package pending real offline key
-generation (see [packages/README.md](../packages/README.md)). `lithos-hooks`
+`lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist` (placeholder
+mirrorlist, no active `Server` lines), and `lithos-keyring` (public release
+key, pinned master ownertrust, empty revoked list, and guarded
+`pacman-key --populate lithos` install scriptlet; see
+`packages/lithos-keyring/README.md` for key ceremony and trust policy). `lithos-hooks`
 provides guarded Plymouth theme selection and systemd-boot ESP refresh hooks
 without duplicating upstream mkinitcpio/snap-pac/GRUB hooks; the Plymouth
 selection hook runs at priority 80 without `-R`, and `lithos-plymouth-theme`
@@ -147,9 +148,9 @@ the repository directory.
 
 The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
 package lists still use only official Arch repositories, and the live ISO still
-ships `/usr/local/bin/lithpkg`. Production signing keys, `lithos-keyring`,
-mirror hosting, real `extra-x86_64-build` clean-chroot verification, and the
-ISO switch remain Phase 1C work. Dependency-ordered repo-aware clean-chroot
+ships `/usr/local/bin/lithpkg`. Production signing/offline key-backup
+verification, mirror hosting, real `extra-x86_64-build` clean-chroot
+verification, and the ISO switch remain Phase 1C work. Dependency-ordered repo-aware clean-chroot
 planning and `-I` dependency injection are implemented and covered offline by
 `tests/unit/test_repo_build.py` and `--dry-run`; running them through real
 `extra-x86_64-build` still requires a host with working sudo/devtools chroot
@@ -228,7 +229,7 @@ output, initramfs generation, bootloader setup, and ISO creation.
 
 ```bash
 make check          # shell/Python/PKGBUILD/GRUB/QML/version-sync checks, lithpkg mirror, duplicate packages, optional shellcheck/namcap/pytest
-make test-unit      # offline lithpkg, hooks, repo-build, and publish-check tests (requires pytest / python-pytest)
+make test-unit      # offline lithpkg, hooks, keyring, repo-build, and publish-check tests (requires pytest / python-pytest)
 make check-packages # verify every package list entry exists in the Arch repos
 ```
 
