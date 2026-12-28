@@ -33,7 +33,7 @@ The required host tools are:
 - `qemu-desktop` and `edk2-ovmf` for BIOS/UEFI QEMU testing
 - `make`, `git`, `python`
 - `base-devel` and `devtools` (`extra-x86_64-build`) for clean-chroot package builds
-- `namcap`, `shellcheck`, and `python-pytest` for optional/CI checks
+- `namcap`, `shellcheck`, `python-pytest`, and `ruff` for optional/CI checks
 
 ## Package variants
 
@@ -111,7 +111,18 @@ scripts/repo-build.sh --local --repo-dir /path/to/repo/x86_64
 ```bash
 # Signed repository (ephemeral test key example; do not commit private keys)
 LITHOS_GPG_KEY=0123456789ABCDEF scripts/repo-build.sh --local
+
+# End-to-end local packaging smoke: builds all packages with `--local`, signs
+# with a throwaway key generated in a temporary GNUPGHOME, stages flat files
+# with `cp -L`, and runs repo-publish-check.sh with the pinned fingerprint
+scripts/package-smoke.sh
 ```
+
+`scripts/package-smoke.sh` runs unprivileged and deletes its temporary
+repository, staging directory, and throwaway signing key on exit; it never
+touches committed files or production keys. CI runs it and `make check` now
+also runs `ruff check` and `ruff format --check` over `tools/` and `tests/`
+when `ruff` is installed (CI always enforces both).
 
 ### Repository publication preflight (Phase 1C)
 
@@ -146,11 +157,20 @@ staging directory. The pinned public key must be in the active GPG keyring;
 the script never creates or reads production private keys and never writes to
 the repository directory.
 
+`scripts/package-smoke.sh` exercises this publication path end to end on every
+CI run: it builds all `packages/*` with `scripts/repo-build.sh --local`, signs
+with a temporary key generated inside its own `GNUPGHOME`, stages regular files
+with `cp -L`, and runs `scripts/repo-publish-check.sh` pinned to that throwaway
+fingerprint. The temporary key and artifacts are deleted on exit and are never
+committed or uploaded. This is local `makepkg --nodeps` validation only; it does
+not replace real signed clean-chroot builds.
+
 The ISO does **not** yet consume `[lithos]`; `iso/pacman.conf` and the live
 package lists still use only official Arch repositories, and the live ISO still
 ships `/usr/local/bin/lithpkg`. Production signing/offline key-backup
 verification, mirror hosting, real `extra-x86_64-build` clean-chroot
-verification, and the ISO switch remain Phase 1C work. Dependency-ordered repo-aware clean-chroot
+verification (still pending user/host devtools access; the CI package smoke
+only uses `--local`), and the ISO switch remain Phase 1C work. Dependency-ordered repo-aware clean-chroot
 planning and `-I` dependency injection are implemented and covered offline by
 `tests/unit/test_repo_build.py` and `--dry-run`; running them through real
 `extra-x86_64-build` still requires a host with working sudo/devtools chroot

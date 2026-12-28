@@ -126,7 +126,9 @@ def _tar_gz_bytes(entries: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-def _write_repo_metadata(repo_dir: Path, package_filenames: list[str], gnupg_home: Path) -> None:
+def _write_repo_metadata(
+    repo_dir: Path, package_filenames: list[str], gnupg_home: Path
+) -> None:
     desc_entries: dict[str, bytes] = {}
     files_entries: dict[str, bytes] = {}
     for filename in package_filenames:
@@ -196,9 +198,7 @@ def test_valid_publish_directory_accepts_env_pin(
     assert "Repository publish check passed" in result.stdout
 
 
-def test_missing_gpg_key_pin_is_rejected(
-    publish_dir: Path, gnupg_home: Path
-) -> None:
+def test_missing_gpg_key_pin_is_rejected(publish_dir: Path, gnupg_home: Path) -> None:
     result = _run_script(publish_dir, gnupg_home)
     assert result.returncode != 0
     assert "expected GPG fingerprint is required" in result.stderr

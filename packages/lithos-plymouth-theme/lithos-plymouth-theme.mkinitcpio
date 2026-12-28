@@ -7,6 +7,8 @@
 # makes every install or upgrade of lithos-plymouth-theme match mkinitcpio's
 # 90-mkinitcpio-install.hook Path trigger (usr/lib/initcpio/*). That hook runs
 # after 80-lithos-plymouth-theme.hook and rebuilds the initramfs once.
+# Do not add lithos-plymouth-theme to HOOKS=; it is intentionally trigger-only,
+# and its build()/help() functions are inert if mkinitcpio inspects the file.
 
 build() {
     :

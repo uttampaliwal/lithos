@@ -88,6 +88,16 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 > with offline unit tests under `tests/unit/test_lithos_keyring.py`; verifying
 > secure offline backup of the secret key and revocation certificate remains
 > maintainer-pending.
+> Hardening: `make check` now also enforces `ruff check`/`ruff format --check`
+> (also run explicitly in CI), hook tests execute the Plymouth trigger-only
+> file's inert `build()`/`help()` helpers and assert that systemd-boot failures
+> on a real mounted ESP emit a stderr warning while still exiting 0 (missing/
+> unmounted ESPs and absent bootloader binaries stay silent). CI also runs
+> `scripts/package-smoke.sh` unprivileged: it builds every package with
+> `scripts/repo-build.sh --local`, signs packages and metadata with a throwaway
+> key created inside a temporary `GNUPGHOME`, stages flat regular files with
+> `cp -L`, and runs `scripts/repo-publish-check.sh` pinned to that temporary
+> fingerprint; the key and artifacts are discarded and never uploaded.
 > `scripts/repo-publish-check.sh` adds a Phase 1C publication preflight:
 > it requires a pinned signer fingerprint, rejects symlinked/empty/missing/
 > orphaned assets and raw `.tar.*` metadata duplicates, verifies bidirectional
@@ -252,8 +262,8 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 ### Deliverables
 - [ ] **Automated CI** (GitHub Actions / self-hosted Arch runner):
-  - Static checks (`make check`, `shellcheck`, `ruff`, `pytest`, `qmllint`, `grub-script-check`, `namcap`)
-  - Automated PKGBUILD build & repo check
+  - Static checks (`make check`, `shellcheck`, `ruff`, `pytest`, `qmllint`, `grub-script-check`, `namcap`) — ruff lint/format and existing static/unit checks run in CI; ISO/QEMU and production checks remain pending
+  - Automated PKGBUILD build & repo check — CI runs `scripts/package-smoke.sh` (`--local` build, throwaway-key signing, `cp -L` staging, pinned `repo-publish-check.sh`); real clean-chroot builds remain host-pending
   - Nightly/weekly ISO build + **automated QEMU BIOS & UEFI smoke tests** (serial console assertions + screenshot capture artifacts)
 - [ ] **Signed Release Pipeline**:
   - Tag-triggered release (`v1.0.0`, `v1.1.0`, ...)

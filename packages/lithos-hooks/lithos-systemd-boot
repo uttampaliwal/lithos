@@ -32,5 +32,8 @@ if [ ! -f "$esp/EFI/systemd/systemd-bootx64.efi" ]; then
     exit 0
 fi
 
-bootctl --variables=no --graceful update >/dev/null 2>&1 || true
+if ! bootctl --variables=no --graceful update >/dev/null 2>&1; then
+    printf 'lithos-systemd-boot: warning: failed to refresh systemd-boot on %s; continuing.\n' \
+        "$esp" >&2
+fi
 exit 0

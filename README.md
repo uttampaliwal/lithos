@@ -77,7 +77,9 @@ implemented yet.
   `lithos-mirrorlist` placeholder, and the public `lithos-keyring` package) and
   `scripts/repo-build.sh` (dependency-ordered `--dry-run` planning and local
   dependency `-I` injection into clean-chroot copies) build a local pacman
-  repository; the ISO does not yet consume `[lithos]` (Phase 1C checklists in
+  repository, and `scripts/package-smoke.sh` runs an unprivileged CI smoke
+  build/sign/stage/publication-preflight with a throwaway temporary GPG key;
+  the ISO does not yet consume `[lithos]` (Phase 1C checklists in
   `docs/PHASE1C_CHECKLIST.md`)
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
@@ -181,6 +183,7 @@ make check
 make test-unit
 scripts/repo-build.sh --dry-run     # dependency order + clean-chroot -I plan
 make repo-build REPO_ARGS=--local   # local repo in build/repo/x86_64 (makepkg --nodeps; no sudo)
+scripts/package-smoke.sh            # all packages + throwaway-key sign + publish preflight
 make build VARIANT=minimal
 make iso-info
 make test-bios
@@ -189,7 +192,10 @@ make test-efi
 
 `make test-unit` runs the offline `lithpkg`, hooks, repo-build, and
 publication-check pytest suites (requires `pytest`); `make check` also runs them
-when `pytest` is installed and skips them with a notice otherwise.
+when `pytest` is installed and skips them with a notice otherwise, and runs
+`ruff check`/`ruff format --check` when ruff is installed (CI always enforces
+both). Real clean-chroot builds via `extra-x86_64-build` remain host-pending;
+the CI package smoke uses `--local`.
 
 For automated headless boot verification, build an ISO with a serial console
 and run the smoke test in BIOS or UEFI mode:
@@ -251,8 +257,10 @@ lithos/
 │   └── lithos-keyring/            # public pacman keyring for [lithos]
 ├── tools/lithpkg/lithpkg.py       # Canonical lithpkg implementation
 ├── scripts/
+│   ├── package-smoke.sh           # Ephemeral-key build/sign/stage/publish smoke
 │   ├── qemu-smoke.sh              # Headless serial QEMU BIOS/UEFI smoke test
 │   ├── repo-build.sh              # Build local packages + repo-add DB
+│   ├── repo-publish-check.sh      # Flat staging + pinned-signature preflight
 │   └── setup-host.sh              # Arch build dependency setup
 ├── tests/unit/test_lithpkg.py     # Offline lithpkg pytest suite
 ├── tests/unit/test_lithos_hooks.py # Offline hook-script pytest suite

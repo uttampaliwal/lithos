@@ -18,9 +18,9 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional, Sequence
 
 __version__ = "1.0.0"
 __author__ = "Lithos Project"
@@ -72,8 +72,7 @@ def _run(cmd: Sequence[str], capture: bool = True) -> subprocess.CompletedProces
                 list(cmd),
                 text=True,
                 errors="replace",
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                capture_output=True,
                 check=False,
             )
         return subprocess.run(list(cmd), check=False)
@@ -131,7 +130,7 @@ def format_size(size: int) -> str:
 
 def _parse_key_values(text: str) -> dict[str, str]:
     info: dict[str, str] = {}
-    last_key: Optional[str] = None
+    last_key: str | None = None
     for line in text.splitlines():
         if line.startswith((" ", "\t")) and last_key:
             if line.strip():
@@ -172,7 +171,9 @@ class Pacman:
         cmd.extend(packages)
         result = _run(_privileged(cmd), capture=False)
         if result.returncode != 0:
-            raise LithpkgError(f"pacman failed to install package(s): {', '.join(packages)}")
+            raise LithpkgError(
+                f"pacman failed to install package(s): {', '.join(packages)}"
+            )
 
     def remove(self, names: Iterable[str]) -> None:
         self._require_pacman()
@@ -187,7 +188,9 @@ class Pacman:
             capture=False,
         )
         if result.returncode != 0:
-            raise LithpkgError(f"pacman failed to remove package(s): {', '.join(packages)}")
+            raise LithpkgError(
+                f"pacman failed to remove package(s): {', '.join(packages)}"
+            )
 
     def update(self) -> None:
         self._require_pacman()
@@ -208,7 +211,7 @@ class Pacman:
             stderr = _clean(result.stderr).strip()
             raise LithpkgError(f"pacman search failed: {stderr or 'unknown error'}")
         packages: list[Package] = []
-        current: Optional[Package] = None
+        current: Package | None = None
         for raw_line in result.stdout.splitlines():
             line = _clean(raw_line).rstrip()
             if not line:
@@ -236,7 +239,7 @@ class Pacman:
                         current.description = description
         return packages
 
-    def info(self, name: str) -> Optional[Package]:
+    def info(self, name: str) -> Package | None:
         self._require_pacman()
         _validate_names([name])
         result = _run(["pacman", "-Si", name])
@@ -377,7 +380,9 @@ class Flatpak:
                 continue
             fields = line.split("\t")
             if len(fields) < 2:
-                fields = [part.strip() for part in re.split(r"\s{2,}", line) if part.strip()]
+                fields = [
+                    part.strip() for part in re.split(r"\s{2,}", line) if part.strip()
+                ]
             if len(fields) < 2:
                 continue
             display_name = fields[0].strip()
@@ -386,7 +391,11 @@ class Flatpak:
                 continue
             version = fields[2].strip() if len(fields) > 2 else ""
             description = fields[3].strip() if len(fields) > 3 else ""
-            if display_name and description and display_name.lower() not in description.lower():
+            if (
+                display_name
+                and description
+                and display_name.lower() not in description.lower()
+            ):
                 description = f"{display_name} — {description}"
             elif display_name and not description:
                 description = display_name
@@ -400,7 +409,7 @@ class Flatpak:
             )
         return packages
 
-    def info(self, ref: str) -> Optional[Package]:
+    def info(self, ref: str) -> Package | None:
         if not self.available():
             return None
         result = _run(["flatpak", "info", ref])
@@ -436,21 +445,19 @@ class Lithpkg:
 
     def update(self) -> None:
         self.pacman.update()
-        if self.flatpak.available():
-            if not self.flatpak.update():
-                print(
-                    "Note: Flatpak metadata was not updated (no remote or update failed).",
-                    file=sys.stderr,
-                )
+        if self.flatpak.available() and not self.flatpak.update():
+            print(
+                "Note: Flatpak metadata was not updated (no remote or update failed).",
+                file=sys.stderr,
+            )
 
     def upgrade(self) -> None:
         self.pacman.upgrade()
-        if self.flatpak.available():
-            if not self.flatpak.update():
-                print(
-                    "Note: Flatpak applications were not updated (no remote or update failed).",
-                    file=sys.stderr,
-                )
+        if self.flatpak.available() and not self.flatpak.update():
+            print(
+                "Note: Flatpak applications were not updated (no remote or update failed).",
+                file=sys.stderr,
+            )
 
     def search(self, query: str) -> list[Package]:
         results = self.pacman.search(query)
@@ -458,7 +465,7 @@ class Lithpkg:
             results.extend(self.flatpak.search(query))
         return results
 
-    def info(self, package: str) -> Optional[Package]:
+    def info(self, package: str) -> Package | None:
         pkg = self.pacman.info(package)
         if pkg is not None:
             return pkg
@@ -496,9 +503,7 @@ class Lithpkg:
             if line.strip().startswith("Server =")
         ]
         if not active_mirrors:
-            issues.append(
-                "/etc/pacman.d/mirrorlist has no active Server entries."
-            )
+            issues.append("/etc/pacman.d/mirrorlist has no active Server entries.")
 
         sync_dir = Path("/var/lib/pacman/sync")
         if not sync_dir.is_dir() or not any(sync_dir.glob("*.db")):
@@ -628,9 +633,7 @@ def handle_flatpak(args: list[str]) -> int:
 
 
 def reject_format(fmt: str) -> int:
-    key = fmt.lower()
-    if key.startswith("."):
-        key = key[1:]
+    key = fmt.lower().removeprefix(".")
     message = UNSUPPORTED_FORMATS.get(
         key,
         f"Unsupported package format: {fmt}",
@@ -709,13 +712,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     for fmt in ("deb", "rpm", "lpk", "snap"):
         p = subparsers.add_parser(
-            fmt, help=f"Unsupported format ({fmt}) — explains the supported alternatives"
+            fmt,
+            help=f"Unsupported format ({fmt}) — explains the supported alternatives",
         )
         p.add_argument("args", nargs=argparse.REMAINDER)
         p.set_defaults(unsupported_format=fmt)
 
     bridge = subparsers.add_parser(
-        "bridge", help="Dispatch a package to pacman or Flatpak, or explain unsupported formats"
+        "bridge",
+        help="Dispatch a package to pacman or Flatpak, or explain unsupported formats",
     )
     bridge.add_argument(
         "format", choices=["pacman", "flatpak", "deb", "rpm", "lpk", "snap"]
@@ -725,7 +730,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 

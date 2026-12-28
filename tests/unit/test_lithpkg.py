@@ -125,7 +125,9 @@ def test_supported_targets_are_allowed(target):
 @pytest.mark.parametrize("fmt", ["deb", ".deb", "DEB", "rpm", "lpk", "snap"])
 def test_reject_format_uses_known_messages(fmt):
     key = fmt.lstrip(".").lower()
-    with pytest.raises(lithpkg.LithpkgError, match=re.escape(lithpkg.UNSUPPORTED_FORMATS[key])):
+    with pytest.raises(
+        lithpkg.LithpkgError, match=re.escape(lithpkg.UNSUPPORTED_FORMATS[key])
+    ):
         lithpkg.reject_format(fmt)
 
 
@@ -166,7 +168,9 @@ def test_run_wraps_missing_command(monkeypatch):
         raise FileNotFoundError("missing")
 
     monkeypatch.setattr(lithpkg.subprocess, "run", fake_run)
-    with pytest.raises(lithpkg.LithpkgError, match="Required command not found: missing-tool"):
+    with pytest.raises(
+        lithpkg.LithpkgError, match="Required command not found: missing-tool"
+    ):
         lithpkg._run(["missing-tool"])
 
 
@@ -216,7 +220,10 @@ def test_pacman_search_parses_ansi_and_descriptions(monkeypatch):
 
 def test_pacman_search_raises_on_real_error(monkeypatch):
     patch_which(monkeypatch, {"pacman": "/usr/bin/pacman"})
-    patch_run(monkeypatch, lambda cmd, **kwargs: completed(2, "", "\x1b[31minvalid db\x1b[0m\n"))
+    patch_run(
+        monkeypatch,
+        lambda cmd, **kwargs: completed(2, "", "\x1b[31minvalid db\x1b[0m\n"),
+    )
 
     with pytest.raises(lithpkg.LithpkgError, match="pacman search failed: invalid db"):
         lithpkg.Pacman().search("sh")
@@ -425,9 +432,7 @@ def test_doctor_stops_when_pacman_is_missing(monkeypatch):
     monkeypatch.setattr(lithpkg.os, "geteuid", lambda: 0)
     patch_which(monkeypatch, {})
 
-    assert lithpkg.Lithpkg().doctor() == [
-        "pacman is not installed or not in PATH."
-    ]
+    assert lithpkg.Lithpkg().doctor() == ["pacman is not installed or not in PATH."]
 
 
 def test_doctor_reports_missing_sudo_for_non_root(doctor_env, monkeypatch):
@@ -442,7 +447,9 @@ def test_doctor_reports_missing_sudo_for_non_root(doctor_env, monkeypatch):
 def test_doctor_reports_common_system_issues(doctor_env, monkeypatch):
     env = doctor_env
     env.mapping["/etc/pacman.conf"].unlink()
-    env.mapping["/etc/pacman.d/mirrorlist"].write_text("# no servers\n", encoding="utf-8")
+    env.mapping["/etc/pacman.d/mirrorlist"].write_text(
+        "# no servers\n", encoding="utf-8"
+    )
     for db_file in env.mapping["/var/lib/pacman/sync"].glob("*.db"):
         db_file.unlink()
     env.mapping["/var/lib/pacman/db.lck"].write_text("", encoding="utf-8")

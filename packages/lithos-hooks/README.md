@@ -15,8 +15,8 @@ packages:
 
 | Installed hook | Trigger | Behavior |
 |----------------|---------|----------|
-| `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook` + `/usr/share/libalpm/scripts/lithos-plymouth-theme` | install or upgrade of `lithos-plymouth-theme` | Selects the `lithos` Plymouth theme when `/etc/plymouth/plymouthd.conf` has no explicit theme, or refreshes it when `Theme=lithos`. An explicit different user theme (for example `Theme=bgrt`) is left untouched. Runs at priority 80 (before upstream `90-mkinitcpio-install.hook`) and only writes the theme selection with `plymouth-set-default-theme lithos` (no `-R`), so it never triggers a duplicate initramfs rebuild. `lithos-plymouth-theme` ships a trigger-only `/usr/lib/initcpio/install/lithos-plymouth-theme` file; its `usr/lib/initcpio/*` path match makes upstream `90-mkinitcpio-install.hook` rebuild the initramfs once after this hook selects the theme. |
-| `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook` + `/usr/share/libalpm/scripts/lithos-systemd-boot` | upgrade of `systemd` | Runs `bootctl --variables=no --graceful update` only when the reported ESP path is an actual mounted ESP and `<esp>/EFI/systemd/systemd-bootx64.efi` already exists. It never installs a bootloader, modifies EFI variables, or fails a transaction: missing/unmounted ESPs (chroot, container, `mkarchiso`) and `bootctl` errors are silent no-ops with exit status 0. |
+| `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook` + `/usr/share/libalpm/scripts/lithos-plymouth-theme` | install or upgrade of `lithos-plymouth-theme` | Selects the `lithos` Plymouth theme when `/etc/plymouth/plymouthd.conf` has no explicit theme, or refreshes it when `Theme=lithos`. An explicit different user theme (for example `Theme=bgrt`) is left untouched. Runs at priority 80 (before upstream `90-mkinitcpio-install.hook`) and only writes the theme selection with `plymouth-set-default-theme lithos` (no `-R`), so it never triggers a duplicate initramfs rebuild. `lithos-plymouth-theme` ships a trigger-only `/usr/lib/initcpio/install/lithos-plymouth-theme` file whose `build()`/`help()` are harmless no-ops; it must never be added to `HOOKS=`, and its `usr/lib/initcpio/*` path match makes upstream `90-mkinitcpio-install.hook` rebuild the initramfs once after this hook selects the theme. |
+| `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook` + `/usr/share/libalpm/scripts/lithos-systemd-boot` | upgrade of `systemd` | Runs `bootctl --variables=no --graceful update` only when the reported ESP path is an actual mounted ESP and `<esp>/EFI/systemd/systemd-bootx64.efi` already exists. It never installs a bootloader, modifies EFI variables, or fails a transaction (always exit 0): missing/unmounted ESPs (chroot, container, `mkarchiso`) and an absent `systemd-bootx64.efi` are silent no-ops, while a failed `bootctl update` on a real mounted ESP prints a brief warning to stderr before continuing. |
 
 The scripts are no-ops when their optional tools (`plymouth-set-default-theme`,
 `bootctl`) are absent. They never write live-only credentials, sudoers,
@@ -29,6 +29,7 @@ make check
 make test-unit
 scripts/repo-build.sh --local lithos-hooks
 namcap packages/lithos-hooks/*.pkg.tar.*
+scripts/package-smoke.sh
 ```
 
 Clean-chroot builds use dependency-ordered `extra-x86_64-build -- -I ...`

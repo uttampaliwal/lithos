@@ -28,7 +28,9 @@ mkinitcpio's `90-mkinitcpio-install.hook` path trigger (`usr/lib/initcpio/*`),
 so the upstream hook rebuilds the initramfs exactly once, after the priority-80
 theme-selection hook has run, on every install or upgrade of this package. This
 avoids duplicate initramfs rebuilds in transactions that also install or
-upgrade `plymouth` or a kernel.
+upgrade `plymouth` or a kernel. Its `build()` and `help()` functions are
+intentionally inert if mkinitcpio inspects the file; never add
+`lithos-plymouth-theme` to `HOOKS=`.
 
 The live ISO keeps its own `/etc/plymouth/plymouthd.conf` overlay until
 Phase 1C switches the ISO to install this package from `[lithos]`.

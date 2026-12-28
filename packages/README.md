@@ -77,6 +77,10 @@ make check
 
 # Regenerate .SRCINFO files after intentional PKGBUILD changes
 scripts/repo-build.sh --local --srcinfo
+
+# Full local smoke: build all packages, sign with a throwaway temp GPG key,
+# stage with cp -L, and run repo-publish-check.sh (key discarded on exit)
+scripts/package-smoke.sh
 ```
 
 Local `--local` builds skip dependency checks/installation so they work without
@@ -90,9 +94,10 @@ offline by `tests/unit/test_repo_build.py` and `--dry-run`; real devtools
 execution remains pending on a host with working sudo/devtools chroot access
 (see [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh)).
 
-`make check` validates every `packages/*/PKGBUILD` with `bash -n`,
-`makepkg --printsrcinfo` (and fails if `.SRCINFO` is stale), runs `namcap
-PKGBUILD` when installed, and verifies distro version sync across
+`make check` runs `ruff check` and `ruff format --check` on `tools/` and
+`tests/` when ruff is installed, validates every `packages/*/PKGBUILD` with
+`bash -n`, `makepkg --printsrcinfo` (and fails if `.SRCINFO` is stale), runs
+`namcap PKGBUILD` when installed, and verifies distro version sync across
 `Makefile`, `iso/profiledef.sh`,
 `iso/airootfs/root/customize_airootfs.sh`,
 `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
@@ -198,5 +203,7 @@ reverse that direction when the ISO begins installing from `[lithos]`:
   `lithos-*` dependencies) and QEMU BIOS/UEFI verification of the switched ISO
 - `lithos-hooks` is implemented as a local package with unit tests and local
   build validation; repo-aware clean-chroot planning is implemented and
-  unit-tested, while real `extra-x86_64-build`/publication verification follows
+  unit-tested. `scripts/package-smoke.sh` verifies local `--local` builds,
+  throwaway-key signing, flat staging, and publication preflight in CI, while
+  real `extra-x86_64-build` clean-chroot verification remains host-pending per
   the same Phase 1C checklist

@@ -57,16 +57,23 @@ help: ## Show this help message
 	@echo "Variables: VARIANT=minimal|full PROFILE_DIR=$(PROFILE_DIR) WORK_DIR=$(WORK_DIR) OUT_DIR=$(OUT_DIR)"
 	@echo "           ISO=$(ISO)"
 
-check: ## Run static checks (shell/Python/PKGBUILD/GRUB/QML/package lists/version sync)
+check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/version sync)
 	@set -euo pipefail; \
 		echo "Checking shell syntax..."; \
-		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/qemu-smoke.sh; \
+		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh; \
 		sh -n packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-keyring/lithos-keyring.install; \
 		bash -n packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio; \
 		echo "Checking Python syntax and lithpkg mirror..."; \
 		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py", "iso/airootfs/usr/local/bin/lithpkg")]'; \
 		cmp tools/lithpkg/lithpkg.py iso/airootfs/usr/local/bin/lithpkg; \
 		python3 tools/lithpkg/lithpkg.py --version; \
+		echo "Checking Python lint and formatting..."; \
+		if command -v ruff >/dev/null 2>&1; then \
+			ruff check tools tests; \
+			ruff format --check tools tests; \
+		else \
+			echo "ruff not found; skipping ruff checks"; \
+		fi; \
 		echo "Checking PKGBUILDs..."; \
 		for pkgbuild in packages/*/PKGBUILD; do \
 			[ -e "$$pkgbuild" ] || continue; \
@@ -124,7 +131,7 @@ check: ## Run static checks (shell/Python/PKGBUILD/GRUB/QML/package lists/versio
 		done; \
 		if command -v shellcheck >/dev/null 2>&1; then \
 			echo "Running shellcheck..."; \
-			shellcheck -S warning setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/qemu-smoke.sh iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio packages/lithos-keyring/lithos-keyring.install; \
+			shellcheck -S warning setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio packages/lithos-keyring/lithos-keyring.install; \
 		else \
 			echo "shellcheck not found; skipping shellcheck"; \
 		fi; \

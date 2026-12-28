@@ -16,7 +16,7 @@ optdepends=(
     'sudo: run privileged operations as a regular user'
 )
 source=('lithpkg.py')
-sha256sums=('7d27fd2576de53961686a9597e3ea3eb1985ee26bf4752ba590aed966e7198c4')
+sha256sums=('db3e53e3c6ea9c192f5f097a642b313c7929815d0028de92fab595708276f15d')
 
 package() {
     install -Dm0755 "$srcdir/lithpkg.py" "$pkgdir/usr/bin/lithpkg"
