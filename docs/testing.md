@@ -53,10 +53,12 @@ console, logs in as `lithos` / `lithos`, and checks basic live-system health
 `sysinfo`, headless Neovim startup, `graphical.target`, SDDM, NetworkManager,
 `lithpkg` at `/usr/bin/lithpkg` with no `/usr/local/bin/lithpkg` copy,
 passwordless `sudo -n true`, clean rejection of unsupported `.deb` packages,
-initialized live pacman keyring with the pinned Lithos key, all nine `[lithos]`
-packages installed, live `[lithos]` pacman config/mirrorlist, and package
-provenance via `pacman -Qo`). When `SMOKE_SCREENDUMP_DIR` is set, it captures
-`sddm.ppm` after `sddm.service` is confirmed active.
+initialized live pacman keyring with the pinned Lithos key after waiting for
+`pacman-init.service` to reach `active (exited)`, all nine `[lithos]`
+packages installed including six `0.2.0-2` versions, live `[lithos]` pacman
+config/mirrorlist, package provenance via `pacman -Qo`, and live-only
+exclusion/`showLiveHint=true` checks). When `SMOKE_SCREENDUMP_DIR` is set, it
+captures `sddm.ppm` after `sddm.service` is confirmed active.
 
 The ISO must include `console=ttyS0` in its boot configuration. Rebuild it with
 a serial-enabled kernel command line first:

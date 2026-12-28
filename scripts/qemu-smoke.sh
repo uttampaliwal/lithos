@@ -328,8 +328,10 @@ def main() -> int:
         suffix = f" ({detail})" if detail else ""
         print(f"[{status}] {label}{suffix}", flush=True)
 
-    def command_check(label: str, cmdline: str, expected: str) -> None:
-        rc, output = run(cmdline)
+    def command_check(
+        label: str, cmdline: str, expected: str, seconds: float = 30.0
+    ) -> None:
+        rc, output = run(cmdline, seconds=seconds)
         check(label, rc == 0 and expected in output, f"rc={rc}")
 
     def screendump(name: str) -> None:
@@ -444,11 +446,17 @@ def main() -> int:
         )
         command_check(
             "live pacman keyring initialized with Arch and Lithos keys",
-            "systemctl is-active --quiet pacman-init.service && "
+            "for _ in $(seq 1 60); do "
+            "state=$(systemctl show -p ActiveState --value pacman-init.service); "
+            "sub=$(systemctl show -p SubState --value pacman-init.service); "
+            "if [ \"$state\" = active ] && [ \"$sub\" = exited ]; then break; fi; "
+            "sleep 1; done; "
+            "test \"$state\" = active && test \"$sub\" = exited && "
             "sudo -n pacman-key --list-keys "
             "A47983A166F45DCE40B4F1023275A3B627D50F47 >/dev/null 2>&1 && "
             "echo LITHOS_KEYRING_OK",
             "LITHOS_KEYRING_OK",
+            seconds=90.0,
         )
         command_check(
             "ISO installs all signed [lithos] packages",
