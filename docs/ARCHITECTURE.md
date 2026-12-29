@@ -51,8 +51,10 @@ flowchart LR
   `/usr/share/pacman/keyrings/lithos.gpg`. Installed systems do not use the
   tmpfs keyring units. The signed `repo-x86_64` release was refreshed on
   2026-12-29 with the six `0.2.0-2` packages and three unchanged baseline
-  packages; the minimal serial ISO passed QEMU BIOS/UEFI smoke tests, while
-  `VARIANT=full` and offline key-custody verification remain pending.
+  packages; both the minimal and full serial ISOs passed the 22-check QEMU
+  BIOS/UEFI smoke tests, while offline key-custody verification, full
+  Plasma-login/manual visual checks, and the archive-level `namcap` follow-up
+  remain pending.
 
 ---
 
@@ -69,10 +71,10 @@ These issues were identified directly by inspecting the current repository files
 | 5 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/Kvantum/kvantum.kvconfig` | References `theme=Daemon2`, which is neither packaged nor shipped in `iso/airootfs/`. | Either ship the actual Kvantum theme or remove/default cleanly to Breeze. | **Fixed** (0.2.0): unused stub removed |
 | 6 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
 | 7 | **Low** | `iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `iso/packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
-| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Fixed** (Phase 1C): live mirror deleted; `packages/lithpkg/lithpkg.py` is a relative symlink to the canonical source and both ISO variants install `/usr/bin/lithpkg` from `[lithos]`; minimal ISO QEMU BIOS/UEFI provenance checks passed 2026-12-29 (`VARIANT=full` pending) |
+| 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Fixed** (Phase 1C): live mirror deleted; `packages/lithpkg/lithpkg.py` is a relative symlink to the canonical source and both ISO variants install `/usr/bin/lithpkg` from `[lithos]`; minimal and full ISO QEMU BIOS/UEFI provenance checks passed 2026-12-29 |
 | 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring/repo unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` added; GitHub Releases `repo-x86_64` refreshed on 2026-12-29 with 22 assets (six `0.2.0-2` packages + three unchanged baseline packages + metadata/signatures) and minimal serial ISO passed QEMU BIOS/UEFI smoke. Remaining: `VARIANT=full` ISO/QEMU, live `pacman -Syu`/full Plasma login checks, offline key custody, archive namcap follow-up, and Phase 2+ work |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring/repo unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` added; GitHub Releases `repo-x86_64` refreshed on 2026-12-29 with 22 assets (six `0.2.0-2` packages + three unchanged baseline packages + metadata/signatures) and minimal/full serial ISOs passed the 22-check QEMU BIOS/UEFI smoke tests including no failed systemd units and live `pacman -Syu`. Remaining: full Plasma login and manual visual checks, offline key custody, archive namcap follow-up, and Phase 2+ work |
 
 ---
 
@@ -183,10 +185,11 @@ packages; `scripts/prepare-build-keyring.sh` + `scripts/build-iso.sh` build with
 a disposable public-only keyring (Arch + Lithos public keys and an ephemeral local
 pacman master key). The SDDM package defaults `showLiveHint=false`; only the
 live-only `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user` enables the
-live credential hint. The minimal serial ISO passed QEMU BIOS/UEFI smoke tests
-(20/20 checks each) with Riven Crest SDDM and live-hint screendumps inspected.
-Still pending: `VARIANT=full` ISO build/QEMU verification, live `pacman -Syu`,
-full Plasma login and explicit `systemctl --failed` checks, offline
+live credential hint. Both the minimal and full serial ISOs passed the
+22-check QEMU BIOS/UEFI smoke tests (including no failed systemd units and
+live `pacman -Syu` syncing the signed `[lithos]` repository), with Riven Crest
+SDDM and live-hint screendumps inspected for both variants. Still pending:
+full Plasma user-session login and manual GRUB/Plymouth visual checks, offline
 secret-key/revocation custody verification, archive-level `namcap` follow-up
 (`lithos-branding` missing `hicolor-icon-theme` dependency), external ISO
 hosting plan, `installer/calamares/`, and `configs/` (the Phase 2 installer
@@ -280,7 +283,7 @@ lithos/
 
 > **Never move profile files while an `mkarchiso` build is running.**
 
-1. **Wait for any active rebuild to complete** and verify the minimal ISO in QEMU.
+1. **Wait for any active rebuild to complete** and verify the built ISO(s) in QEMU.
 2. **Branch**: `git checkout -b chore/monorepo-layout`.
 3. **Move archiso profile with `git mv`** (preserves full git history):
    - `profiledef.sh`, `pacman.conf`, `packages.x86_64*`, `airootfs/`, `grub/`, `syslinux/` → `iso/`

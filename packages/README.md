@@ -8,9 +8,11 @@ has flipped canonical installed-system assets into `packages/`, leaving
 `iso/airootfs/` strictly live-only. The signed repository was refreshed on
 2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train
 (22 assets: six `0.2.0-2` packages + three unchanged baseline packages +
-metadata/signatures), and the minimal serial ISO passed QEMU BIOS/UEFI smoke
-tests; `VARIANT=full` verification and offline key-custody checks remain
-pending. See [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
+metadata/signatures); both minimal and full serial ISOs passed the 22-check
+QEMU BIOS/UEFI smoke tests, including no failed systemd units and live
+`pacman -Syu` syncing `[lithos]`. Offline key-custody verification, full
+Plasma-login/manual visual checks, and archive-level `namcap` follow-ups
+remain pending. See [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
 
 | Package | Version | Installed paths |
 |---------|---------|-----------------|
@@ -139,8 +141,9 @@ combined Phase 1C + Riven Crest release train updates `lithos-mirrorlist` to
 signed clean-chroot rebuild, fresh `lithos.db`/`lithos.files`, publication
 preflight (`11 assets and 11 signatures validated`), safe-order upload,
 remote byte/signature/DB verification, and removal of the 12 obsolete
-`0.2.0-1` assets; the release contains exactly 22 assets. The minimal serial
-ISO built against it and passed QEMU BIOS/UEFI smoke tests (20/20 each).
+`0.2.0-1` assets; the release contains exactly 22 assets. Both the minimal
+and full serial ISOs built against it and passed the 22-check QEMU BIOS/UEFI
+smoke tests, including no failed systemd units and live `pacman -Syu`.
 
 ## File-ownership rules
 
@@ -183,12 +186,12 @@ The authoritative evidence checklist is
 [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md). The canonical-source
 flip, live-only `iso/airootfs/` allowlist, `[lithos]` wiring in build/live
 pacman configs, active mirrorlist source, disposable build-only keyring helper,
-22-asset refreshed `repo-x86_64` release, and minimal ISO QEMU BIOS/UEFI smoke
-verification are complete. Still pending:
+22-asset refreshed `repo-x86_64` release, and minimal/full ISO QEMU BIOS/UEFI
+smoke verification (22 checks each, including no failed systemd units and live
+`pacman -Syu`) are complete. Still pending:
 
 - maintainer verification of offline secret-key/revocation backup custody;
-- `VARIANT=full` ISO build and QEMU verification, live `pacman -Syu`, full
-  Plasma login, and explicit `systemctl --failed` checks;
+- full Plasma login and manual GRUB/Plymouth visual checks;
 - standalone single-package clean-chroot invocation record and archive-level
   `namcap` follow-up (`lithos-branding` missing `hicolor-icon-theme`
   dependency);
