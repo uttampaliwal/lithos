@@ -51,14 +51,17 @@ make test-bios QEMU_DISPLAY=none QEMU_EXTRA="-vnc 127.0.0.1:1"
 console, logs in as `lithos` / `lithos`, and checks basic live-system health
 (`/etc/os-release` identity and `0.2.0` version, live user, generic skel prompt,
 `sysinfo`, headless Neovim startup, `graphical.target`, SDDM, NetworkManager,
-`lithpkg` at `/usr/bin/lithpkg` with no `/usr/local/bin/lithpkg` copy,
-passwordless `sudo -n true`, clean rejection of unsupported `.deb` packages,
-initialized live pacman keyring with the pinned Lithos key after waiting for
-`pacman-init.service` to reach `active (exited)`, all nine `[lithos]`
-packages installed including six `0.2.0-2` versions, live `[lithos]` pacman
-config/mirrorlist, package provenance via `pacman -Qo`, and live-only
-exclusion/`showLiveHint=true` checks). When `SMOKE_SCREENDUMP_DIR` is set, it
-captures `sddm.ppm` after `sddm.service` is confirmed active.
+no failed systemd units, `lithpkg` at `/usr/bin/lithpkg` with no
+`/usr/local/bin/lithpkg` copy, passwordless `sudo -n true`, clean rejection of
+unsupported `.deb` packages, initialized live pacman keyring with the pinned
+Lithos key after waiting for `pacman-init.service` to reach `active (exited)`,
+live `sudo -n pacman -Syu --noconfirm` syncing the signed `[lithos]`
+repository, all nine `[lithos]` packages installed including six `0.2.0-2`
+versions, live `[lithos]` pacman config/mirrorlist, package provenance via
+`pacman -Qo`, and live-only exclusion/`showLiveHint=true` checks). When
+`SMOKE_SCREENDUMP_DIR` is set, it captures `sddm.ppm` after `sddm.service` is
+confirmed active. Both `VARIANT=minimal` and `VARIANT=full` ISOs passed all 22
+checks in BIOS and UEFI modes on 2026-12-29.
 
 The ISO must include `console=ttyS0` in its boot configuration. Rebuild it with
 a serial-enabled kernel command line first:
@@ -67,6 +70,15 @@ a serial-enabled kernel command line first:
 make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
 scripts/qemu-smoke.sh bios
 scripts/qemu-smoke.sh efi
+```
+
+To build the full variant without overwriting the minimal ISO in `out/`:
+
+```bash
+make build VARIANT=full OUT_DIR=out/full \
+  KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+scripts/qemu-smoke.sh bios out/full/lithos-0.2.0-x86_64.iso
+scripts/qemu-smoke.sh efi out/full/lithos-0.2.0-x86_64.iso
 ```
 
 Pass an explicit ISO path as the second argument, especially when `out/`

@@ -1,22 +1,26 @@
 # Phase 1C Switchover Checklist
 
-**Status: Signed release refresh and minimal ISO QEMU BIOS/UEFI verification
-complete (2026-12-29); full-variant ISO and offline custody verification remain
-pending.** The canonical-source flip, live-only `iso/airootfs/` allowlist,
-active HTTPS `lithos-mirrorlist`, `[lithos]` build/live pacman wiring,
-package-list coverage, and disposable build-only keyring are implemented and
-statically validated. The signed GitHub Releases `repo-x86_64` repository now
-contains 22 assets: the six refreshed `0.2.0-2` packages (`lithos-mirrorlist`,
-`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-`lithos-plymouth-theme`, `lithos-desktop-kde`), the three unchanged baseline
-packages (`lithos-hooks 0.2.0-1`, `lithos-keyring 0.2.0-1`, `lithpkg 1.0.0-1`),
-and flat metadata/signatures. The minimal serial ISO built against that signed
-release passed the 20-check QEMU smoke test in both BIOS and UEFI modes, and
-SDDM screendumps confirm the Riven Crest theme and live-login hint. Remaining
+**Status: Signed release refresh and minimal/full ISO QEMU BIOS/UEFI
+verification complete (2026-12-29); offline custody, manual visual/hardware
+checks, and open follow-ups remain pending.** The canonical-source flip,
+live-only `iso/airootfs/` allowlist, active HTTPS `lithos-mirrorlist`,
+`[lithos]` build/live pacman wiring, package-list coverage, and disposable
+build-only keyring are implemented and statically validated. The signed GitHub
+Releases `repo-x86_64` repository now contains 22 assets: the six refreshed
+`0.2.0-2` packages (`lithos-mirrorlist`, `lithos-branding`, `lithos-skel`,
+`lithos-sddm-theme`, `lithos-plymouth-theme`, `lithos-desktop-kde`), the three
+unchanged baseline packages (`lithos-hooks 0.2.0-1`, `lithos-keyring 0.2.0-1`,
+`lithpkg 1.0.0-1`), and flat metadata/signatures. Both the minimal and full
+serial ISOs built against that signed release passed the 22-check QEMU smoke
+test in BIOS and UEFI modes, including no failed systemd units and live
+`pacman -Syu` syncing the signed `[lithos]` repository; SDDM screendumps for
+both variants confirm the Riven Crest theme and live-login hint. Remaining
 Phase 1C evidence includes offline secret-key/revocation custody verification,
-a `VARIANT=full` ISO build/QEMU pass, and the open follow-up checks recorded
-below. Do not check off an item until the listed command or test passes and
-record the evidence here or in the PR.
+a manual full visual pass (GRUB, Plymouth password-dialog hiding, full Plasma
+user-session login), real hardware/Secure Boot, standalone clean-chroot and
+archive-level `namcap` follow-ups, and the open items recorded below. Do not
+check off an item until the listed command or test passes and record the
+evidence here or in the PR.
 
 Nothing in Phase 1C may weaken pacman signature verification: remote
 repositories must use `SigLevel = Required DatabaseOptional`, live/installed
@@ -346,9 +350,9 @@ is implemented in-tree: `iso/pacman.conf` and the live
 `/usr/share/lithos/config/pacman.conf` enable `[lithos]`, both package lists
 install all nine Lithos packages, and `scripts/build-iso.sh` +
 `scripts/prepare-build-keyring.sh` supply a disposable public-only build
-keyring. The minimal serial ISO built against the refreshed signed repository
-passed QEMU BIOS/UEFI smoke tests on 2026-12-29; the `VARIANT=full` ISO build
-and remaining follow-ups are tracked below.
+keyring. Both the minimal and full serial ISOs built against the refreshed
+signed repository and passed the 22-check QEMU BIOS/UEFI smoke tests on
+2026-12-29; remaining follow-ups are tracked below.
 
 ### Wiring
 
@@ -466,17 +470,29 @@ and remaining follow-ups are tracked below.
         `namcap PKGBUILD`, `grub-script-check`, `qmllint`, 97 unit tests),
         `make test-unit` passed (97 tests), and `make check-packages` passed.
         Ad-hoc archive-level `namcap` warnings are recorded in section 1.
-- [ ] Build both `VARIANT=minimal` and `VARIANT=full` ISOs. Confirm
+- [x] Build both `VARIANT=minimal` and `VARIANT=full` ISOs. Confirm
       `mkarchiso` installs `[lithos]` packages with verified signatures (and
       fails on an unsigned/tampered test repo).
-      - Progress (2026-12-29): minimal serial ISO built successfully against
-        the refreshed signed repository:
+      - Evidence (2026-12-29): minimal serial ISO built against the refreshed
+        signed repository with
         `make build VARIANT=minimal KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"`
-        produced `out/lithos-0.2.0-x86_64.iso` (2.1 GiB, SHA-256
+        -> `out/lithos-0.2.0-x86_64.iso` (2.1 GiB, SHA-256
         `8649378513ec825e8d7e0118d52dd0311b4cccaf169158732a0865da7bbaaa7a`);
-        `mkarchiso` installed all nine `[lithos]` packages including the six
-        `0.2.0-2` packages with signature checking enabled. `VARIANT=full`
-        build/QEMU verification remains pending.
+        full serial ISO built with `make build VARIANT=full OUT_DIR=out/full
+        KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"` ->
+        `out/full/lithos-0.2.0-x86_64.iso` (3.6 GiB, SHA-256
+        `7d0830a8a325cddec42c8c1cdb304c23504f76e70b9e4f286392af9924578b48`).
+        `mkarchiso` installed all nine `[lithos]` packages (six at `0.2.0-2`)
+        into both images with signature checking enabled (verified in-QEMU by
+        `pacman -Q`/`-Qo` checks); direct pacman signature probes in section 0
+        rejected unsigned and wrong-key packages. A negative `mkarchiso`
+        invocation against a local `file://` copy of the unsigned staged
+        packages (`repo-add` without `.sig` files, `packages.x86_64.minimal`)
+        failed with rc=1: pacman refused the transaction with `failed
+        retrieving file 'lithos-branding-0.2.0-2-any.pkg.tar.zst.sig'` and
+        `Failed to install packages to new root`, confirming `SigLevel =
+        Required DatabaseOptional` blocks unsigned packages during ISO build
+        (live database sync is also covered by QEMU `pacman -Syu` below).
 - [x] Inspect the live root: `pacman -Qo` resolves every Lithos-owned asset
       to a package; `/usr/bin/lithpkg` exists; no duplicate loose
       `/usr/share/lithos/...` overlay copies remain; live-only
@@ -493,21 +509,26 @@ and remaining follow-ups are tracked below.
         archiso mkinitcpio hook are not owned by `[lithos]` packages; live
         `theme.conf.user` contains `showLiveHint=true`. Package archive
         listings and static checks confirm no installed-package payload leaks.
-- [ ] Run QEMU BIOS and UEFI smoke tests (`scripts/qemu-smoke.sh bios` and
+- [x] Run QEMU BIOS and UEFI smoke tests (`scripts/qemu-smoke.sh bios` and
       `scripts/qemu-smoke.sh efi`) with serial assertions for successful boot,
       SDDM/Plasma readiness, and no failed units; verify `pacman -Syu` works in
       the live environment with `[lithos]` enabled.
-      - Progress (2026-12-29): both `scripts/qemu-smoke.sh bios` and
-        `scripts/qemu-smoke.sh efi` passed all 20 checks. The keyring check was
-        corrected to wait for `pacman-init.service` to reach `active (exited)`
-        before asserting the pinned Lithos key, eliminating a boot-time race.
-        SDDM screendumps (`/tmp/lithos-sddm-bios/sddm.ppm` and
-        `/tmp/lithos-sddm-efi/sddm.ppm`) were visually inspected: both show the
-        Riven Crest SDDM theme, Lithos live environment branding, and the
+      - Evidence (2026-12-29): both minimal and full ISOs passed all 22 checks
+        in both BIOS and UEFI modes (`scripts/qemu-smoke.sh {bios,efi} <ISO>`).
+        The smoke script now asserts `systemctl --failed --no-legend --plain`
+        is empty and runs `sudo -n pacman -Syu --noconfirm`: in the full ISO
+        run it synchronized `[lithos]`/official databases and reported `there
+        is nothing to do`; in the minimal ISO run it additionally upgraded
+        `fontconfig` from the official repositories with keyring/integrity
+        checks. A Lithos package upgrade itself was not exercised because all
+        published versions were already current. The keyring check waits for
+        `pacman-init.service` to reach `active (exited)` before asserting the
+        pinned Lithos key, eliminating a boot-time race. SDDM screendumps for
+        both variants and modes were visually inspected: they show the Riven
+        Crest SDDM theme, Lithos live environment branding, and the
         `LIVE LOGIN // username: lithos  password: lithos` hint. Still not
-        covered here: a live `pacman -Syu` run, a full Plasma user-session
-        login check, an explicit `systemctl --failed` assertion, and the full
-        ISO variant.
+        covered here: a full Plasma user-session login, manual GRUB/Plymouth
+        visual checks, physical hardware, and Secure Boot (tracked below).
 - [x] Record what was verified and what remains pending (for example real
       hardware/Secure Boot) honestly in the PR and roadmap. (This checklist and
       the current docs record exact evidence and pending items.)
@@ -717,28 +738,38 @@ The final release listing should contain 22 flat assets: 12 new `0.2.0-2`
 package/signature files, 6 unchanged `0.2.0-1`/`1.0.0-1` package/signature
 files, and 4 metadata/signature files.
 
-### 4. Build the minimal ISO and run QEMU BIOS + UEFI smoke tests
+### 4. Build ISOs and run QEMU BIOS + UEFI smoke tests
 
 `make build` uses `scripts/build-iso.sh` (disposable public-only build keyring)
 and needs no host pacman-key import or production private key. The smoke script
 checks live keyring state, all nine `[lithos]` packages and their `0.2.0-2`
 versions, `[lithos]` pacman config, package provenance with `pacman -Qo` for
-branded files, exclusion of live-only files from package ownership, and
-`showLiveHint=true` in live-only `theme.conf.user`.
+branded files, exclusion of live-only files from package ownership,
+`showLiveHint=true` in live-only `theme.conf.user`, no failed systemd units,
+and live `pacman -Syu` sync against the signed `[lithos]` repository.
 
 ```bash
 make build VARIANT=minimal \
   KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
 make iso-info
+scripts/qemu-smoke.sh bios
+scripts/qemu-smoke.sh efi
 
-# Optional: capture SDDM screenshot while running the serial smoke tests.
+# Build the full variant separately to keep the minimal ISO in out/.
+make build VARIANT=full OUT_DIR=out/full \
+  KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
+scripts/qemu-smoke.sh bios out/full/lithos-0.2.0-x86_64.iso
+scripts/qemu-smoke.sh efi out/full/lithos-0.2.0-x86_64.iso
+
+# Optional: capture SDDM screenshots while running the serial smoke tests.
 SMOKE_SCREENDUMP_DIR=/tmp/lithos-sddm-bios scripts/qemu-smoke.sh bios
 SMOKE_SCREENDUMP_DIR=/tmp/lithos-sddm-efi scripts/qemu-smoke.sh efi
 ```
 
-Also record manual visual confirmation of GRUB, Plymouth (normal boot and
+Both variants passed all 22 checks in BIOS and UEFI modes on 2026-12-29. Also
+record manual visual confirmation of GRUB, Plymouth (normal boot and
 password-dialog hiding), SDDM, and Plasma `LithosRivenCrest` if performing the
-full visual pass; optional `VARIANT=full` build uses the same signed repo.
+full visual pass.
 
 ### 5. Record evidence and custody verification
 

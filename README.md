@@ -86,8 +86,10 @@ implemented yet.
   runs an unprivileged CI smoke build/sign/stage/publication-preflight with a
   throwaway temporary GPG key. The signed `repo-x86_64` release was refreshed
   on 2026-12-29 with the six `0.2.0-2` packages plus three unchanged baseline
-  packages (22 assets total), and the minimal serial ISO passed QEMU BIOS and
-  UEFI smoke tests; `VARIANT=full` verification and offline key-custody checks
+  packages (22 assets total); both the minimal and full serial ISOs passed the
+  22-check QEMU BIOS/UEFI smoke tests, including no failed systemd units and
+  live `pacman -Syu` syncing `[lithos]`. Offline key-custody verification, full
+  Plasma-login/manual visual checks, and archive-level `namcap` follow-ups
   remain pending (see `docs/PHASE1C_CHECKLIST.md`)
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
@@ -114,8 +116,8 @@ enabled services, `lithpkg` usage, and installation notes.
 Select at build time:
 
 ```bash
-make build VARIANT=minimal   # default
-make build VARIANT=full
+make build VARIANT=minimal   # default -> out/lithos-0.2.0-x86_64.iso
+make build VARIANT=full OUT_DIR=out/full  # keep both ISOs side by side
 ```
 
 Both package lists are checked for duplicates and coverage of every local
@@ -223,7 +225,7 @@ scripts/qemu-smoke.sh efi
 Useful overrides:
 
 ```bash
-make build VARIANT=full WORK_DIR=/var/tmp/lithos-work OUT_DIR=out
+make build VARIANT=full WORK_DIR=/var/tmp/lithos-work OUT_DIR=out/full
 make build KERNEL_PARAMS="quiet splash cow_spacesize=50% console=ttyS0"
 make test-bios QEMU_MEM=8192 QEMU_SMP=8
 make clean
@@ -329,9 +331,9 @@ lithos/
 
 - [x] Custom pacman repository for Lithos packages (signed GitHub Releases
       `repo-x86_64` refreshed on 2026-12-29 with six `0.2.0-2` packages + three
-      unchanged baseline packages, 22 assets total; minimal serial ISO passed
-      QEMU BIOS/UEFI smoke; `VARIANT=full` verification and offline key-custody
-      checks pending)
+      unchanged baseline packages, 22 assets total; minimal and full serial
+      ISOs passed 22-check QEMU BIOS/UEFI smoke; offline key-custody checks and
+      full Plasma-login/manual visual checks pending)
 - [ ] Signed repository/database and release automation
 - [ ] Additional architectures or flavours (Hyprland, COSMIC, immutable, etc.)
 

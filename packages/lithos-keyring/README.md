@@ -8,10 +8,12 @@ committed or shared. The package is built and tested, `lithos-mirrorlist`
 points at the public GitHub Releases `repo-x86_64` repository, and the ISO
 build/live configurations enable `[lithos]` with
 `SigLevel = Required DatabaseOptional`. The signed repository was refreshed on
-2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train,
-and the minimal serial ISO passed QEMU BIOS/UEFI smoke tests. Offline
-secret-key/revocation custody verification and `VARIANT=full` verification
-remain pending (see `docs/PHASE1C_CHECKLIST.md`).
+2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train;
+both the minimal and full serial ISOs passed the 22-check QEMU BIOS/UEFI smoke
+tests, including live `pacman -Syu` syncing the signed `[lithos]` repository.
+Offline secret-key/revocation custody verification, full Plasma-login/manual
+visual checks, and archive-level `namcap` follow-ups remain pending (see
+`docs/PHASE1C_CHECKLIST.md`).
 
 ## Release key
 

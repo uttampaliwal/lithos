@@ -235,13 +235,17 @@ signatures and stale archives not listed in `lithos.db`. The signed build,
 preflight, safe-order upload, and QEMU runbook is recorded in
 [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md#maintainer-steps-used-to-finish-phase-1c-verification-completed-2026-12-29).
 
-The minimal serial ISO built against the refreshed repository and passed QEMU
-BIOS/UEFI smoke tests (20/20 checks each); SDDM screendumps confirmed the
-Riven Crest theme and live-login hint. Remaining: `VARIANT=full` build/QEMU
-verification, live `pacman -Syu`/full Plasma-login checks, production
-signing/offline key-backup and revocation custody verification, and the
-archive-level `namcap` follow-up recorded in the checklist. Dependency-ordered
-repo-aware clean-chroot planning and `-I` dependency injection are implemented
+Both the minimal and full serial ISOs built against the refreshed repository
+and passed the 22-check QEMU BIOS/UEFI smoke tests (including no failed
+systemd units and live `pacman -Syu` syncing the signed `[lithos]`
+repository); SDDM screendumps confirmed the Riven Crest theme and live-login
+hint for both variants. Remaining: full Plasma-login and manual GRUB/Plymouth
+visual checks, production signing/offline key-backup and revocation custody
+verification, and the archive-level `namcap` follow-up recorded in the
+checklist.
+
+Dependency-ordered repo-aware clean-chroot planning and `-I` dependency
+injection are implemented
 and covered offline by `tests/unit/test_repo_build.py` and `--dry-run`; the
 maintainer completed the signed clean-chroot baseline and `0.2.0-2` refresh.
 The actionable checklist with recorded evidence is in
@@ -262,9 +266,9 @@ make check
 # Build the default minimal variant
 make build
 
-# Or explicitly choose a variant
+# Or explicitly choose a variant (use a separate OUT_DIR to keep both ISOs)
 make build VARIANT=minimal
-make build VARIANT=full
+make build VARIANT=full OUT_DIR=out/full
 ```
 
 Each `make build` delegates to `scripts/build-iso.sh`, which creates a
