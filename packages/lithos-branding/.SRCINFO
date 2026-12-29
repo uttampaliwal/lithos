@@ -1,11 +1,12 @@
 pkgbase = lithos-branding
 	pkgdesc = Lithos identity files, wallpapers, and os-release pacman hook
 	pkgver = 0.2.0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/uttampaliwal/lithos
 	arch = any
 	license = GPL-3.0-only
 	depends = bash
+	depends = hicolor-icon-theme
 	source = os-release
 	source = branding.json
 	source = lithos-os-release.hook

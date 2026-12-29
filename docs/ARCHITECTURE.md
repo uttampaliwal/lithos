@@ -27,7 +27,7 @@ flowchart LR
 - **Variants**: `VARIANT=minimal` (default, 87 direct packages) and `VARIANT=full` (195 direct packages), both including all nine `[lithos]` packages
 - **Boot**: BIOS via Syslinux (`iso/syslinux/syslinux.cfg`), UEFI via GRUB (`iso/grub/grub.cfg` + `iso/grub/loopback.cfg`)
 - **Live desktop**: SDDM (X11 greeter, custom Qt6 theme) → KDE Plasma 6 (Wayland session)
-- **Installer today**: `lithos-install` launches stock `archinstall` (installs vanilla Arch; does **not** carry over Lithos branding, themes, `lithpkg`, or skel)
+- **Installer today**: `lithos-install` still launches stock `archinstall` (installs vanilla Arch; does **not** carry over Lithos branding, themes, `lithpkg`, or skel). Phase 2A adds the offline-tested installer foundation under `installer/calamares/` (mode/layout/firewall policy, fail-closed cleanup, verifier, and Calamares job wrappers); it is not packaged or wired into the live ISO yet, and `iso/` is unchanged.
 - **Package manager wrapper**: `tools/lithpkg/lithpkg.py`, installed as `/usr/bin/lithpkg` by the `lithpkg` `[lithos]` package (package-local symlink; no live `/usr/local/bin/lithpkg` copy)
 
 ### ISO package sources
@@ -72,9 +72,9 @@ These issues were identified directly by inspecting the current repository files
 | 6 | **Medium** | `iso/airootfs/usr/share/lithos/skel/.config/nvim/init.lua` | Maps `<leader>` alone (`map("n", "<leader>", ":nohlsearch<CR>")`), interfering with `<leader>w`, `<leader>q`, `<leader>ff`, etc. Telescope mappings reference an uninstalled plugin. | Rebind search clear to `<leader>h` or `<Esc>`; guard or drop unused Telescope mappings. | **Fixed** (0.2.0) |
 | 7 | **Low** | `iso/airootfs/usr/share/plasma/look-and-feel/org.lithos.desktop/contents/defaults` | Uses `Theme=breeze-dark` icons while `iso/packages.x86_64.minimal` explicitly installs `papirus-icon-theme`; uses `org.kde.breeze.desktop` KSplash. | Align icon theme choice and document default Plasma look-and-feel cleanly. | **Fixed** (0.2.0): `Papirus-Dark` aligned in LNF and `kdeglobals`; Breeze KSplash kept until a custom splash asset exists |
 | 8 | **Low** | `tools/lithpkg/lithpkg.py` & `iso/airootfs/usr/local/bin/lithpkg` | Verbatim duplicate kept in sync manually (`cmp` in `Makefile`). | Package `lithpkg` via `packages/lithpkg/PKGBUILD` in Phase 1; delete duplicate copy. | **Fixed** (Phase 1C): live mirror deleted; `packages/lithpkg/lithpkg.py` is a relative symlink to the canonical source and both ISO variants install `/usr/bin/lithpkg` from `[lithos]`; minimal and full ISO QEMU BIOS/UEFI provenance checks passed 2026-12-29 |
-| 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, installer enablement pending Phase 2/3 |
+| 9 | **Low** | `iso/packages.x86_64.minimal` | Header comment says `~120 packages` (README says 78 direct packages); installs `breeze-plymouth` even though custom `lithos` Plymouth theme is active; `iso/packages.x86_64` installs `apparmor` & `firewalld` without enabling/configuring them. | Reconcile comments and remove unused packages after testing. | **Partially fixed** (0.2.0 + Phase 2A): comments reconciled, `pciutils` added, unused `breeze-plymouth` removed from minimal; `firewalld` default for installed systems confirmed in ADR-0011, and Phase 2A adds tested firewalld zone XML/enablement/verification in `installer/calamares/`; minimal ISO still lacks `firewalld`, and live package/ISO wiring remains Phase 2B |
 | 10 | **Low** | `out.old/lithos-1.0.0-x86_64.iso` | 3.7 GiB stale root/subuid-owned artifact sitting in working tree (gitignored, wastes disk). | Remove manually after confirming with user. | **Deferred** (explicit user confirmation required) |
-| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C): CI JSON/TOML validation, shellcheck, ruff lint/format, offline `lithpkg`/package-hook/keyring/repo unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` added; GitHub Releases `repo-x86_64` refreshed on 2026-12-29 with 22 assets (six `0.2.0-2` packages + three unchanged baseline packages + metadata/signatures) and minimal/full serial ISOs passed the 22-check QEMU BIOS/UEFI smoke tests including no failed systemd units and live `pacman -Syu`. Remaining: full Plasma login and manual visual checks, offline key custody, archive namcap follow-up, and Phase 2+ work |
+| 11 | **Process** | Repo root | No `tests/` (unit or automated QEMU smoke tests), no CI, no package repo, no AI rules (addressed by this doc PR). | Add `tests/`, `scripts/qemu-smoke.sh`, and keep `.github/workflows/ci.yml` passing. | **Partially fixed** (0.2.0 + Batch 1A/1B + Phase 1C + Phase 2A): CI JSON/TOML/YAML validation, shellcheck, ruff lint/format (including `installer/`), offline `lithpkg`/package-hook/keyring/repo/installer unit tests, QEMU smoke script with live `[lithos]` checks, nine canonical PKGBUILDs + `scripts/repo-build.sh` + `scripts/repo-publish-check.sh` + `scripts/package-smoke.sh` + `scripts/build-iso.sh`/`scripts/prepare-build-keyring.sh` + Phase 2A installer core/wrappers added; GitHub Releases `repo-x86_64` refreshed on 2026-12-29 with 22 assets (six `0.2.0-2` packages + three unchanged baseline packages + metadata/signatures) and minimal/full serial ISOs passed the 22-check QEMU BIOS/UEFI smoke tests including no failed systemd units and live `pacman -Syu`. Remaining: full Plasma login and manual visual checks, offline key custody, archive namcap follow-up, and Phase 2B installer packaging/ISO wiring/QEMU install tests |
 
 ---
 
@@ -121,7 +121,7 @@ flowchart TD
 | Subsystem | Design | Why |
 |-----------|--------|-----|
 | **Repository (`[lithos]`)** | Signed pacman repo built cleanly from `packages/*/PKGBUILD` with offline GPG key | Installed systems receive branding, security, theme, kernel, and tool updates via `pacman -Syu` — identical to EndeavourOS/CachyOS |
-| **Installer (`installer/`)** | **Calamares** (offline + online netinstall modes) + optional `lithos-install --cli` (`archinstall` wrapper with Lithos JSON profile) | Best-in-class Arch installer UX, extensible Python/shell modules, clean separation of live-only artifacts |
+| **Installer (`installer/`)** | **Calamares** (offline + online netinstall modes) + optional `lithos-install --cli` (`archinstall` wrapper with Lithos JSON profile). Phase 2A foundation in-tree under `installer/calamares/` (Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld, opt-in paru, fail-closed cleanup/verifier, job wrappers, offline tests); Calamares packaging and live wiring pending | Best-in-class Arch installer UX, extensible Python/shell modules, clean separation of live-only artifacts |
 | **Filesystem & Recovery** | Btrfs default (`@`, `@home`, `@log`, `@pkg`, `@snapshots`, `zstd:3`) + `snapper` + `snap-pac` + bootable snapshots | Rolling-release safety net: broken update? Reboot into previous snapshot in 5 seconds |
 | **Bootloader** | `systemd-boot` (default UEFI, simple & fast) + `GRUB` (BIOS + optional UEFI Btrfs snapshot menu) | Matches EndeavourOS modern default while supporting legacy BIOS & snapshot boot |
 | **Hardware Detection** | `lithos-hwdetect` (detects CPU ucode, Intel/AMD/NVIDIA/hybrid GPUs, VMs, Wi-Fi quirks) | "Just works" out of the box across laptops, desktops, and VMs |
@@ -191,10 +191,15 @@ live `pacman -Syu` syncing the signed `[lithos]` repository), with Riven Crest
 SDDM and live-hint screendumps inspected for both variants. Still pending:
 full Plasma user-session login and manual GRUB/Plymouth visual checks, offline
 secret-key/revocation custody verification, archive-level `namcap` follow-up
-(`lithos-branding` missing `hicolor-icon-theme` dependency), external ISO
-hosting plan, `installer/calamares/`, and `configs/` (the Phase 2 installer
-design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)). Actionable
-evidence checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md).
+(`lithos-branding` missing `hicolor-icon-theme` dependency — dependency added
+in-tree as `pkgrel=3`, pending clean-chroot rebuild/signing/republish), external
+ISO hosting plan, and `configs/` shared templates. Phase 2A implements the
+installer foundation under `installer/calamares/` (core modules, Calamares job
+wrappers, `settings.conf`, branding, standalone CLIs, and offline pytest
+coverage); Calamares packaging (`docs/CALAMARES_PACKAGING.md`), live ISO
+wiring, partition/Online execution, and QEMU install tests remain Phase 2B
+(the Phase 2 design contract is in [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md)).
+Actionable evidence checklist in [PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md).
 
 ```text
 lithos/
@@ -238,8 +243,13 @@ lithos/
 │   ├── calamares/
 │   │   ├── settings.conf
 │   │   ├── branding/lithos/
-│   │   └── modules/                # offline/online netinstall, hwdetect, cleanup jobs
-│   └── archinstall/                # Optional CLI/headless JSON profile
+│   │   ├── lithos_postinstall.py   # standalone cleanup/config/verify CLI
+│   │   ├── lithos_verify.py        # standalone target verifier CLI
+│   │   └── modules/
+│   │       ├── lithos_installer/   # pure modes/layout/firewall/cleanup/verify core
+│   │       ├── lithos_postinstall/ # Calamares Python job wrapper
+│   │       └── lithos_verify/      # Calamares Python job wrapper
+│   └── archinstall/                # Optional CLI/headless JSON profile (planned)
 │
 ├── tools/                          # Source code for first-party tools
 │   ├── lithpkg/                    # Canonical Python (or later Rust) source
@@ -274,6 +284,8 @@ lithos/
     ├── AI_GUIDE.md
     ├── RUST_OS_BRIDGE.md
     ├── PHASE1C_CHECKLIST.md
+    ├── INSTALLER_DESIGN.md
+    ├── CALAMARES_PACKAGING.md
     ├── building.md
     ├── live-environment.md
     └── testing.md

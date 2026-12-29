@@ -73,7 +73,7 @@ implemented yet.
 - **Live environment ready to use** — live user, passwordless sudo for `wheel`,
   NetworkManager, Bluetooth, PipeWire, Flatpak, Firefox, and common tools
 - **`lithpkg`** — a clear wrapper around `pacman` and `flatpak`
-- **Installer access** — `lithos-install` launches `archinstall`
+- **Installer access** — `lithos-install` launches stock `archinstall` on the live ISO; the Phase 2A installer foundation (Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld, opt-in `paru`, fail-closed cleanup and `lithos_verify`, Calamares job wrappers, offline tests) is in-tree under `installer/calamares/` but not yet packaged or ISO-wired
 - **Package repository** — nine canonical PKGBUILDs under `packages/`
   (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
   `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
@@ -90,7 +90,9 @@ implemented yet.
   22-check QEMU BIOS/UEFI smoke tests, including no failed systemd units and
   live `pacman -Syu` syncing `[lithos]`. Offline key-custody verification, full
   Plasma-login/manual visual checks, and archive-level `namcap` follow-ups
-  remain pending (see `docs/PHASE1C_CHECKLIST.md`)
+  remain pending (see `docs/PHASE1C_CHECKLIST.md`). `lithos-branding` has an
+  in-tree `0.2.0-3` dependency fix (`hicolor-icon-theme`) pending clean-chroot
+  rebuild/signing/republish.
 - **GPL-3.0-only** — see [LICENSE](LICENSE)
 
 ## Live credentials
@@ -174,10 +176,15 @@ There is no custom installer or unattended answer file yet; review
 installs a standard Arch Linux system with the packages and settings chosen in
 its prompts; it does not yet add `[lithos]` to the target's `/etc/pacman.conf`
 or install the Lithos packages/branding (`lithos-branding`, themes, `lithpkg`,
-and `/etc/os-release` branding are package-owned). The planned Phase 2
-Calamares installer design (Offline/Online modes,
-Btrfs/LUKS2, bootloader/snapshot strategy, and fail-closed live-cleanup
-verification) is documented in `docs/INSTALLER_DESIGN.md`.
+and `/etc/os-release` branding are package-owned). The Phase 2 design contract
+(Offline/Online modes, Btrfs/LUKS2, bootloader/snapshot strategy, and
+fail-closed live-cleanup verification) is documented in
+`docs/INSTALLER_DESIGN.md`. Phase 2A implements and offline-tests the installer
+core, cleanup, verifier, and Calamares job wrappers under
+`installer/calamares/`; Calamares itself is absent from official Arch
+repositories, so the pinned `v3.3.14` build plan, dependencies, and Phase 2B
+packaging gates are documented in `docs/CALAMARES_PACKAGING.md`. The live ISO
+still ships `archinstall` until that packaging and ISO wiring lands.
 
 ## Building and testing
 
@@ -186,7 +193,8 @@ enough disk space for the work directory and ISO. `setup.sh` (a thin wrapper
 around `scripts/setup-host.sh`) installs `archiso`, `arch-install-scripts`,
 `archlinux-keyring`, `gnupg`, QEMU (`qemu-desktop`), OVMF (`edk2-ovmf`), `grub`,
 `squashfs-tools`, `libisoburn`, `mtools`, `dosfstools`, `base-devel`, `devtools`,
-`namcap`, `shellcheck`, `python-pytest`, `python`, `make`, and related tools.
+`namcap`, `shellcheck`, `python-pytest`, `python-yaml`, `python`, `make`, and
+related tools.
 `make build` delegates to `scripts/build-iso.sh`, which creates a disposable
 build-only pacman keyring (`scripts/prepare-build-keyring.sh`) containing the
 Arch Linux and public Lithos keys and passes the generated config to
@@ -205,9 +213,11 @@ make test-bios
 make test-efi
 ```
 
-`make test-unit` runs the offline `lithpkg`, hooks, repo-build, and
-publication-check pytest suites (requires `pytest`); `make check` also runs them
-when `pytest` is installed and skips them with a notice otherwise, and runs
+`make test-unit` runs the offline `lithpkg`, hooks, repo-build,
+publication-check, and installer core/verifier/wrapper pytest suites (requires
+`pytest`); `make check` also runs them when `pytest` is installed and skips
+them with a notice otherwise, validates installer YAML when PyYAML is
+installed, and runs
 `ruff check`/`ruff format --check` when ruff is installed (CI always enforces
 both). Maintainer-signed clean-chroot builds via `extra-x86_64-build` produced
 the refreshed `0.2.0-2` packages published to `repo-x86_64`; the unprivileged
@@ -322,6 +332,8 @@ lithos/
 ### Phase 2 — Polish
 
 - [x] Documentation and GPL-3.0 license
+- [x] Phase 2A installer foundation in-tree: Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld zone XML, opt-in `paru`, fail-closed cleanup, `lithos_verify` invariant gate, Calamares job wrappers, and offline pytest coverage (not yet packaged or ISO-wired)
+- [ ] Package Calamares/config, wire the live ISO installer, and validate installs in QEMU (Phase 2B; see `docs/CALAMARES_PACKAGING.md`)
 - [ ] Additional desktop defaults and first-run configuration
 - [ ] Custom archinstall configuration or guided installer
 - [ ] Persistence options for live media

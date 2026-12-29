@@ -39,6 +39,7 @@ echo ""
 #   make, git, python - build automation, source control, lithpkg/checks
 #   base-devel, devtools - clean-chroot PKGBUILD builds (extra-x86_64-build)
 #   namcap, shellcheck, python-pytest - optional package/lint/unit checks
+#   python-yaml - installer YAML validation and unit tests
 HOST_PACKAGES=(
     archiso
     arch-install-scripts
@@ -49,6 +50,7 @@ HOST_PACKAGES=(
     namcap
     shellcheck
     python-pytest
+    python-yaml
     cpio
     gzip
     zstd
@@ -81,6 +83,11 @@ for cmd in mkarchiso pacstrap arch-chroot xorriso mksquashfs mkfs.fat mmd mcopy 
 done
 if (( ${#missing[@]} > 0 )); then
     echo -e "${RED}Missing commands after installation: ${missing[*]}${NC}" >&2
+    exit 1
+fi
+
+if ! python3 -c 'import yaml' >/dev/null 2>&1; then
+    echo -e "${RED}Python PyYAML module is required for installer YAML validation (python-yaml).${NC}" >&2
     exit 1
 fi
 

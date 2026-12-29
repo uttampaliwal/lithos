@@ -1,10 +1,15 @@
 # Lithos Installer Design (Phase 2)
 
-**Status: design specification only (Phase 2 implementation pending).**
-The current live ISO still ships a launcher for stock `archinstall`. No
-Calamares configuration, custom module, or unattended answer file is checked
-into this tree yet. This document is the implementation contract for Phase 2
-and lists the checks a completed installer must pass.
+**Status: Phase 2A installer foundation implemented in-tree; Calamares
+packaging, live ISO wiring, and partition/Online GUI flows pending.** The
+current live ISO still ships a launcher for stock `archinstall`. Phase 2A adds
+the pure installer core (`installer/calamares/modules/lithos_installer/`),
+Calamares job wrappers (`lithos_postinstall`, `lithos_verify`), standalone
+CLIs, `settings.conf`, branding, and offline pytest coverage described below;
+`iso/` is unchanged and Calamares itself is not packaged yet (see
+[CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md)). This document remains the
+implementation contract for Phase 2 and lists the checks a completed installer
+must pass.
 
 Related documents: [DECISIONS.md](DECISIONS.md) (ADR-0003, ADR-0004, ADR-0007,
 ADR-0010, ADR-0011), [STANDARDS.md](STANDARDS.md#6-calamares--installer-standards-phase-2),
@@ -64,28 +69,42 @@ disk before that separation is complete.
 
 ### Source tree
 
+Phase 2A layout (implemented):
+
 ```text
 installer/
 ├── calamares/
 │   ├── settings.conf              # module sequence and branding selector
 │   ├── branding/lithos/           # Calamares branding (colors, logo, strings)
-│   ├── modules/                   # custom Calamares Python/shell modules
-│   │   ├── lithos_partition.py    # Btrfs subvolumes / LUKS2 / layout presets
-│   │   ├── lithos_cleanup.py      # live-artifact removal (fail-closed)
-│   │   ├── lithos_system.py       # fstab/crypttab, locale, hostname, keyring
-│   │   ├── lithos_hardware.py     # microcode / GPU / VM detection
-│   │   ├── lithos_systemd.py      # target services and defaults
-│   │   ├── lithos_bootloader.py   # systemd-boot / GRUB setup + initramfs
-│   │   └── lithos_verify.py       # post-install invariant verifier
-│   └── archinstall/               # optional CLI profile (not implemented yet)
-└── README.md                      # short pointer to this design doc
+│   ├── lithos_postinstall.py      # standalone cleanup/config/verify CLI
+│   ├── lithos_verify.py           # standalone target invariant verifier CLI
+│   └── modules/
+│       ├── lithos_installer/      # pure, offline-testable core
+│       │   ├── modes.py           # Offline/Online policy, firewalld, opt-in paru
+│       │   ├── layout.py          # Btrfs/ext4/LUKS2 layout + generated configs
+│       │   ├── firewall.py        # safe firewalld zone XML
+│       │   ├── cleanup.py         # fail-closed cleanup/configuration
+│       │   ├── verify.py          # fail-closed invariant verifier
+│       │   └── errors.py          # shared installer error types
+│       ├── lithos_postinstall/    # Calamares Python job wrapper
+│       └── lithos_verify/         # Calamares Python job wrapper
+└── README.md                      # implementation pointer and CLI/tests
 ```
+
+Future Phase 2B+ modules (partition/GUI execution, Online netinstall UI,
+hardware detection, and the optional `archinstall` CLI profile) build on this
+foundation; do not assume the file names above are the only future modules.
 
 - `packages/lithos-calamares/` packages the upstream Calamares runtime.
   **Do not assume Calamares is available in the official Arch repositories**:
   verify its availability before implementation; if it is not packaged there,
   build a pinned upstream release tarball (with verified `sha256sums`) in a
   clean chroot. AUR packages must never be used during ISO builds.
+  Availability was checked on 2026-12-29: Calamares is absent from official
+  Arch repositories. The pinned v3.3.14 build plan, verified dependencies, and
+  maintenance burden are recorded in
+  [CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md); the package itself is
+  deferred to Phase 2B pending clean-chroot validation.
 - `packages/lithos-calamares-config/` installs the files from
   `installer/calamares/` (config, branding, custom modules). Keep the source
   canonical under `installer/calamares/` and use package-local symlinks or an
@@ -93,8 +112,10 @@ installer/
 - Branding assets should reuse `lithos-branding` artwork where licensing and
   file formats allow; do not embed live-credential strings in UEFI/BIOS/Calamares
   branding.
-- CI for Phase 2 adds Python compile/ruff checks, shellcheck, JSON/YAML
-  validation, PKGBUILD checks, and clean-chroot builds for both packages.
+- Phase 2A adds Python AST/ruff checks and JSON/YAML validation (including the
+  installer descriptors) to `make check`/CI and installer unit tests to
+  `make test-unit`; Phase 2B adds clean-chroot builds for both Calamares
+  packages.
 
 ### Calamares branding
 
@@ -234,31 +255,41 @@ perform these operations in the target chroot (the same checks run again in
 
 ## 4. Calamares Module Pipeline (`settings.conf` plan)
 
-The exact module names below are the planned `installer/calamares/` modules.
-`settings.conf` selects `branding: lithos` and runs them in this order. Every
-custom module takes the target root explicitly, never assumes host `/`, logs
-its actions, and returns a fatal Calamares error on failure (no silent
-`|| true` on critical steps).
+The module names below are the planned full pipeline. Phase 2A ships
+`settings.conf` using the upstream Calamares modules for the generic stages
+plus custom `lithos_postinstall` (live cleanup, target configuration,
+bootloader config regeneration, and initramfs rebuild) and `lithos_verify`
+(fail-closed invariant gate). `settings.conf` selects `branding: lithos` and
+runs them in this order. Every custom module takes the target root explicitly,
+never assumes host `/`, logs its actions, and returns a fatal Calamares error
+on failure (no silent `|| true` on critical steps).
 
-| Stage | Module (planned) | Responsibility |
-|-------|------------------|----------------|
+| Stage | Module | Responsibility |
+|-------|--------|----------------|
 | 1 | `welcome` / `locale` / `keyboard` | Language, locale, keyboard; standard Calamares pages. |
-| 2 | `lithos_partition` | Target disk confirmation; GPT layout, optional LUKS2, Btrfs subvolumes or ext4, mount target root. |
+| 2 | `lithos_partition` (planned; upstream `partition` in Phase 2A scaffold) | Target disk confirmation; GPT layout, optional LUKS2, Btrfs subvolumes or ext4, mount target root. |
 | 3 | `users` | Create chosen user in `wheel` with password; reserve/reject the `lithos` username so it cannot be confused with the live account; root locked or explicitly set; no autologin unless user checks it. |
 | 4 | `summary` | Show target disk, encryption, filesystem, bootloader, install mode, package groups. |
 | 5a | `unpackfs` (Offline) | Copy pristine live SquashFS root filesystem to target. |
-| 5b | `pacstrap` job (Online) | Install selected packages from official Arch + signed `[lithos]` into target. |
-| 6 | `lithos_system` | Hostname/localtime/locale, target pacman config, `/etc/fstab`/`/etc/crypttab`, keyring setup, machine-id, SSH host keys, root account handling. |
-| 7 | `lithos_cleanup` | Remove live-only users/files/units/hooks/theme overlay; remove `mkinitcpio-archiso` cleanly; replace live configs. |
-| 8 | `lithos_hardware` | Detect CPU microcode, GPU, VM; apply packages/config available in the chosen mode. |
-| 9 | `lithos_systemd` | Enable target services (`sddm`, NetworkManager, `firewalld`, `fstrim.timer`, `snapper` timers/hooks, etc.) and configure zram. |
-| 10 | `lithos_bootloader` | Configure initramfs hooks for target root/encryption/Plymouth, run `mkinitcpio -P`, install/configure systemd-boot or GRUB, write kernel cmdline and snapshot integration. |
-| 11 | `lithos_verify` | Run the fail-closed target invariant checks from section 6. Any failure aborts installation before reboot. |
+| 5b | `pacstrap` job (Online; planned) | Install selected packages from official Arch + signed `[lithos]` into target. |
+| 6 | `lithos_system` (implemented in Phase 2A `lithos_postinstall`) | Hostname/localtime/locale, target pacman config, `/etc/fstab`/`/etc/crypttab`, keyring setup, machine-id, SSH host keys, root account handling. |
+| 7 | `lithos_cleanup` -> `lithos_postinstall` (implemented) | Remove live-only users/files/units/hooks/theme overlay; remove `mkinitcpio-archiso` cleanly; replace live configs. |
+| 8 | `lithos_hardware` (planned) | Detect CPU microcode, GPU, VM; apply packages/config available in the chosen mode. |
+| 9 | `lithos_systemd` (firewalld enablement implemented in `lithos_postinstall`; other services planned) | Enable target services (`sddm`, NetworkManager, `firewalld`, `fstrim.timer`, `snapper` timers/hooks, etc.) and configure zram. |
+| 10 | `lithos_bootloader` (Phase 2A writes deterministic bootloader configs + runs `mkinitcpio -P`; disk/binary installer wiring planned) | Configure initramfs hooks for target root/encryption/Plymouth, run `mkinitcpio -P`, install/configure systemd-boot or GRUB, write kernel cmdline and snapshot integration. |
+| 11 | `lithos_verify` (implemented) | Run the fail-closed target invariant checks from section 6. Any failure aborts installation before reboot. |
 | 12 | `done` | Show completion; don't reboot automatically unless the user chooses. |
 
 Ordering note: cleanup (7) runs **before** initramfs generation and bootloader
 installation (10), so the target initramfs is built with normal Arch hooks and
 never embeds `archiso`/`archiso_loop_mnt`.
+
+Phase 2A scope note: the core implements policy/checking/configuration and is
+unit-tested against synthetic target trees; it does not yet execute partition
+formatting, Offline SquashFS extraction, Online package installation, or user
+creation through Calamares. `iso/packages.x86_64.minimal` does not yet include
+`firewalld`, so the Offline required-payload gate fails explicitly until
+Phase 2B updates the ISO package set.
 
 ---
 
@@ -401,11 +432,16 @@ contains passwordless sudo, a known live user/password, an ephemeral pacman
 keyring, archiso initramfs hooks, and a live-only SDDM credential hint. None of
 these may exist on an installed target.
 
-### 6.1 Cleanup actions (planned `lithos_cleanup` + `lithos_system`)
+### 6.1 Cleanup actions (implemented in Phase 2A `lithos_postinstall`)
 
-For Offline installs (copying the curated image), perform each removal and then
-let `lithos_verify` prove the result. For Online installs, the same verifier
-runs even though the source should already be clean.
+Phase 2A implements these actions in
+`installer/calamares/modules/lithos_installer/cleanup.py` and invokes the
+verifier at the end; the Calamares job wrapper is
+`modules/lithos_postinstall/main.py` and the standalone CLI is
+`installer/calamares/lithos_postinstall.py`. For Offline installs (copying the
+curated image), perform each removal and then let `lithos_verify` prove the
+result. For Online installs, the same verifier runs even though the source
+should already be clean.
 
 - Remove `/etc/sudoers.d/lithos` (live `NOPASSWD: ALL`) and ensure installed
   users get standard password-prompting sudo (`%wheel ALL=(ALL:ALL) ALL` in
@@ -452,11 +488,16 @@ runs even though the source should already be clean.
 
 ### 6.2 Verifier contract (implemented as `lithos_verify`)
 
-The verifier runs against the mounted target root, **not** the live root, and
-must treat "file missing" vs "check could not run" as failures. It receives the
-target root path and the live ISO's machine-id captured before copying (if
-applicable), checks every row below, and exits nonzero on any failure or
-unexpected error. Calamares must abort installation on nonzero exit.
+Phase 2A implements the verifier in
+`installer/calamares/modules/lithos_installer/verify.py` with the Calamares
+wrapper `modules/lithos_verify/main.py` and standalone CLI
+`installer/calamares/lithos_verify.py`. Offline unit tests cover passing targets
+and each rejection case. The verifier runs against the mounted target root,
+**not** the live root, and must treat "file missing" vs "check could not run"
+as failures. It receives the target root path and the live ISO's machine-id
+captured before copying (if applicable), checks every row below, and exits
+nonzero on any failure or unexpected error. Calamares must abort installation on
+nonzero exit.
 
 | Check | Required assertion |
 |-------|--------------------|
@@ -601,29 +642,54 @@ Phase 2 is not complete until the following are executed and documented:
 
 ## 9. Implementation Order and Open Questions
 
-Suggested implementation order:
+Suggested implementation order and current Phase 2A progress:
 
 1. Finish Phase 1C signed repo/hosting/live-only split so packages installed by
-   the ISO are authoritative.
+   the ISO are authoritative. **Done** (PR #5, 2026-12-29; offline custody and
+   manual visual checks remain tracked in `PHASE1C_CHECKLIST.md`).
 2. Package Calamares (`packages/lithos-calamares/`) and installer config
    (`packages/lithos-calamares-config/`); add minimal `settings.conf` +
    `branding/lithos/` and verify Calamares launches in the live environment.
+   **Partially done:** `settings.conf`, `branding/lithos/`, and custom job
+   wrappers are in-tree; Calamares availability was checked (absent from
+   official Arch repos) and the pinned v3.3.14 build plan is recorded in
+   [CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md). PKGBUILDs, clean-chroot
+   builds, and live launch verification remain Phase 2B.
 3. Implement `lithos_partition`, Btrfs layout, LUKS2, fstab/crypttab, and
-   systemd-boot/GRUB setup; prove installs in QEMU BIOS/UEFI.
+   systemd-boot/GRUB setup; prove installs in QEMU BIOS/UEFI. **Partially
+   done:** pure layout/fstab/crypttab/initramfs/cmdline generation, hooks and
+   cleanup-side bootloader config writes are implemented and unit-tested;
+   partitioning execution, bootloader binary installation, and QEMU install
+   proof remain pending.
 4. Implement Offline install from pristine SquashFS + cleanup + fail-closed
-   verifier; never ship a path that can copy live credentials.
+   verifier; never ship a path that can copy live credentials. **Partially
+   done:** Offline/Online mode policy, fail-closed cleanup, and fail-closed
+   verifier are implemented and unit-tested against synthetic target trees;
+   SquashFS extraction, ISO payload `firewalld` update, and QEMU install tests
+   remain pending.
 5. Implement Online netinstall package groups + hardware module + `firewalld`
-   + opt-in `paru`.
+   + opt-in `paru`. **Partially done:** pure Online package-group/paru policy,
+   `firewalld` zone XML, and enablement requirement are implemented and tested;
+   network install execution, hardware detection, and GUI integration remain
+   pending.
 6. Add automated QEMU installer tests and update ROADMAP/AGENTS/SECURITY docs
-   only after each gate actually passes.
+   only after each gate actually passes. **Pending**; Phase 2A is unit/static
+   verification only.
 
 Open items to verify during implementation (do not assume):
 
-- Whether Calamares is packaged in the official Arch repositories at
-  implementation time; if not, pin/build upstream in a clean chroot.
+- ~~Whether Calamares is packaged in the official Arch repositories at
+  implementation time; if not, pin/build upstream in a clean chroot.~~
+  Checked 2026-12-29: `calamares` is absent from the official Arch
+  repositories; pinned v3.3.14 source/checksum/build plan is documented in
+  [CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md). Clean-chroot build and GPG
+  status verification remain Phase 2B gates.
 - Exact Calamares module APIs across the pinned release (branding API,
   `unpackfs` SquashFS source path, netinstall group format, Python module
-  entry points).
+  entry points). Phase 2A wrappers were checked against the extracted v3.3.14
+  `module.desc` Python-job interface and `libcalamares.utils.target_env_call`
+  signatures; full live Calamares execution still requires the Phase 2B
+  package and smoke test.
 - GRUB + LUKS2 + Btrfs snapshot boot behavior (`grub-btrfs` and cryptomount);
   until tested, keep snapshot menu support limited to unencrypted Btrfs and use
   live/rescue `snapper rollback` for encrypted systems.

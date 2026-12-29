@@ -17,7 +17,7 @@ remain pending. See [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
 | Package | Version | Installed paths |
 |---------|---------|-----------------|
 | `lithpkg` | `1.0.0-1` | `/usr/bin/lithpkg` |
-| `lithos-branding` | `0.2.0-2` | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
+| `lithos-branding` | `0.2.0-2` (in-tree `0.2.0-3`) | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
 | `lithos-skel` | `0.2.0-2` | `/usr/share/lithos/skel/` |
 | `lithos-sddm-theme` | `0.2.0-2` | `/usr/share/sddm/themes/lithos/` |
 | `lithos-plymouth-theme` | `0.2.0-2` | `/usr/share/plymouth/themes/lithos/`, `/usr/lib/initcpio/install/lithos-plymouth-theme` (trigger-only hook) |
@@ -25,6 +25,10 @@ remain pending. See [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
 | `lithos-hooks` | `0.2.0-1` | `/usr/share/libalpm/hooks/80-lithos-plymouth-theme.hook`, `/usr/share/libalpm/hooks/95-lithos-systemd-boot.hook`, `/usr/share/libalpm/scripts/lithos-{plymouth-theme,systemd-boot}` |
 | `lithos-mirrorlist` | `0.2.0-2` | `/etc/pacman.d/lithos-mirrorlist` (active HTTPS GitHub Releases mirror, `backup`) |
 | `lithos-keyring` | `0.2.0-1` | `/usr/share/pacman/keyrings/{lithos.gpg,lithos-trusted,lithos-revoked}` plus guarded `pacman-key --populate lithos` install scriptlet |
+
+The signed repository still serves `lithos-branding 0.2.0-2`; the in-tree
+`0.2.0-3` bump adds the missing `hicolor-icon-theme` runtime dependency and is
+pending clean-chroot rebuild, signing, and publication.
 
 ## Source layout and single source of truth
 
@@ -102,15 +106,20 @@ offline by `tests/unit/test_repo_build.py` and `--dry-run`; the maintainer
 completed the signed clean-chroot baseline all-nine build and the refreshed
 six-package `0.2.0-2` rebuild on 2026-12-29 (see
 [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md#2-repo-aware-clean-chroot-builds-scriptsrepo-buildsh)).
-Archive-level `namcap` follow-up (`lithos-branding` missing
-`hicolor-icon-theme` dependency) is recorded in the checklist.
+The archive-level `namcap` finding (`lithos-branding` missing
+`hicolor-icon-theme`) is fixed in-tree by adding the dependency and bumping
+`pkgrel=3` with regenerated `.SRCINFO`; the rebuilt archive still requires a
+clean-chroot rebuild/signing/republish and archive-level `namcap` re-check
+(recorded in the checklist).
 
-`make check` runs `ruff check` and `ruff format --check` on `tools/` and
-`tests/` when ruff is installed, validates every `packages/*/PKGBUILD` with
-`bash -n`, `makepkg --printsrcinfo` (and fails if `.SRCINFO` is stale), runs
-`namcap PKGBUILD` when installed, checks package-list completeness and
-duplicates, package-symlink isolation, pacman signature policy and `[lithos]`
-wiring, and distro version sync across `Makefile`, `iso/profiledef.sh`,
+`make check` runs `ruff check` and `ruff format --check` on `tools/`,
+`installer/`, and `tests/` when ruff is installed, parses Python ASTs and
+installer YAML descriptors (when PyYAML is installed), validates every
+`packages/*/PKGBUILD` with `bash -n`, `makepkg --printsrcinfo` (and fails if
+`.SRCINFO` is stale), runs `namcap PKGBUILD` when installed, checks
+package-list completeness and duplicates, package-symlink isolation, pacman
+signature policy and `[lithos]` wiring, and distro version sync across
+`Makefile`, `iso/profiledef.sh`,
 `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
 `packages/lithos-branding/os-release`,
 `packages/lithos-branding/branding.json`, and
@@ -193,8 +202,11 @@ smoke verification (22 checks each, including no failed systemd units and live
 - maintainer verification of offline secret-key/revocation backup custody;
 - full Plasma login and manual GRUB/Plymouth visual checks;
 - standalone single-package clean-chroot invocation record and archive-level
-  `namcap` follow-up (`lithos-branding` missing `hicolor-icon-theme`
-  dependency);
+  `namcap` follow-up (`lithos-branding` `hicolor-icon-theme` dependency is
+  fixed in-tree as `pkgrel=3`, pending clean-chroot rebuild/signing/republish
+  and archive-level re-check);
 - external ISO mirror/object-storage plan (GitHub Releases 2 GiB asset cap),
-  remaining Phase 1 packages, production automation,
-  `installer/calamares/`, and `configs/` shared templates (Phase 2+).
+  remaining Phase 1 packages, production automation, and `configs/` shared
+  templates (Phase 2+); Phase 2A installer foundation sources now live under
+  `installer/calamares/` with packaging/live ISO wiring deferred to Phase 2B
+  (see [docs/CALAMARES_PACKAGING.md](../docs/CALAMARES_PACKAGING.md)).
