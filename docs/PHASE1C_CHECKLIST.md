@@ -25,8 +25,11 @@ evidence here or in the PR.
 Nothing in Phase 1C may weaken pacman signature verification: remote
 repositories must use `SigLevel = Required DatabaseOptional`, live/installed
 configs must never contain `TrustAll` or `SigLevel = Never`, and production
-private keys must never be committed. Do not start Phase 2 Calamares work
-until all three checklists below and the Phase 1 exit gate are complete.
+private keys must never be committed. Phase 2A installer foundation work
+(pure core, cleanup/verifier, wrappers, branding/config scaffolding, and
+offline tests under `installer/calamares/`) has begun with `iso/` unchanged
+while these Phase 1C follow-ups remain open; do not wire Calamares or replace
+the live ISO installer until the Phase 1 exit gate and open items close.
 
 ## 0. Preconditions
 
@@ -272,6 +275,11 @@ installing `[lithos]` packages instead of overlaying duplicate files.
         pre-existing warnings and one error (`lithos-branding`: missing
         `hicolor-icon-theme` dependency) for a follow-up package release, so
         this item remains open.
+      - Progress (2026-12-29, Phase 2A): added `hicolor-icon-theme` to
+        `depends` and bumped `packages/lithos-branding` to `pkgrel=3` with
+        regenerated `.SRCINFO`; not yet rebuilt in a clean chroot, signed, or
+        republished to `repo-x86_64`, and archive-level `namcap` must be re-run
+        on the rebuilt archive before this item can close.
 - [x] `packages/lithos-plymouth-theme` and `lithos-sddm-theme` package builds
       still exclude `/etc` ownership and live credential hints.
       - Evidence (2026-12-28): archive listings show only `usr/...` paths for
@@ -423,7 +431,11 @@ signed repository and passed the 22-check QEMU BIOS/UEFI smoke tests on
         neither keyring unit nor live user/sudoers is in any package archive.
         Stock `archinstall` does not yet configure a target `/etc/pacman.conf`
         with `[lithos]`; enabling `[lithos]` on installed systems remains
-        Phase 2 installer work.
+        Phase 2 installer work. Phase 2A adds standalone/Calamares target
+        cleanup and verifier logic (`installer/calamares/`) that enforces
+        `SigLevel = Required DatabaseOptional`, rejects `TrustAll`, and cleans
+        live keyring artifacts on a mounted target tree (offline unit-tested
+        only; not yet packaged, ISO-wired, or QEMU-tested).
 - [x] Complete the canonical-source flip in section 1 in the same change so
       the ISO has no duplicate loose copies of assets owned by `[lithos]`
       packages. (Evidence in section 1: 13-file live-only allowlist, single

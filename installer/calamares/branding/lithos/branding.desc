@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Lithos Calamares branding (Riven Crest palette from
+# packages/lithos-branding/branding.json). Artwork is referenced from the
+# canonical lithos-branding package via relative symlinks to avoid duplicate
+# binary assets.
+---
+componentName: lithos
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+
+windowExpanding: normal
+windowSize: 900px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "Lithos Linux"
+    shortProductName:    "Lithos"
+    version:             "0.2.0"
+    shortVersion:        "0.2.0"
+    versionedName:       "Lithos Linux 0.2.0"
+    shortVersionedName:  "Lithos 0.2.0"
+    bootloaderEntryName: "Lithos Linux"
+    productUrl:          "https://github.com/uttampaliwal/lithos"
+    supportUrl:          "https://github.com/uttampaliwal/lithos/issues"
+    knownIssuesUrl:      "https://github.com/uttampaliwal/lithos/issues"
+    releaseNotesUrl:     "https://github.com/uttampaliwal/lithos/releases"
+    offlineNotice:       "Offline install uses only the curated packages shipped on this ISO; no network is required or used."
+    onlineNotice:        "Online install fetches the selected packages from official Arch repositories and the signed Lithos repository."
+    eraseWarning:        "Installing erases the selected disk and all data on it. Confirm the target disk on the summary page before continuing."
+
+images:
+    productIcon:         "lithos-icon-32.png"
+    productLogo:         "lithos-icon-256.png"
+    productWallpaper:    "lithos-wallpaper-1920x1080.png"
+    productWelcome:      "lithos-icon-256.png"
+
+style:
+    SidebarBackground:        "#1B2733"
+    SidebarText:              "#F6F0E4"
+    SidebarTextCurrent:       "#1B2733"
+    SidebarBackgroundCurrent: "#C65A32"
+
+slideshow: [ "lithos-wallpaper-1920x1080.png" ]

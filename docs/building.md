@@ -34,7 +34,7 @@ The required host tools are:
 - `qemu-desktop` and `edk2-ovmf` for BIOS/UEFI QEMU testing
 - `make`, `git`, `python`
 - `base-devel` and `devtools` (`extra-x86_64-build`) for clean-chroot package builds
-- `namcap`, `shellcheck`, `python-pytest`, and `ruff` for optional/CI checks
+- `namcap`, `shellcheck`, `python-pytest`, `python-yaml`, and `ruff` for optional/CI checks
 
 ## Package variants
 
@@ -127,8 +127,18 @@ scripts/package-smoke.sh
 `scripts/package-smoke.sh` runs unprivileged and deletes its temporary
 repository, staging directory, and throwaway signing key on exit; it never
 touches committed files or production keys. CI runs it and `make check` now
-also runs `ruff check` and `ruff format --check` over `tools/` and `tests/`
-when `ruff` is installed (CI always enforces both).
+also runs Python AST checks plus `ruff check` and `ruff format --check` over
+`tools/`, `installer/`, and `tests/` when `ruff` is installed (CI always
+enforces both), and parses the installer YAML descriptors
+(`settings.conf`, `module.desc`, `branding.desc`) when PyYAML (`python-yaml`)
+is installed (CI installs it).
+
+`packages/lithos-branding` has an in-tree `0.2.0-3` dependency fix adding the
+missing `hicolor-icon-theme` runtime dependency with regenerated `.SRCINFO`.
+It has not yet been rebuilt in a clean chroot, signed, or republished to
+`repo-x86_64`; the signed repository still serves `0.2.0-2`. See
+[PHASE1C_CHECKLIST.md](PHASE1C_CHECKLIST.md) and
+[packages/README.md](../packages/README.md).
 
 ### Repository publication preflight (Phase 1C)
 
@@ -329,20 +339,22 @@ output, initramfs generation, bootloader setup, and ISO creation.
 ## Static checks
 
 ```bash
-make check          # shell/Python/PKGBUILD/GRUB/QML/version-sync checks, package lists, symlink isolation, sig policy/[lithos] wiring, optional shellcheck/namcap/pytest
-make test-unit      # offline lithpkg, hooks, keyring, repo-build, and publish-check tests (requires pytest / python-pytest)
+make check          # shell/Python AST/installer YAML/PKGBUILD/GRUB/QML/version-sync checks, package lists, symlink isolation, sig policy/[lithos] wiring, optional shellcheck/namcap/pytest
+make test-unit      # offline lithpkg, hooks, keyring, repo-build, publish-check, and installer core/verifier/wrapper tests (requires pytest / python-pytest)
 make check-packages # verify every non-local package list entry exists in the Arch repos
 ```
 
 `make check` validates every `packages/*/PKGBUILD` with `bash -n` and
-`makepkg --printsrcinfo`, fails if a committed `.SRCINFO` is stale, and checks
-distro version sync. It skips `namcap`, `shellcheck`, `grub-script-check`,
-`qmllint`, or the pytest unit tests if those optional tools are not installed
-(install `namcap`, `shellcheck`, and `python-pytest` to run them locally; CI
-runs `make check` and `make test-unit` explicitly). Because `makepkg` refuses to
-run as root, CI runs the Makefile checks as an unprivileged user.
-`make check-packages` needs a synced host pacman database (`sudo pacman -Sy` if
-it is stale or missing).
+`makepkg --printsrcinfo`, fails if a committed `.SRCINFO` is stale, parses all
+Python ASTs under `tools/`, `installer/`, and `tests/`, validates the installer
+YAML descriptors when PyYAML is available, and checks distro version sync. It
+skips `ruff`, `namcap`, `shellcheck`, `grub-script-check`, `qmllint`, YAML
+parsing, or the pytest unit tests if those optional tools are not installed
+(install `ruff`, `namcap`, `shellcheck`, `python-pytest`, and `python-yaml` to
+run them locally; CI runs `make check` and `make test-unit` explicitly).
+Because `makepkg` refuses to run as root, CI runs the Makefile checks as an
+unprivileged user. `make check-packages` needs a synced host pacman database
+(`sudo pacman -Sy` if it is stale or missing).
 
 The automated headless smoke test in `scripts/qemu-smoke.sh` needs an ISO built
 with `console=ttyS0`; see [Testing in QEMU](testing.md#automated-serial-smoke-test).
@@ -363,6 +375,7 @@ choose another path.
 ## Documentation
 
 - [Phase 1C switchover checklist and evidence](PHASE1C_CHECKLIST.md)
-- [Phase 2 installer design (not yet implemented)](INSTALLER_DESIGN.md)
+- [Phase 2 installer design and Phase 2A foundation status](INSTALLER_DESIGN.md)
+- [Calamares packaging plan (Phase 2A prerequisite/Phase 2B gates)](CALAMARES_PACKAGING.md)
 - [Live environment and package management](live-environment.md)
 - [Testing in QEMU](testing.md)

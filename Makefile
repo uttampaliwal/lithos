@@ -57,19 +57,25 @@ help: ## Show this help message
 	@echo "Variables: VARIANT=minimal|full PROFILE_DIR=$(PROFILE_DIR) WORK_DIR=$(WORK_DIR) OUT_DIR=$(OUT_DIR)"
 	@echo "           ISO=$(ISO)"
 
-check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/version sync)
+check: ## Run static checks (shell/Python/installer YAML/ruff/PKGBUILD/GRUB/QML/package lists/version sync)
 	@set -euo pipefail; \
 		echo "Checking shell syntax..."; \
 		bash -n iso/profiledef.sh iso/airootfs/root/customize_airootfs.sh iso/airootfs/usr/local/bin/lithos-install setup.sh scripts/setup-host.sh scripts/repo-build.sh scripts/repo-publish-check.sh scripts/package-smoke.sh scripts/qemu-smoke.sh scripts/build-iso.sh scripts/prepare-build-keyring.sh; \
 		sh -n packages/lithos-branding/lithos-os-release packages/lithos-hooks/lithos-plymouth-theme packages/lithos-hooks/lithos-systemd-boot packages/lithos-keyring/lithos-keyring.install; \
 		bash -n packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio; \
 		echo "Checking Python syntax..."; \
-		python3 -B -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tools/lithpkg/lithpkg.py",)]'; \
+		python3 -B -c 'import ast, pathlib; paths = [pathlib.Path("tools/lithpkg/lithpkg.py"), *sorted(pathlib.Path("installer").rglob("*.py")), *sorted(pathlib.Path("tests").rglob("*.py"))]; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in paths]'; \
 		python3 tools/lithpkg/lithpkg.py --version; \
+		echo "Checking installer YAML..."; \
+		if python3 -c 'import yaml' >/dev/null 2>&1; then \
+			python3 -B -c 'import pathlib, yaml; paths = [pathlib.Path("installer/calamares/settings.conf"), pathlib.Path("installer/calamares/modules/lithos_postinstall/module.desc"), pathlib.Path("installer/calamares/modules/lithos_verify/module.desc"), pathlib.Path("installer/calamares/branding/lithos/branding.desc")]; [yaml.safe_load(p.read_text(encoding="utf-8")) for p in paths]'; \
+		else \
+			echo "PyYAML not found; skipping installer YAML validation (install python-yaml)"; \
+		fi; \
 		echo "Checking Python lint and formatting..."; \
 		if command -v ruff >/dev/null 2>&1; then \
-			ruff check tools tests; \
-			ruff format --check tools tests; \
+			ruff check tools installer tests; \
+			ruff format --check tools installer tests; \
 		else \
 			echo "ruff not found; skipping ruff checks"; \
 		fi; \
@@ -174,7 +180,7 @@ check: ## Run static checks (shell/Python/ruff/PKGBUILD/GRUB/QML/package lists/v
 		fi; \
 		echo "Static checks passed."
 
-test-unit: ## Run offline unit tests (requires pytest)
+test-unit: ## Run offline unit tests including installer core/verifier tests (requires pytest)
 	@if ! command -v pytest >/dev/null 2>&1; then \
 		echo "pytest is required for test-unit (install python-pytest)" >&2; \
 		exit 1; \

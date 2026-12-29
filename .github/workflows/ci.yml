@@ -22,7 +22,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel bash make python coreutils diffutils sed gawk \
-            grub qt6-declarative shellcheck python-pytest ruff namcap
+            grub qt6-declarative shellcheck python-pytest python-yaml ruff namcap
 
       - name: Run Makefile static checks
         run: |
@@ -35,7 +35,7 @@ jobs:
 
       - name: Run ruff lint and format checks
         run: |
-          su - builder -c 'cd /tmp/lithos-src && ruff check tools tests && ruff format --check tools tests'
+          su - builder -c 'cd /tmp/lithos-src && ruff check tools installer tests && ruff format --check tools installer tests'
 
       - name: Run shellcheck on scripts
         run: |
@@ -57,10 +57,11 @@ jobs:
             packages/lithos-plymouth-theme/lithos-plymouth-theme.mkinitcpio \
             packages/lithos-keyring/lithos-keyring.install
 
-      - name: Validate JSON and TOML dotfiles
+      - name: Validate JSON, TOML, and installer YAML files
         run: |
           python3 - <<'PY'
           import json, pathlib, sys, tomllib
+          import yaml
 
           errors = []
           for path in sorted(pathlib.Path(".").rglob("*.toml")):
@@ -75,10 +76,22 @@ jobs:
               except Exception as exc:
                   errors.append(f"Invalid JSON {path}: {exc}")
 
+          installer_yaml = [
+              "installer/calamares/settings.conf",
+              "installer/calamares/modules/lithos_postinstall/module.desc",
+              "installer/calamares/modules/lithos_verify/module.desc",
+              "installer/calamares/branding/lithos/branding.desc",
+          ]
+          for name in installer_yaml:
+              try:
+                  yaml.safe_load(pathlib.Path(name).read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"Invalid YAML {name}: {exc}")
+
           if errors:
               print("\n".join(errors), file=sys.stderr)
               sys.exit(1)
-          print("All validated JSON/TOML files parsed cleanly.")
+          print("All validated JSON/TOML/YAML files parsed cleanly.")
           PY
 
       - name: Run unit tests

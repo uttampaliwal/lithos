@@ -84,6 +84,11 @@ set -euo pipefail
 
 ## 6. Calamares & Installer Standards (Phase 2+)
 
+- Keep policy/cleanup/verification logic in stdlib-only modules under
+  `installer/calamares/modules/lithos_installer/` with offline pytest coverage;
+  Calamares job wrappers (`modules/lithos_*/main.py`) stay thin and fail closed.
+- Validate installer YAML descriptors (`settings.conf`, `module.desc`,
+  `branding.desc`) and run `ruff` over `installer/` as part of `make check`/CI.
 - Always support dry-run / logging without silently ignoring command failures.
 - Assert critical post-install invariants in automated QEMU tests:
   - Target `/etc/sudoers.d/` has **no** `NOPASSWD: ALL`.

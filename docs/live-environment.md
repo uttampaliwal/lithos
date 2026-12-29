@@ -91,7 +91,11 @@ configuration, so follow `archinstall` prompts carefully. `archinstall` installs
 a standard Arch Linux system with the packages and settings chosen in its
 prompts; it does not yet add `[lithos]` to the target's `/etc/pacman.conf` or
 install the Lithos packages/branding (`lithos-branding`, themes, `lithpkg`,
-and `/etc/os-release` branding are package-owned). Installing to disk can
+and `/etc/os-release` branding are package-owned). Phase 2A adds an
+offline-tested installer foundation (`installer/calamares/` core, cleanup, and
+fail-closed verifier), but Calamares packaging and live ISO wiring are not yet
+done; see [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md) and
+[CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md). Installing to disk can
 destroy data; back up anything important and verify the selected disk.
 
 ## Package management with lithpkg
