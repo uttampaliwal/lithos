@@ -440,6 +440,13 @@ def main() -> int:
             "NM_ACTIVE",
         )
         command_check(
+            "no failed systemd units",
+            "out=$(systemctl --failed --no-legend --plain 2>/dev/null); "
+            "if [ -z \"$out\" ]; then echo NO_FAILED_UNITS; "
+            "else printf '%s\\n' \"$out\"; false; fi",
+            "NO_FAILED_UNITS",
+        )
+        command_check(
             "passwordless sudo works for live user",
             "sudo -n true && echo SUDO_NOPASSWD_OK",
             "SUDO_NOPASSWD_OK",
@@ -523,6 +530,18 @@ def main() -> int:
             and "not supported" in output.lower()
             and "debian" in output.lower(),
             f"rc={rc}",
+        )
+        command_check(
+            "live pacman -Syu succeeds with signed [lithos] repository",
+            "ok=0; for _ in 1 2 3; do "
+            "out=$(sudo -n pacman -Syu --noconfirm 2>&1); rc=$?; "
+            "printf '%s\\n' \"$out\"; "
+            "if [ \"$rc\" -eq 0 ] && "
+            "printf '%s\\n' \"$out\" | grep -q 'lithos'; then "
+            "ok=1; break; fi; sleep 5; done; "
+            "test \"$ok\" = 1 && echo PACMAN_SYU_OK",
+            "PACMAN_SYU_OK",
+            seconds=180.0,
         )
 
         if check_failed:
