@@ -88,8 +88,8 @@ package-local symlinks and installs:
 - `modules/users.conf` and `modules/removeuser.conf` →
   `/usr/share/calamares/modules/`
 - `branding/lithos/branding.desc` →
-  `/usr/share/calamares/branding/lithos/branding.desc`, with absolute artwork
-  symlinks to `lithos-branding` files
+  `/usr/share/calamares/branding/lithos/branding.desc`; the matching artwork
+  path symlinks are packaged by `lithos-branding` to its canonical image files
 - `modules/lithos_postinstall/` and `modules/lithos_verify/` →
   `/usr/lib/calamares/modules/`
 - `modules/lithos_installer/` →

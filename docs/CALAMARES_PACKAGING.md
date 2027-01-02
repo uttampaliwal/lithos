@@ -234,7 +234,7 @@ Installed paths:
 | `modules/users.conf` | `/usr/share/calamares/modules/users.conf` |
 | `modules/removeuser.conf` | `/usr/share/calamares/modules/removeuser.conf` |
 | `branding/lithos/branding.desc` | `/usr/share/calamares/branding/lithos/branding.desc` |
-| Branding artwork | Absolute symlinks to files owned by `lithos-branding` under `/usr/share/icons` and `/usr/share/wallpapers` |
+| Branding artwork path aliases | `/usr/share/calamares/branding/lithos/lithos-{icon-32,icon-256,wallpaper-1920x1080}.png` symlinks are owned by `lithos-branding`; the config package owns only `branding.desc` |
 | `modules/lithos_installer/*.py` | `/usr/lib/lithos-calamares/lithos_installer/` |
 | `lithos_postinstall.py`, `lithos_verify.py` | `/usr/lib/lithos-calamares/` |
 | CLI symlinks | `/usr/bin/lithos-postinstall`, `/usr/bin/lithos-verify` |
@@ -245,6 +245,12 @@ The package depends on `lithos-calamares`, `lithos-branding`, `python`,
 `pacman`, `firewalld`, `rsync`, and `squashfs-tools`. Bootloader and filesystem
 tools are opt-in dependencies because the selected stack depends on firmware
 and user choices.
+
+The Calamares image symlinks are owned by `lithos-branding`, not by the config
+package. This keeps each link and its binary target in the same package archive
+so archive-level `namcap` symlink validation resolves them; the config package
+still depends on `lithos-branding` and owns the Calamares descriptor that
+references those paths.
 
 No live-only file is packaged: there is no live sudoers drop-in, live user
 credential, `pacman-init` unit, tmpfs keyring mount, archiso hook, or live SDDM
@@ -369,12 +375,46 @@ signature verification pass should Phase 2B-2 add the packages to
 `iso/packages.x86_64.minimal`/`iso/packages.x86_64`, wire the launcher, rebuild
 the ISO, and run QEMU BIOS/UEFI install tests.
 
-## 8. Remaining Phase 2B work
+## 8. Clean-chroot/namcap validation record and remaining work
 
-- Clean-chroot build of `lithos-calamares` and resolution of any archive-level
-  `namcap` dependency findings.
-- Clean-chroot build of `lithos-calamares-config` with local dependency
-  injection.
+An unsigned targeted clean-chroot run of
+`scripts/repo-build.sh --clean-chroot lithos-branding lithos-calamares lithos-calamares-config`
+succeeded on 2027-01-02 (the release secret key was absent from that user's
+GnuPG home, so signing was intentionally omitted). It compiled Calamares
+successfully and produced `lithos-calamares-3.3.14-1-x86_64.pkg.tar.zst`,
+`lithos-calamares-config-0.2.0-1-any.pkg.tar.zst`, and
+`lithos-branding-0.2.0-3-any.pkg.tar.zst`. The default configuration also
+produced a separate 42 MiB `lithos-calamares-debug` archive; the PKGBUILD now
+sets `options=('!debug')` for the flat GitHub Releases repository.
+
+Archive-level `namcap` found four errors in that first build:
+
+- `lithos-calamares`: missing `hicolor-icon-theme` for its hicolor icon
+  hierarchy. Fixed by adding it to `depends`.
+- `lithos-calamares-config`: three absolute branding symlinks were reported
+  dangling because archive-level `namcap` does not install dependency packages.
+  Fixed by moving those three symlinks into `lithos-branding`, whose archive
+  contains both links and target files. A local rebuild of the two `any`
+  packages then reported **no `namcap` errors**.
+
+Remaining `namcap` warnings were reviewed as expected for this packaging
+shape: `libcalamares` is provided through Calamares' module runtime path,
+`lithos_installer` is loaded from the package's configured Python path, and
+`toml` is imported only by the optional `greetd` code path (Lithos uses SDDM).
+"Uninstalled dependency"/"may not be needed" library warnings are standalone
+archive-analysis warnings; the clean-chroot configure/link step validates the
+actual build dependencies.
+
+The PKGBUILDs changed after that first build, so the generated unsigned
+archives are stale and must not be published. The final signed release run must
+use the updated commit and a clean `build/repo/x86_64` (or the documented backup
+restore + stale branding removal).
+
+Remaining Phase 2B-2 work:
+
+- Final signed clean-chroot rebuild of `lithos-branding`, `lithos-calamares`,
+  and `lithos-calamares-config` from the updated commit, followed by archive
+  `namcap` and publication preflight.
 - Independent UID-bearing verification of the upstream `.asc` and decision on
   adding it to `source=()`/`validpgpkeys`.
 - Signing and publication of `lithos-calamares`,

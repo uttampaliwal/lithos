@@ -91,10 +91,13 @@ def test_calamares_pkgbuild_is_pinned_and_keeps_unverified_asc_out_of_source() -
         "kpmcore",
         "yaml-cpp",
         "polkit-qt6",
+        "hicolor-icon-theme",
         "python-yaml",
         "python-jsonschema",
     ):
         assert dependency in pkgbuild
+
+    assert "options=('!debug')" in pkgbuild
 
 
 def test_config_package_sources_are_verified_symlinks_into_canonical_tree() -> None:
@@ -143,13 +146,25 @@ def test_config_pkgbuild_installs_canonical_layout_and_branding_links() -> None:
     for destination in expected_installs:
         assert destination in pkgbuild
 
+    # Artwork symlinks are owned by lithos-branding so archive-level namcap
+    # can resolve targets within that same package.
     expected_branding_links = (
         "/usr/share/icons/hicolor/32x32/apps/lithos.png",
         "/usr/share/icons/hicolor/256x256/apps/lithos.png",
         "/usr/share/wallpapers/lithos/contents/images/1920x1080.png",
     )
     for target in expected_branding_links:
-        assert f"ln -s {target}" in pkgbuild
+        assert f"ln -s {target}" not in pkgbuild
+
+    branding_pkgbuild = (REPO_ROOT / "packages/lithos-branding/PKGBUILD").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        'install -d -m0755 "$pkgdir/usr/share/calamares/branding/lithos"'
+        in branding_pkgbuild
+    )
+    for target in expected_branding_links:
+        assert f"ln -s {target}" in branding_pkgbuild
 
     for dependency in (
         "lithos-calamares",

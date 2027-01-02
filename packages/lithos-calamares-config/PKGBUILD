@@ -80,13 +80,9 @@ package() {
 
     install -Dm0644 "$srcdir/branding.desc" \
         "$pkgdir/usr/share/calamares/branding/lithos/branding.desc"
-    # Reuse the artwork owned by lithos-branding instead of duplicating it.
-    ln -s /usr/share/icons/hicolor/32x32/apps/lithos.png \
-        "$pkgdir/usr/share/calamares/branding/lithos/lithos-icon-32.png"
-    ln -s /usr/share/icons/hicolor/256x256/apps/lithos.png \
-        "$pkgdir/usr/share/calamares/branding/lithos/lithos-icon-256.png"
-    ln -s /usr/share/wallpapers/lithos/contents/images/1920x1080.png \
-        "$pkgdir/usr/share/calamares/branding/lithos/lithos-wallpaper-1920x1080.png"
+    # The artwork path symlinks are owned by lithos-branding, not this package.
+    # Keeping targets and links in one archive makes package validation able to
+    # resolve them while still avoiding duplicated binary artwork.
 
     install -d -m0755 "$pkgdir/usr/lib/lithos-calamares/lithos_installer"
     local core_file

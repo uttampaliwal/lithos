@@ -52,9 +52,10 @@ pending clean-chroot rebuild, signing, and publication.
   `packages/lithos-calamares-config/` point at the canonical
   `installer/calamares/` tree. `make check` validates every target and rejects
   any other package symlink. `scripts/repo-build.sh` uses `cp -RL` while
-  staging so clean-chroot builds see regular files. The config package creates
-  absolute installed branding symlinks to files owned by `lithos-branding`;
-  it does not duplicate binary artwork.
+  staging so clean-chroot builds see regular files. The config package owns the
+  Calamares `branding.desc`; `lithos-branding` owns the image files and the
+  Calamares branding-path symlinks to those files, avoiding duplicated binary
+  artwork while keeping symlink targets resolvable within one package archive.
 - `iso/airootfs/` contains only live-only files: live credentials/sudoers,
   archiso mkinitcpio hooks, live pacman configuration/mirrorlist and hook,
   `pacman-init.service` with its tmpfs keyring mount, live Plymouth/SDDM

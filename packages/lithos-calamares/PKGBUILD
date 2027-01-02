@@ -39,7 +39,11 @@ depends=(
     'libpwquality'
     'icu'
     'parted'
+    'hicolor-icon-theme'
 )
+# The flat [lithos] GitHub Releases repository publishes one runtime archive
+# per package; do not add a separate large -debug archive to that set.
+options=('!debug')
 makedepends=(
     'cmake'
     'ninja'
