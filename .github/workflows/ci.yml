@@ -78,6 +78,8 @@ jobs:
 
           installer_yaml = [
               "installer/calamares/settings.conf",
+              "installer/calamares/modules/users.conf",
+              "installer/calamares/modules/removeuser.conf",
               "installer/calamares/modules/lithos_postinstall/module.desc",
               "installer/calamares/modules/lithos_verify/module.desc",
               "installer/calamares/branding/lithos/branding.desc",
@@ -114,15 +116,18 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel bash coreutils diffutils sed gawk gnupg namcap zstd
 
-      - name: Build, sign, stage, and preflight all packages
+      - name: Build, sign, stage, and preflight lightweight packages
         run: |
           # makepkg and scripts/repo-build.sh refuse to run as root. Build the
-          # full local package set as an unprivileged user; the throwaway GPG
-          # key is generated inside the script's temp directory and discarded.
+          # local package set as an unprivileged user; the throwaway GPG key is
+          # generated inside the script's temp directory and discarded. The
+          # heavy C++ lithos-calamares package is skipped in this minimal
+          # Arch container; its authoritative gate is a clean-chroot build on
+          # the Arch signing host.
           useradd -m -s /bin/bash builder
           cp -a . /tmp/lithos-src
           chown -R builder:builder /tmp/lithos-src
-          su - builder -c 'cd /tmp/lithos-src && scripts/package-smoke.sh'
+          su - builder -c 'cd /tmp/lithos-src && scripts/package-smoke.sh --skip lithos-calamares'
 
 # Future jobs (Phase 0/1/6 — see docs/ROADMAP.md):
 # - package-build: clean chroot PKGBUILD build + namcap for packages/*

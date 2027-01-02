@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Lithos Calamares branding (Riven Crest palette from
-# packages/lithos-branding/branding.json). Artwork is referenced from the
-# canonical lithos-branding package via relative symlinks to avoid duplicate
-# binary assets.
+# packages/lithos-branding/branding.json). In this source tree the artwork is
+# referenced through relative symlinks into packages/lithos-branding. The
+# lithos-calamares-config package replaces those links at install time with
+# absolute links to the files owned by the lithos-branding package; binary
+# artwork is never duplicated here.
 ---
 componentName: lithos
 

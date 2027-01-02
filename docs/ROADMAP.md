@@ -146,26 +146,32 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 
 **Goal**: Make installing Lithos to disk genuinely match **EndeavourOS / CachyOS** — branded, reliable, safe, and carrying over full Lithos identity, desktop, tools, and defaults.
 
-> **Phase 2A installer foundation implemented in-tree (unit-tested, not yet
-> packaged or ISO-wired):** [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md) remains
-> the full Phase 2 contract. Phase 2A adds the pure core under
+> **Phase 2A foundation and Phase 2B-1 package sources implemented in-tree
+> (unit-tested; packages not yet clean-chroot published or ISO-wired):**
+> [INSTALLER_DESIGN.md](INSTALLER_DESIGN.md) remains the full Phase 2 contract.
+> Phase 2A adds the pure core under
 > `installer/calamares/modules/lithos_installer/` (Offline default/Online
 > policy, Btrfs `@/@home/@log/@pkg/@snapshots` + `zstd:3` + `noatime` and ext4
 > layout rendering, LUKS2 `crypttab`/cmdline/initramfs rules, `firewalld` zone
-> XML, opt-in `paru`, fail-closed cleanup, and the standalone/Calamares
-> `lithos_verify` invariant gate), plus `settings.conf`, branding, job
-> wrappers, and offline pytest coverage. `iso/` is unchanged. Calamares is
-> absent from the official Arch repositories; the pinned upstream `v3.3.14`
-> build plan, dependencies, maintenance burden, and Phase 2B clean-chroot gates
-> are documented in [CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md). No Phase 2
-> deliverable below is end-to-end complete yet; packaging, live ISO wiring, and
-> QEMU install verification remain Phase 2B.
+> XML, opt-in `paru`, fail-closed cleanup, selected-username
+> validation/reservation, and the standalone/Calamares `lithos_verify`
+> invariant gate), plus `settings.conf`, `users.conf`, `removeuser.conf`,
+> branding, job wrappers, and offline pytest coverage. Phase 2B-1 adds
+> pre-publication `lithos-calamares` and `lithos-calamares-config` PKGBUILDs.
+> `iso/packages.x86_64.minimal` lists `firewalld` for the Offline payload
+> requirement, but `iso/` has not been rebuilt and the live installer wiring is
+> unchanged. Calamares is absent from the official Arch repositories; the
+> pinned upstream `v3.3.14` build options, dependency checks, signature status,
+> and Phase 2B-2 clean-chroot gates are documented in
+> [CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md). No Phase 2 install
+> deliverable below is end-to-end complete yet; publication, live ISO wiring,
+> and QEMU install verification remain Phase 2B-2.
 
 ### Deliverables
-- [ ] Package `lithos-calamares` & `lithos-calamares-config` in `packages/` (or `installer/calamares/`)
-  - Phase 2A: availability checked (not in official Arch repos), pinned `v3.3.14` source/checksum/build plan documented in [CALAMARES_PACKAGING.md](CALAMARES_PACKAGING.md); PKGBUILDs, GPG status verification, and clean-chroot builds deferred to Phase 2B
+- [ ] Package `lithos-calamares` & `lithos-calamares-config` in `packages/`
+  - Phase 2B-1: availability checked (not in official Arch repos), pinned `v3.3.14` source/checksum, PKGBUILDs, `.SRCINFO`, config packaging, installed-layout tests, and CI `--skip lithos-calamares` smoke policy are implemented in-tree; independent `.asc` UID verification, clean-chroot builds, signing, and publication remain pending in Phase 2B-2
 - [ ] Implement **Offline Install** mode (copies curated live Plasma 6 system without needing internet — fast & rock-solid)
-  - Phase 2A: Offline default policy, required-payload gate (nine `[lithos]` packages + `firewalld`), fail-closed cleanup, and verifier implemented/unit-tested; SquashFS extraction, `firewalld` addition to the minimal ISO package list, and ISO wiring pending
+  - Phase 2A: Offline default policy, required-payload gate (nine `[lithos]` packages + `firewalld`), selected-username validation/reservation, fail-closed cleanup, and verifier implemented/unit-tested; `firewalld` added to the minimal ISO package list; SquashFS extraction, ISO rebuild, and ISO/launcher wiring pending
 - [ ] Implement **Online Install** mode (netinstall via `pacstrap`/Calamares `netinstall` module — chooses DE/WM, kernel, shell, browser, dev tools, office, gaming packs)
   - Phase 2A: Online package-group selection, `firewalld` requirement, and strictly opt-in `paru` policy implemented/unit-tested; netinstall execution and GUI pending
 - [ ] Disk partitioning & filesystem presets:
@@ -179,7 +185,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
   - Detect CPU microcode (`intel-ucode` / `amd-ucode`) — pending
   - Detect GPU (Intel / AMD / NVIDIA) and install right driver stack — pending
   - Detect VM (QEMU/KVM, VirtualBox, VMware) and enable guest tools — pending
-  - **Never copy live-only files**: strip `NOPASSWD` sudo, delete `lithos` live user, remove `pacman-init.service`, regenerate `/etc/machine-id`, reset SDDM config (no live password hint, no autologin unless user checked it) — fail-closed cleanup and verifier implement all listed checks (offline-tested); execution via packaged Calamares/live ISO pending
+  - **Never copy live-only files**: strip `NOPASSWD` sudo, delete `lithos` live user (and reject `lithos` as the selected login name), remove `pacman-init.service`, regenerate `/etc/machine-id`, reset SDDM config (no live password hint, no autologin unless user checked it) — fail-closed cleanup and verifier implement all listed checks (offline-tested); execution via packaged Calamares/live ISO pending
 - [ ] Keep `lithos-install` pointing to Calamares on GUI, with optional `--cli` fallback pointing to a **Lithos-configured** `archinstall` profile (for SSH/headless installs) — live ISO still launches stock `archinstall`; wiring pending
 
 ### Exit Gate
@@ -281,7 +287,7 @@ Treat phases as **capability gates**, not calendar promises. Approximate effort 
 ### Deliverables
 - [ ] **Automated CI** (GitHub Actions / self-hosted Arch runner):
   - Static checks (`make check`, `shellcheck`, `ruff`, `pytest`, `qmllint`, `grub-script-check`, `namcap`) — ruff lint/format and existing static/unit checks run in CI and passed for the 2026-12-29 refresh; Phase 2A extends checks/tests to `installer/` (AST/ruff, YAML parsing, offline installer tests); minimal and full ISO QEMU BIOS/UEFI smoke passed (including no failed systemd units and live `pacman -Syu`), while full Plasma-login/manual visual checks, offline custody, and production checks remain pending
-  - Automated PKGBUILD build & repo check — CI runs `scripts/package-smoke.sh` (`--local` build, throwaway-key signing, `cp -L` staging, pinned `repo-publish-check.sh`); real clean-chroot builds remain host-pending
+  - Automated PKGBUILD build & repo check — CI runs `scripts/package-smoke.sh --skip lithos-calamares` (`--local` lightweight package build, throwaway-key signing, `cp -L` staging, pinned `repo-publish-check.sh`); the heavy Calamares package and real clean-chroot builds remain host-pending
   - Nightly/weekly ISO build + **automated QEMU BIOS & UEFI smoke tests** (serial console assertions + screenshot capture artifacts)
 - [ ] **Signed Release Pipeline**:
   - Tag-triggered release (`v1.0.0`, `v1.1.0`, ...)

@@ -16,6 +16,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .accounts import normalize_selected_username
 from .errors import InstallerError
 from .firewall import validate_public_zone_xml
 from .layout import (
@@ -59,8 +60,12 @@ class VerifyOptions:
     live_machine_id: str | None = None
     live_root_hash: str | None = None
     layout: StorageLayout | None = None
+    username: str | None = None
     ssh_server: bool = False
     live_ssh_public_keys: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "username", normalize_selected_username(self.username))
 
 
 @dataclass(frozen=True)
@@ -192,7 +197,11 @@ def _check_sudoers(root: Path) -> list[str]:
     return failures
 
 
-def _check_accounts(root: Path, live_root_hash: str | None) -> list[str]:
+def _check_accounts(
+    root: Path,
+    live_root_hash: str | None,
+    selected_username: str | None,
+) -> list[str]:
     failures: list[str] = []
     expected_fields = {
         "etc/passwd": 7,
@@ -239,6 +248,7 @@ def _check_accounts(root: Path, live_root_hash: str | None) -> list[str]:
         "/bin/false",
         "/usr/bin/false",
         "/sbin/nologin",
+        "/usr/sbin/nologin",
         "/usr/bin/nologin",
         "/bin/nologin",
     }
@@ -267,6 +277,133 @@ def _check_accounts(root: Path, live_root_hash: str | None) -> list[str]:
         valid_users += 1
     if valid_users == 0:
         failures.append("no valid user-created login account found in /etc/passwd")
+
+    if selected_username is not None:
+        selected_passwd = [
+            entry
+            for entry in passwd_entries
+            if len(entry) == 7 and entry[0] == selected_username
+        ]
+        if not selected_passwd:
+            failures.append(
+                f"/etc/passwd: selected login account {selected_username!r} is missing"
+            )
+        elif len(selected_passwd) > 1:
+            failures.append(
+                f"/etc/passwd: selected login account {selected_username!r} is duplicated"
+            )
+        else:
+            (
+                _name,
+                _password,
+                uid_text,
+                _gid,
+                _gecos,
+                home,
+                shell,
+            ) = selected_passwd[0]
+            try:
+                uid = int(uid_text)
+            except ValueError:
+                failures.append(
+                    f"/etc/passwd: selected login account {selected_username!r} "
+                    "has a non-numeric UID"
+                )
+            else:
+                if not 1000 <= uid < 65534:
+                    failures.append(
+                        f"/etc/passwd: selected login account {selected_username!r} "
+                        f"has out-of-range UID {uid}"
+                    )
+            if shell in login_shells:
+                failures.append(
+                    f"/etc/passwd: selected login account {selected_username!r} "
+                    f"has non-login shell {shell!r}"
+                )
+            expected_home = f"/home/{selected_username}"
+            if home != expected_home:
+                failures.append(
+                    f"/etc/passwd: selected login account {selected_username!r} "
+                    f"has home {home!r}, expected {expected_home!r}"
+                )
+            else:
+                home_path = _target_path(root, home, follow_final=False)
+                if home_path.is_symlink() or not home_path.is_dir():
+                    failures.append(
+                        f"selected login home directory {home} is missing or invalid"
+                    )
+
+        selected_shadow = [
+            entry
+            for entry in shadow_entries
+            if len(entry) == 9 and entry[0] == selected_username
+        ]
+        if not selected_shadow:
+            failures.append(
+                f"/etc/shadow: selected login account {selected_username!r} is missing"
+            )
+        elif len(selected_shadow) > 1:
+            failures.append(
+                f"/etc/shadow: selected login account {selected_username!r} is duplicated"
+            )
+        else:
+            hash_value = selected_shadow[0][1]
+            if not hash_value or hash_value in {"!", "*", "!!"}:
+                failures.append(
+                    f"/etc/shadow: selected login account {selected_username!r} "
+                    "lacks an active password entry"
+                )
+
+        group_entries = parsed.get("etc/group")
+        gshadow_entries = parsed.get("etc/gshadow")
+        if group_entries is not None and gshadow_entries is not None:
+            wheel_groups = [
+                entry
+                for entry in group_entries
+                if len(entry) == 4 and entry[0] == "wheel"
+            ]
+            wheel_gshadows = [
+                entry
+                for entry in gshadow_entries
+                if len(entry) == 4 and entry[0] == "wheel"
+            ]
+            if not wheel_groups:
+                failures.append("/etc/group is missing the wheel group")
+            elif len(wheel_groups) > 1:
+                failures.append("/etc/group has duplicate wheel group entries")
+            if not wheel_gshadows:
+                failures.append("/etc/gshadow is missing the wheel group")
+            elif len(wheel_gshadows) > 1:
+                failures.append("/etc/gshadow has duplicate wheel group entries")
+
+            group_members: set[str] | None = None
+            gshadow_members: set[str] | None = None
+            if len(wheel_groups) == 1:
+                group_members = {
+                    member for member in wheel_groups[0][3].split(",") if member
+                }
+                if selected_username not in group_members:
+                    failures.append(
+                        f"/etc/group: selected login account {selected_username!r} "
+                        "is not a member of the wheel group"
+                    )
+            if len(wheel_gshadows) == 1:
+                gshadow_members = {
+                    member for member in wheel_gshadows[0][3].split(",") if member
+                }
+                if selected_username not in gshadow_members:
+                    failures.append(
+                        f"/etc/gshadow: selected login account {selected_username!r} "
+                        "is not a member of the wheel group"
+                    )
+            if (
+                group_members is not None
+                and gshadow_members is not None
+                and group_members != gshadow_members
+            ):
+                failures.append(
+                    "/etc/group and /etc/gshadow disagree on wheel group members"
+                )
 
     if "root" not in shadow_by_name:
         failures.append("/etc/shadow is missing the root account entry")
@@ -1360,7 +1497,10 @@ def verify_target(options: VerifyOptions) -> VerifyReport:
 
     checks = (
         ("sudoers", lambda: _check_sudoers(root)),
-        ("accounts", lambda: _check_accounts(root, options.live_root_hash)),
+        (
+            "accounts",
+            lambda: _check_accounts(root, options.live_root_hash, options.username),
+        ),
         ("pacman-init", lambda: _check_pacman_init(root)),
         ("sddm", lambda: _check_sddm(root)),
         ("archiso-hooks", lambda: _check_archiso_config(root, options.layout)),
@@ -1408,6 +1548,7 @@ def verify_main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--target", required=True, help="mounted target root")
     parser.add_argument("--live-machine-id")
     parser.add_argument("--live-root-hash")
+    parser.add_argument("--username")
     parser.add_argument("--filesystem", choices=[item.value for item in Filesystem])
     parser.add_argument("--encrypted", action="store_true")
     parser.add_argument("--luks-uuid")
@@ -1464,16 +1605,19 @@ def verify_main(argv: Iterable[str] | None = None) -> int:
         except (InstallerError, ValueError) as exc:
             parser.error(str(exc))
 
-    report = verify_target(
-        VerifyOptions(
+    try:
+        options = VerifyOptions(
             target_root=Path(args.target),
             live_machine_id=args.live_machine_id,
             live_root_hash=args.live_root_hash,
             layout=layout,
+            username=args.username,
             ssh_server=args.ssh_server,
             live_ssh_public_keys=tuple(args.live_ssh_public_key),
         )
-    )
+    except (InstallerError, ValueError) as exc:
+        parser.error(str(exc))
+    report = verify_target(options)
     print(report.format(), file=sys.stderr if not report.ok else sys.stdout)
     return 0 if report.ok else 1
 

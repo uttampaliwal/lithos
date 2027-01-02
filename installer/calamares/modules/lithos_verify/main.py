@@ -6,10 +6,16 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-_MODULES_DIR = Path(__file__).resolve().parents[1]
-if str(_MODULES_DIR) not in sys.path:
-    sys.path.insert(0, str(_MODULES_DIR))
+_MODULE_FILE = Path(__file__).resolve()
+_MODULES_DIR = _MODULE_FILE.parents[1]
+_INSTALLED_CORE_DIR = _MODULE_FILE.parents[3] / "lithos-calamares"
+for _candidate in (_MODULES_DIR, _INSTALLED_CORE_DIR):
+    if (_candidate / "lithos_installer" / "__init__.py").is_file():
+        if str(_candidate) not in sys.path:
+            sys.path.insert(0, str(_candidate))
+        break
 
+from lithos_installer.accounts import normalize_selected_username
 from lithos_installer.layout import (
     Bootloader,
     CrypttabEntry,
@@ -34,6 +40,13 @@ def _configuration() -> dict:
         return {}
     config = getattr(libcalamares.job, "configuration", None)
     return config if isinstance(config, dict) else {}
+
+
+def _selected_username(config: dict) -> str | None:
+    global_username = libcalamares.globalstorage.value("username")
+    if global_username not in (None, ""):
+        return normalize_selected_username(global_username)
+    return normalize_selected_username(config.get("username"))
 
 
 def _layout_from_config(config: dict) -> StorageLayout | None:
@@ -86,6 +99,7 @@ def run():
                 live_machine_id=config.get("live_machine_id"),
                 live_root_hash=config.get("live_root_hash"),
                 layout=_layout_from_config(config),
+                username=_selected_username(config),
                 ssh_server=bool(config.get("ssh_server", False)),
                 live_ssh_public_keys=tuple(
                     str(item) for item in config.get("live_ssh_public_keys", [])

@@ -96,4 +96,15 @@ package() {
         "$pkgdir/usr/share/icons/hicolor/32x32/apps/lithos.png"
     install -Dm0644 "$srcdir/lithos-icon-256.png" \
         "$pkgdir/usr/share/icons/hicolor/256x256/apps/lithos.png"
+
+    # Stable paths referenced by the optional lithos-calamares-config branding
+    # descriptor. The links and their target files are both in this package so
+    # archive-level symlink validation resolves without duplicating artwork.
+    install -d -m0755 "$pkgdir/usr/share/calamares/branding/lithos"
+    ln -s /usr/share/icons/hicolor/32x32/apps/lithos.png \
+        "$pkgdir/usr/share/calamares/branding/lithos/lithos-icon-32.png"
+    ln -s /usr/share/icons/hicolor/256x256/apps/lithos.png \
+        "$pkgdir/usr/share/calamares/branding/lithos/lithos-icon-256.png"
+    ln -s /usr/share/wallpapers/lithos/contents/images/1920x1080.png \
+        "$pkgdir/usr/share/calamares/branding/lithos/lithos-wallpaper-1920x1080.png"
 }

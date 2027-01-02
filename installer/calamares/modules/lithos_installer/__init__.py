@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Pure, offline-testable Phase 2A Lithos installer core."""
 
+from .accounts import normalize_selected_username, validate_username
 from .cleanup import PostinstallOptions, apply_postinstall
 from .errors import InstallerError, PostinstallError, TargetCommandError
 from .firewall import render_public_zone_xml, validate_public_zone_xml
@@ -37,8 +38,10 @@ __all__ = [
     "VerifyOptions",
     "VerifyReport",
     "apply_postinstall",
+    "normalize_selected_username",
     "plan_install",
     "render_public_zone_xml",
     "validate_public_zone_xml",
+    "validate_username",
     "verify_target",
 ]

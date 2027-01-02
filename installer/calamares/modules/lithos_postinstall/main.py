@@ -9,11 +9,19 @@ from collections.abc import Sequence
 from pathlib import Path
 
 # Calamares executes this file with its own working directory; import the
-# sibling pure core package explicitly.
-_MODULES_DIR = Path(__file__).resolve().parents[1]
-if str(_MODULES_DIR) not in sys.path:
-    sys.path.insert(0, str(_MODULES_DIR))
+# pure core package explicitly. In the source tree it is a sibling under
+# modules/; the lithos-calamares-config package installs it below
+# /usr/lib/lithos-calamares.
+_MODULE_FILE = Path(__file__).resolve()
+_MODULES_DIR = _MODULE_FILE.parents[1]
+_INSTALLED_CORE_DIR = _MODULE_FILE.parents[3] / "lithos-calamares"
+for _candidate in (_MODULES_DIR, _INSTALLED_CORE_DIR):
+    if (_candidate / "lithos_installer" / "__init__.py").is_file():
+        if str(_candidate) not in sys.path:
+            sys.path.insert(0, str(_candidate))
+        break
 
+from lithos_installer.accounts import normalize_selected_username
 from lithos_installer.cleanup import PostinstallOptions, apply_postinstall
 from lithos_installer.errors import InstallerError, TargetCommandError
 from lithos_installer.layout import (
@@ -76,6 +84,13 @@ def _root_mount_point() -> Path:
     return Path(root)
 
 
+def _selected_username(config: dict) -> str | None:
+    global_username = libcalamares.globalstorage.value("username")
+    if global_username not in (None, ""):
+        return normalize_selected_username(global_username)
+    return normalize_selected_username(config.get("username"))
+
+
 def _layout_from_config(config: dict) -> StorageLayout:
     raw_layout = config.get("layout")
     if not isinstance(raw_layout, dict):
@@ -126,6 +141,7 @@ def run():
             machine_id=config.get("machine_id"),
             live_root_hash=config.get("live_root_hash"),
             root_password_hash=config.get("root_password_hash"),
+            username=_selected_username(config),
             ssh_server=bool(config.get("ssh_server", False)),
             live_ssh_public_keys=tuple(
                 str(item) for item in config.get("live_ssh_public_keys", [])

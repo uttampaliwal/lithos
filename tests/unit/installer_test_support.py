@@ -21,6 +21,7 @@ from lithos_installer.verify import VerifyOptions
 
 LIVE_MACHINE_ID = "11111111111111111111111111111111"
 LIVE_ROOT_HASH = "$6$live$LIVEHASH"
+LIVE_LITHOS_HASH = "$6$live$LITHOSHASH"
 NEW_ROOT_HASH = "$6$new$NEWHASH"
 ALICE_HASH = "$6$user$ALICEHASH"
 LIVE_SSH_PUB = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILiveKey test@lithos"
@@ -75,6 +76,7 @@ def make_verify_options(
         "live_machine_id": options.live_machine_id,
         "live_root_hash": options.live_root_hash,
         "layout": options.layout,
+        "username": options.username,
         "ssh_server": options.ssh_server,
         "live_ssh_public_keys": options.live_ssh_public_keys,
     }
@@ -139,7 +141,7 @@ def make_live_target(root: Path) -> None:
         f"root:{LIVE_ROOT_HASH}:20000:0:99999:7:::\n"
         "daemon:!:20000:0:99999:7:::\n"
         f"alice:{ALICE_HASH}:20000:0:99999:7:::\n"
-        f"lithos:{LIVE_ROOT_HASH}:20000:0:99999:7:::\n",
+        f"lithos:{LIVE_LITHOS_HASH}:20000:0:99999:7:::\n",
         mode=0o600,
     )
     write_file(

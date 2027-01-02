@@ -1,0 +1,1 @@
+../../installer/calamares/modules/lithos_installer/__init__.py

@@ -49,6 +49,8 @@ wpa_supplicant
 curl
 wget
 openssh
+# Required by the installer's Offline payload gate and installed-system firewall
+firewalld
 
 # ──────────────────────────────────────────────────────────────
 # DISPLAY SERVER (Wayland only)

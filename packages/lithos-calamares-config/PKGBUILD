@@ -1,0 +1,112 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+pkgname=lithos-calamares-config
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Lithos Calamares settings, Riven Crest branding, and fail-closed installer modules"
+arch=('any')
+url="https://github.com/uttampaliwal/lithos"
+license=('GPL-3.0-only')
+# The custom Python core uses only the standard library. rsync and
+# squashfs-tools are required by the configured upstream unpackfs stage;
+# firewalld is enabled and verified by lithos_postinstall/lithos_verify.
+depends=(
+    'lithos-calamares'
+    'lithos-branding'
+    'python'
+    'pacman'
+    'firewalld'
+    'rsync'
+    'squashfs-tools'
+)
+optdepends=(
+    'grub: GRUB bootloader installation for BIOS and UEFI fallback'
+    'systemd: systemd-boot and systemd service configuration'
+    'efibootmgr: UEFI boot-entry management'
+    'btrfs-progs: Btrfs subvolume creation'
+    'dosfstools: FAT32 EFI System Partition creation'
+)
+# Sources are package-local relative symlinks to the canonical installer/
+# tree. scripts/repo-build.sh dereferences them with cp -RL before makepkg.
+source=(
+    'settings.conf'
+    'users.conf'
+    'removeuser.conf'
+    'branding.desc'
+    'lithos_postinstall.py'
+    'lithos_verify.py'
+    'lithos_postinstall.main.py'
+    'lithos_postinstall.module.desc'
+    'lithos_verify.main.py'
+    'lithos_verify.module.desc'
+    'lithos_installer.__init__.py'
+    'lithos_installer.accounts.py'
+    'lithos_installer.cleanup.py'
+    'lithos_installer.errors.py'
+    'lithos_installer.firewall.py'
+    'lithos_installer.layout.py'
+    'lithos_installer.modes.py'
+    'lithos_installer.verify.py'
+)
+sha256sums=(
+    '0473060201cfcf1b71ee35aa40c93b66cb808f63d96aaeb59e83da1f22c21e21'
+    '80c7433779455278df3074dcc648825a9018335d9661c31056a4e4f35a7b6499'
+    'b6490a3a2f02ea00ba5b00df6a59b0f38181c9e4ba7c67e965df832e9ed8a2af'
+    '2ed03d04e6d591d8811f474b1bd56077bd37d584c77ae711f489ac7a9192dd7e'
+    '6dc5e7b6730e6e13a7566f5c748207f29de43f97142662cf85ff294e5aa2a316'
+    '0fd379b864ce764beb6fab555c053cce253983aca0288651eaf5d4860d0f4b0f'
+    '6697fd84d5c5d425b7b4a9ab4441bf175e153c5ff9c0e0495f247ddc486ff515'
+    '1735068e0f61157ee0124b90bc055e695c7825cb3340d43fb69d85d412d4e376'
+    '0815dce744a88b6c416bf0595d49121d9d8e8681bbf69a2fd02134b73a5bc791'
+    '9aeb10ba59c1b1b8de703d1443764ba5c9c2bc62772b2cdf80638d298b4f9d52'
+    '1b0fdec763c61fa76d957068966b4fe9ade77173410246948e0b532b161f99be'
+    '30b34ab569d998fb754b287b80346ab031c8ad6e1b3d56c3c2eb37f5de96e54f'
+    'a7830cdf39ccb24fe0f7390d949a145f68b05153aa13cd0640804af2127a4af4'
+    '8833c812e057316960cd4087e9d514cca887adee266c56176eee4f21ff103e4e'
+    '4a5cb255d8ecf23abf57b9880d7579c374fec1b6fc1fa38751cdfdb02e68a737'
+    'cdcafbfc01c02f7587126ab2c7bb463d5a25bef98913061dafff450e30a3ee5f'
+    '59e71403bfa52bf18e603391584f49da08764264ad63fb66ad1a355c38a40407'
+    'aba7ff86a942533261c7ebc430ff3472107a10193db911ceff713e838dcbe2a6'
+)
+
+package() {
+    install -Dm0644 "$srcdir/settings.conf" \
+        "$pkgdir/usr/share/calamares/settings.conf"
+    install -Dm0644 "$srcdir/users.conf" \
+        "$pkgdir/usr/share/calamares/modules/users.conf"
+    install -Dm0644 "$srcdir/removeuser.conf" \
+        "$pkgdir/usr/share/calamares/modules/removeuser.conf"
+
+    install -Dm0644 "$srcdir/branding.desc" \
+        "$pkgdir/usr/share/calamares/branding/lithos/branding.desc"
+    # The artwork path symlinks are owned by lithos-branding, not this package.
+    # Keeping targets and links in one archive makes package validation able to
+    # resolve them while still avoiding duplicated binary artwork.
+
+    install -d -m0755 "$pkgdir/usr/lib/lithos-calamares/lithos_installer"
+    local core_file
+    for core_file in __init__ accounts cleanup errors firewall layout modes verify; do
+        install -Dm0644 "$srcdir/lithos_installer.${core_file}.py" \
+            "$pkgdir/usr/lib/lithos-calamares/lithos_installer/${core_file}.py"
+    done
+
+    install -Dm0755 "$srcdir/lithos_postinstall.py" \
+        "$pkgdir/usr/lib/lithos-calamares/lithos_postinstall.py"
+    install -Dm0755 "$srcdir/lithos_verify.py" \
+        "$pkgdir/usr/lib/lithos-calamares/lithos_verify.py"
+    install -d -m0755 "$pkgdir/usr/bin"
+    ln -s ../lib/lithos-calamares/lithos_postinstall.py \
+        "$pkgdir/usr/bin/lithos-postinstall"
+    ln -s ../lib/lithos-calamares/lithos_verify.py \
+        "$pkgdir/usr/bin/lithos-verify"
+
+    install -Dm0644 "$srcdir/lithos_postinstall.main.py" \
+        "$pkgdir/usr/lib/calamares/modules/lithos_postinstall/main.py"
+    install -Dm0644 "$srcdir/lithos_postinstall.module.desc" \
+        "$pkgdir/usr/lib/calamares/modules/lithos_postinstall/module.desc"
+    install -Dm0644 "$srcdir/lithos_verify.main.py" \
+        "$pkgdir/usr/lib/calamares/modules/lithos_verify/main.py"
+    install -Dm0644 "$srcdir/lithos_verify.module.desc" \
+        "$pkgdir/usr/lib/calamares/modules/lithos_verify/module.desc"
+}

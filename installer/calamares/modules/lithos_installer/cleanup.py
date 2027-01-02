@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from .accounts import normalize_selected_username
 from .errors import InstallerError, PostinstallError, TargetCommandError
 from .firewall import render_public_zone_xml
 from .layout import (
@@ -110,6 +111,7 @@ class PostinstallOptions:
     machine_id: str | None = None
     live_root_hash: str | None = None
     root_password_hash: str | None = None
+    username: str | None = None
     ssh_server: bool = False
     live_ssh_public_keys: tuple[str, ...] = ()
 
@@ -121,6 +123,7 @@ class PostinstallOptions:
         except (TypeError, ValueError) as exc:
             raise InstallerError(str(exc)) from exc
         object.__setattr__(self, "mode", mode)
+        object.__setattr__(self, "username", normalize_selected_username(self.username))
         if not isinstance(self.target_root, Path):
             object.__setattr__(self, "target_root", Path(self.target_root))
         if not HOSTNAME_RE.fullmatch(self.hostname):
@@ -286,6 +289,9 @@ def _remove_sudoers_live(root: Path) -> None:
 
 
 def _remove_live_accounts(root: Path, options: PostinstallOptions) -> None:
+    # The live ISO login name is reserved and rejected by account-name
+    # validation; always remove any remaining live entries/home so an
+    # installed target can never retain the known live credentials.
     for relative in ("etc/passwd", "etc/shadow", "etc/group", "etc/gshadow"):
         _remove_named_entry(root, relative, "lithos")
     _safe_remove(root, "/home/lithos")
@@ -657,6 +663,7 @@ def apply_postinstall(
             live_machine_id=options.live_machine_id,
             live_root_hash=options.live_root_hash,
             layout=options.layout,
+            username=options.username,
             ssh_server=options.ssh_server,
             live_ssh_public_keys=options.live_ssh_public_keys,
         )
@@ -697,6 +704,7 @@ def postinstall_main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--machine-id")
     parser.add_argument("--live-root-hash")
     parser.add_argument("--root-password-hash")
+    parser.add_argument("--username")
     parser.add_argument("--ssh-server", action="store_true")
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:
@@ -720,6 +728,7 @@ def postinstall_main(argv: Iterable[str] | None = None) -> int:
             machine_id=args.machine_id,
             live_root_hash=args.live_root_hash,
             root_password_hash=args.root_password_hash,
+            username=args.username,
             ssh_server=args.ssh_server,
         )
         apply_postinstall(options)
