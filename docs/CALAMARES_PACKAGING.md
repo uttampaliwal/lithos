@@ -405,10 +405,15 @@ shape: `libcalamares` is provided through Calamares' module runtime path,
 archive-analysis warnings; the clean-chroot configure/link step validates the
 actual build dependencies.
 
-The PKGBUILDs changed after that first build, so the generated unsigned
-archives are stale and must not be published. The final signed release run must
-use the updated commit and a clean `build/repo/x86_64` (or the documented backup
-restore + stale branding removal).
+A post-fix unsigned targeted clean-chroot rebuild from commit `a8ffa5c`
+completed successfully on 2027-01-02 (22:45 local). It produced exactly the
+three new/changed archives (`lithos-calamares 3.3.14-1`,
+`lithos-calamares-config 0.2.0-1`, and `lithos-branding 0.2.0-3`), did not
+produce the debug archive, and archive-level `namcap` reported no `E:`
+findings. Those archives are still unsigned and must not be published. The
+final release step is either a signed clean rebuild in the maintainer's
+release environment or a reviewed sign-only/repository-metadata procedure for
+the already verified archives, followed by publication preflight.
 
 Remaining Phase 2B-2 work:
 
