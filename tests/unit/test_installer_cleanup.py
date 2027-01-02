@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from installer_test_support import (
     ALICE_HASH,
+    LIVE_LITHOS_HASH,
     LIVE_MACHINE_ID,
     LIVE_ROOT_HASH,
     NEW_ROOT_HASH,
@@ -52,6 +53,7 @@ def test_cleanup_removes_live_artifacts_and_passes_verifier(tmp_path):
     assert "wheel:x:10:alice" in group
     shadow = (root / "etc/shadow").read_text(encoding="utf-8")
     assert "\nlithos:" not in "\n" + shadow
+    assert LIVE_LITHOS_HASH not in shadow
     assert "root:!:20000:0:99999:7:::" in shadow
     assert ALICE_HASH in shadow
 
@@ -143,6 +145,27 @@ def test_cleanup_removes_live_artifacts_and_passes_verifier(tmp_path):
         ["mkinitcpio", "-P"],
     ]
     assert verify_target(make_verify_options(options)).ok
+
+
+def test_cleanup_accepts_selected_username_and_verifier_checks_it(tmp_path):
+    root = tmp_path / "target"
+    root.mkdir()
+    options, _runner = _clean(root, username="alice")
+
+    passwd = (root / "etc/passwd").read_text(encoding="utf-8")
+    assert "alice:x:1000:1000:Alice:/home/alice:/bin/bash" in passwd
+    assert "lithos" not in passwd
+    report = verify_target(make_verify_options(options))
+    assert report.ok, report.format()
+
+
+def test_cleanup_fails_closed_when_selected_username_is_missing(tmp_path):
+    root = tmp_path / "target"
+    root.mkdir()
+    with pytest.raises(
+        PostinstallError, match="selected login account 'bob' is missing"
+    ):
+        _clean(root, username="bob")
 
 
 def test_grub_ext4_bios_cleanup_regenerates_config(tmp_path):

@@ -1,0 +1,1 @@
+../../installer/calamares/lithos_verify.py

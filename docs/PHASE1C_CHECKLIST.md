@@ -26,10 +26,13 @@ Nothing in Phase 1C may weaken pacman signature verification: remote
 repositories must use `SigLevel = Required DatabaseOptional`, live/installed
 configs must never contain `TrustAll` or `SigLevel = Never`, and production
 private keys must never be committed. Phase 2A installer foundation work
-(pure core, cleanup/verifier, wrappers, branding/config scaffolding, and
-offline tests under `installer/calamares/`) has begun with `iso/` unchanged
-while these Phase 1C follow-ups remain open; do not wire Calamares or replace
-the live ISO installer until the Phase 1 exit gate and open items close.
+(pure core, selected-username validation/reservation, cleanup/verifier,
+wrappers, `users.conf`/`removeuser.conf`, branding/config scaffolding, and
+offline tests under `installer/calamares/`) has begun; `iso/airootfs/`,
+`iso/pacman.conf`, and the live installer remain unchanged, and the only
+`iso/` edit is adding `firewalld` to `iso/packages.x86_64.minimal` (not yet
+rebuilt into an ISO). Do not wire Calamares or replace the live ISO installer
+until the Phase 1 exit gate and open items close.
 
 ## 0. Preconditions
 
@@ -410,6 +413,9 @@ signed repository and passed the 22-check QEMU BIOS/UEFI smoke tests on
       - Evidence (2026-12-28): both lists include all nine packages
         (`minimal` 87 direct packages, `full` 195 direct packages); `make
         check` enforces no duplicates and coverage of every local PKGBUILD.
+        (`minimal` is now 88 direct packages after adding `firewalld` for the
+        Phase 2A Offline payload gate; no ISO has been rebuilt since that list
+        edit.)
 - [x] Ensure `lithos-keyring` installs
       `/usr/share/pacman/keyrings/lithos.gpg` and `pacman-init.service`'s
       `pacman-key --init` + `pacman-key --populate` populates both Arch and
@@ -434,8 +440,9 @@ signed repository and passed the 22-check QEMU BIOS/UEFI smoke tests on
         Phase 2 installer work. Phase 2A adds standalone/Calamares target
         cleanup and verifier logic (`installer/calamares/`) that enforces
         `SigLevel = Required DatabaseOptional`, rejects `TrustAll`, and cleans
-        live keyring artifacts on a mounted target tree (offline unit-tested
-        only; not yet packaged, ISO-wired, or QEMU-tested).
+        live keyring artifacts on a mounted target tree (offline unit-tested;
+        Phase 2B-1 package sources now exist, but publication, ISO wiring, and
+        QEMU install testing remain pending).
 - [x] Complete the canonical-source flip in section 1 in the same change so
       the ISO has no duplicate loose copies of assets owned by `[lithos]`
       packages. (Evidence in section 1: 13-file live-only allowlist, single

@@ -25,6 +25,47 @@ info() {
     printf '==> %s\n' "$*"
 }
 
+usage() {
+    cat <<'EOF'
+Usage: scripts/package-smoke.sh [--skip PACKAGE ...]
+
+Build every packages/*/PKGBUILD with scripts/repo-build.sh --local, sign the
+resulting repository with a throwaway GPG key, stage regular files, and run
+repo-publish-check.sh.
+
+Options:
+  --skip PACKAGE   Exclude one package directory from this smoke run and pass
+                   the remaining package names explicitly to repo-build.sh.
+                   This is intended for heavy C++ packages such as
+                   lithos-calamares in the minimal CI container; the
+                   authoritative dependency/build gate for those packages is
+                   the clean-chroot build.
+  -h, --help       Show this help.
+EOF
+}
+
+SKIP_PACKAGES=()
+while (($# > 0)); do
+    case "$1" in
+        --skip)
+            (($# >= 2)) || die "--skip requires a package name"
+            SKIP_PACKAGES+=("$2")
+            shift 2
+            ;;
+        --skip=*)
+            SKIP_PACKAGES+=("${1#--skip=}")
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            die "Unknown argument: $1 (use --help)"
+            ;;
+    esac
+done
+
 if [[ ${EUID} -eq 0 ]]; then
     die "Do not run package-smoke.sh as root; makepkg and repo-build.sh require a regular user"
 fi
@@ -34,9 +75,35 @@ for tool in gpg gpgconf makepkg pacman repo-add tar awk; do
 done
 
 shopt -s nullglob
-pkgbuilds=("$REPO_ROOT"/packages/*/PKGBUILD)
+all_pkgbuilds=("$REPO_ROOT"/packages/*/PKGBUILD)
 shopt -u nullglob
-((${#pkgbuilds[@]} > 0)) || die "No PKGBUILDs found under $REPO_ROOT/packages"
+((${#all_pkgbuilds[@]} > 0)) || die "No PKGBUILDs found under $REPO_ROOT/packages"
+
+pkgbuilds=()
+selected_packages=()
+for pkgbuild in "${all_pkgbuilds[@]}"; do
+    package_dir=$(dirname -- "$pkgbuild")
+    package_name=$(basename -- "$package_dir")
+    skipped=0
+    for skipped_name in "${SKIP_PACKAGES[@]}"; do
+        if [[ "$package_name" == "$skipped_name" ]]; then
+            skipped=1
+            break
+        fi
+    done
+    if ((skipped)); then
+        info "Skipping $package_name in this local smoke run (clean-chroot build remains authoritative)"
+        continue
+    fi
+    pkgbuilds+=("$pkgbuild")
+    selected_packages+=("$package_name")
+done
+
+for skipped_name in "${SKIP_PACKAGES[@]}"; do
+    [[ -f "$REPO_ROOT/packages/$skipped_name/PKGBUILD" ]] ||
+        die "--skip package not found: $skipped_name"
+done
+((${#pkgbuilds[@]} > 0)) || die "No packages selected for package-smoke.sh"
 
 TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/lithos-package-smoke.XXXXXX")
 GNUPGHOME="$TMP_ROOT/gnupg"
@@ -71,7 +138,8 @@ STAGING_DIR="$TMP_ROOT/publish"
 info "Building ${#pkgbuilds[@]} packages locally and signing with ephemeral key $FINGERPRINT"
 LITHOS_GPG_KEY="$FINGERPRINT" \
 LITHOS_REPO_WORK_DIR="$WORK_DIR" \
-    "$REPO_ROOT/scripts/repo-build.sh" --local --repo-dir "$REPO_DIR"
+    "$REPO_ROOT/scripts/repo-build.sh" --local --repo-dir "$REPO_DIR" \
+    "${selected_packages[@]}"
 
 mkdir -p -- "$STAGING_DIR"
 for metadata in lithos.db lithos.db.sig lithos.files lithos.files.sig; do

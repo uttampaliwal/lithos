@@ -68,7 +68,7 @@ check: ## Run static checks (shell/Python/installer YAML/ruff/PKGBUILD/GRUB/QML/
 		python3 tools/lithpkg/lithpkg.py --version; \
 		echo "Checking installer YAML..."; \
 		if python3 -c 'import yaml' >/dev/null 2>&1; then \
-			python3 -B -c 'import pathlib, yaml; paths = [pathlib.Path("installer/calamares/settings.conf"), pathlib.Path("installer/calamares/modules/lithos_postinstall/module.desc"), pathlib.Path("installer/calamares/modules/lithos_verify/module.desc"), pathlib.Path("installer/calamares/branding/lithos/branding.desc")]; [yaml.safe_load(p.read_text(encoding="utf-8")) for p in paths]'; \
+			python3 -B -c 'import pathlib, yaml; paths = [pathlib.Path("installer/calamares/settings.conf"), pathlib.Path("installer/calamares/modules/users.conf"), pathlib.Path("installer/calamares/modules/removeuser.conf"), pathlib.Path("installer/calamares/modules/lithos_postinstall/module.desc"), pathlib.Path("installer/calamares/modules/lithos_verify/module.desc"), pathlib.Path("installer/calamares/branding/lithos/branding.desc")]; [yaml.safe_load(p.read_text(encoding="utf-8")) for p in paths]'; \
 		else \
 			echo "PyYAML not found; skipping installer YAML validation (install python-yaml)"; \
 		fi; \
@@ -132,18 +132,30 @@ check: ## Run static checks (shell/Python/installer YAML/ruff/PKGBUILD/GRUB/QML/
 				exit 1; \
 			fi; \
 		done; \
-		echo "Checking all packages/ entries are in both ISO package lists..."; \
+		echo "Checking all published packages/ entries are in both ISO package lists..."; \
 		local_pkgs=$$(awk '$$1 == "pkgname" && $$2 == "=" { print $$3 }' packages/*/.SRCINFO | sort -u); \
+		prepublication_pkgs="lithos-calamares lithos-calamares-config"; \
 		for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
 			for pkg in $$local_pkgs; do \
+				if printf '%s\n' $$prepublication_pkgs | grep -qxF "$$pkg"; then \
+					continue; \
+				fi; \
 				if ! sed -e 's/#.*//' -e 's/[[:space:]]//g' "$$list" | grep -qx "$$pkg"; then \
 					echo "Missing local package $$pkg from $$list" >&2; \
 					exit 1; \
 				fi; \
 			done; \
 		done; \
+		for pkg in $$prepublication_pkgs; do \
+			for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
+				if sed -e 's/#.*//' -e 's/[[:space:]]//g' "$$list" | grep -qx "$$pkg"; then \
+					echo "Pre-publication package $$pkg must not be wired into $$list before Phase 2B-2" >&2; \
+					exit 1; \
+				fi; \
+			done; \
+		done; \
 		echo "Checking package-source symlink isolation..."; \
-		unexpected_links=$$(find packages -type l ! -path 'packages/lithpkg/lithpkg.py' -print); \
+		unexpected_links=$$(find packages -type l | grep -Ev '^packages/lithpkg/lithpkg.py$$|^packages/lithos-calamares-config/[^/]+$$' || true); \
 		if [ -n "$$unexpected_links" ]; then \
 			echo "Unexpected package symlink(s): $$unexpected_links" >&2; \
 			exit 1; \
@@ -152,6 +164,20 @@ check: ## Run static checks (shell/Python/installer YAML/ruff/PKGBUILD/GRUB/QML/
 			echo "packages/lithpkg/lithpkg.py must link to ../../tools/lithpkg/lithpkg.py" >&2; \
 			exit 1; \
 		fi; \
+		for link in packages/lithos-calamares-config/*; do \
+			[ -L "$$link" ] || continue; \
+			target=$$(readlink "$$link"); \
+			case "$$target" in \
+				../../installer/calamares/*) ;; \
+				*) echo "$$link must use a relative installer/calamares target, got $$target" >&2; exit 1 ;; \
+			esac; \
+			[ -e "$$link" ] || { echo "Dangling package source symlink: $$link" >&2; exit 1; }; \
+			resolved=$$(realpath -m "$$link"); \
+			case "$$resolved" in \
+				"$$PWD/installer/calamares/"*) ;; \
+				*) echo "$$link resolves outside installer/calamares: $$resolved" >&2; exit 1 ;; \
+			esac; \
+		done; \
 		echo "Checking pacman signature policy and [lithos] wiring..."; \
 		for conf in iso/pacman.conf iso/airootfs/usr/share/lithos/config/pacman.conf; do \
 			if grep -Ev '^[[:space:]]*#' "$$conf" | grep -Eq 'TrustAll|(^|[[:space:]])SigLevel[[:space:]]*=[[:space:]]*(Never|Optional)([[:space:]]|$$)'; then \
@@ -187,7 +213,7 @@ test-unit: ## Run offline unit tests including installer core/verifier tests (re
 	fi
 	@pytest -q tests/unit
 
-check-packages: ## Verify every non-local package exists in the configured Arch repositories
+check-packages: ## Verify ISO packages and PKGBUILD dependencies exist in configured Arch repositories
 	@set -uo pipefail; fail=0; \
 		local_pkgs=$$(awk '$$1 == "pkgname" && $$2 == "=" { print $$3 }' packages/*/.SRCINFO | sort -u); \
 		for list in iso/packages.x86_64.minimal iso/packages.x86_64; do \
@@ -202,8 +228,21 @@ check-packages: ## Verify every non-local package exists in the configured Arch 
 				fi; \
 			done < <(sed -e 's/#.*//' -e '/^[[:space:]]*$$/d' "$$list" | awk '{print $$1}'); \
 		done; \
+		echo "Checking PKGBUILD dependency names..."; \
+		dependency_pkgs=$$(awk '$$1 ~ /^(depends|makedepends|checkdepends|optdepends)(_[^[:space:]]+)?$$/ && $$2 == "=" { print $$3 }' packages/*/.SRCINFO | sed -E 's/[<>=:].*$$//' | sort -u); \
+		for pkg in $$dependency_pkgs; do \
+			[ -z "$$pkg" ] && continue; \
+			if printf '%s\n' "$$local_pkgs" | grep -qxF "$$pkg"; then \
+				continue; \
+			fi; \
+			providers=$$(pacman --config iso/pacman.conf -Ssq "^$$pkg$$" 2>/dev/null || true); \
+			if ! pacman --config iso/pacman.conf -Si "$$pkg" >/dev/null 2>&1 && [ -z "$$providers" ]; then \
+				echo "Missing PKGBUILD dependency from repositories: $$pkg" >&2; \
+				fail=1; \
+			fi; \
+		done; \
 		if [ $$fail -ne 0 ]; then exit 1; fi; \
-		echo "All non-local packages exist in configured Arch repositories (local packages/ verified separately)."
+		echo "All ISO packages and PKGBUILD dependencies exist in configured Arch repositories (local packages/ verified separately)."
 
 repo-build: ## Build local packages into build/repo/x86_64 (REPO_ARGS=--local|--srcinfo)
 	./scripts/repo-build.sh $(REPO_ARGS)

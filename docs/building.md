@@ -42,7 +42,7 @@ Choose a package list with `VARIANT`:
 
 | Variant | Package list | Description |
 |---------|--------------|-------------|
-| `minimal` (default) | `iso/packages.x86_64.minimal` | 87 direct packages: minimal Plasma 6 Wayland live environment with core tools, Firefox, Flatpak, `archinstall`, and all nine `[lithos]` packages |
+| `minimal` (default) | `iso/packages.x86_64.minimal` | 88 direct packages: minimal Plasma 6 Wayland live environment with core tools, Firefox, Flatpak, `archinstall`, `firewalld`, and all nine `[lithos]` packages |
 | `full` | `iso/packages.x86_64` | 195 direct packages: larger Plasma 6 environment with extra KDE applications, development tools, Xorg packages, extra fonts, and all nine `[lithos]` packages |
 
 `iso/profiledef.sh` maps `LITHOS_VARIANT` to the package list. Both lists use
@@ -51,18 +51,22 @@ packages from the configured official Arch repositories (`core`, `extra`,
 
 ## Package repository (`[lithos]`)
 
-The nine canonical PKGBUILDs under `packages/` are `lithpkg`,
-`lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-`lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
-`lithos-mirrorlist` (active HTTPS GitHub Releases `repo-x86_64` mirror,
-`0.2.0-2`), and `lithos-keyring` (public release key, pinned master ownertrust,
-empty revoked list, and guarded `pacman-key --populate lithos` install
-scriptlet; see `packages/lithos-keyring/README.md` for key ceremony and trust
-policy). Shared installed-system assets live canonically in these package
-directories as regular files; the only package symlink is
-`packages/lithpkg/lithpkg.py -> ../../tools/lithpkg/lithpkg.py`, and
-`scripts/repo-build.sh` dereferences it while staging. `iso/airootfs/` is
-strictly live-only. `lithos-hooks` provides guarded Plymouth theme selection and
+There are eleven package source directories under `packages/`. The nine
+published canonical PKGBUILDs are `lithpkg`, `lithos-branding`,
+`lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
+`lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist` (active HTTPS GitHub
+Releases `repo-x86_64` mirror, `0.2.0-2`), and `lithos-keyring` (public release
+key, pinned master ownertrust, empty revoked list, and guarded
+`pacman-key --populate lithos` install scriptlet; see
+`packages/lithos-keyring/README.md` for key ceremony and trust policy). The
+two pre-publication Phase 2B-1 packages are `lithos-calamares` and
+`lithos-calamares-config`; they are not yet in the ISO package lists. Shared
+installed-system assets live canonically in these package directories as
+regular files, except the reviewed symlinks
+`packages/lithpkg/lithpkg.py -> ../../tools/lithpkg/lithpkg.py` and the
+top-level `packages/lithos-calamares-config/` links into
+`installer/calamares/`; `scripts/repo-build.sh` dereferences them while
+staging. `iso/airootfs/` is strictly live-only. `lithos-hooks` provides guarded Plymouth theme selection and
 systemd-boot ESP refresh hooks without duplicating upstream
 mkinitcpio/snap-pac/GRUB hooks; the Plymouth selection hook runs at priority 80
 without `-R`, and `lithos-plymouth-theme` ships a trigger-only mkinitcpio install
@@ -120,18 +124,21 @@ LITHOS_GPG_KEY=0123456789ABCDEF scripts/repo-build.sh --local
 
 # End-to-end local packaging smoke: builds all packages with `--local`, signs
 # with a throwaway key generated in a temporary GNUPGHOME, stages flat files
-# with `cp -L`, and runs repo-publish-check.sh with the pinned fingerprint
-scripts/package-smoke.sh
+# with `cp -L`, and runs repo-publish-check.sh with the pinned fingerprint.
+# In a minimal container without the Calamares C++ build stack, skip only the
+# heavy package; its authoritative gate is the clean chroot.
+scripts/package-smoke.sh --skip lithos-calamares
 ```
 
 `scripts/package-smoke.sh` runs unprivileged and deletes its temporary
 repository, staging directory, and throwaway signing key on exit; it never
-touches committed files or production keys. CI runs it and `make check` now
+touches committed files or production keys. CI runs the lightweight variant
+with `--skip lithos-calamares`, while `make check` now
 also runs Python AST checks plus `ruff check` and `ruff format --check` over
 `tools/`, `installer/`, and `tests/` when `ruff` is installed (CI always
-enforces both), and parses the installer YAML descriptors
-(`settings.conf`, `module.desc`, `branding.desc`) when PyYAML (`python-yaml`)
-is installed (CI installs it).
+enforces both), and parses the installer YAML descriptors and module configs
+(`settings.conf`, `users.conf`, `removeuser.conf`, `module.desc`,
+`branding.desc`) when PyYAML (`python-yaml`) is installed (CI installs it).
 
 `packages/lithos-branding` has an in-tree `0.2.0-3` dependency fix adding the
 missing `hicolor-icon-theme` runtime dependency with regenerated `.SRCINFO`.
@@ -202,9 +209,11 @@ The ISO now consumes `[lithos]` in both variants:
   signing keys and never copies a private key. `scripts/build-iso.sh` uses it
   to generate a temporary `pacman.conf` passed to `mkarchiso -C` and cleans up
   on exit; `make build` delegates to `scripts/build-iso.sh`.
-- Both `iso/packages.x86_64.minimal` and `iso/packages.x86_64` list all nine
-  `[lithos]` packages (no duplicates; `make check` enforces coverage of every
-  `packages/*/PKGBUILD`).
+- Both `iso/packages.x86_64.minimal` and `iso/packages.x86_64` list the nine
+  published `[lithos]` packages (no duplicates). `make check` enforces coverage
+  of every published `packages/*/PKGBUILD`, with an explicit pre-publication
+  exclusion for `lithos-calamares` and `lithos-calamares-config`; it also
+  asserts those two are not accidentally added to ISO lists before Phase 2B-2.
 
 Fresh build-host key trust: `make build` does **not** require importing the
 Lithos release public key into the host's `/etc/pacman.d/gnupg` keyring.

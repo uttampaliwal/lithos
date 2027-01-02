@@ -1,11 +1,16 @@
 # Lithos Packages
 
 PKGBUILDs for the signed `[lithos]` pacman repository. The repository contains
-nine local packages; both ISO variants install all of them from the signed
-GitHub Releases repository at
-`https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`. Phase 1C
-has flipped canonical installed-system assets into `packages/`, leaving
-`iso/airootfs/` strictly live-only. The signed repository was refreshed on
+eleven local package source directories. The nine Phase 1C packages are
+published and both ISO variants install them from the signed GitHub Releases
+repository at
+`https://github.com/uttampaliwal/lithos/releases/download/repo-x86_64`. The
+two Phase 2B-1 packages (`lithos-calamares` and
+`lithos-calamares-config`) are implemented in-tree but are **pre-publication**:
+they are not yet in the ISO package lists and have not been clean-chroot
+built/signed/published. Phase 1C flipped canonical installed-system assets
+into `packages/`, leaving `iso/airootfs/` strictly live-only. The signed
+repository was refreshed on
 2026-12-29 with the combined Phase 1C + Riven Crest `0.2.0-2` release train
 (22 assets: six `0.2.0-2` packages + three unchanged baseline packages +
 metadata/signatures); both minimal and full serial ISOs passed the 22-check
@@ -17,6 +22,8 @@ remain pending. See [docs/PHASE1C_CHECKLIST.md](../docs/PHASE1C_CHECKLIST.md).
 | Package | Version | Installed paths |
 |---------|---------|-----------------|
 | `lithpkg` | `1.0.0-1` | `/usr/bin/lithpkg` |
+| `lithos-calamares` | `3.3.14-1` (pre-publication) | Upstream Calamares runtime under `/usr/bin`, `/usr/lib/calamares`, `/usr/lib/calamares/modules`, `/usr/share/calamares`, Polkit policy, icons, and development CMake files; upstream sample configs are not installed |
+| `lithos-calamares-config` | `0.2.0-1` (pre-publication) | `/usr/share/calamares/settings.conf`, `/usr/share/calamares/modules/{users,removeuser}.conf`, `/usr/share/calamares/branding/lithos/`, `/usr/lib/calamares/modules/lithos_{postinstall,verify}/`, `/usr/lib/lithos-calamares/lithos_installer/`, `/usr/bin/lithos-{postinstall,verify}` |
 | `lithos-branding` | `0.2.0-2` (in-tree `0.2.0-3`) | `/usr/share/lithos/{os-release,branding.json}`, `/usr/share/wallpapers/lithos/`, `/usr/share/libalpm/hooks/lithos-os-release.hook`, `/usr/share/libalpm/scripts/lithos-os-release` |
 | `lithos-skel` | `0.2.0-2` | `/usr/share/lithos/skel/` |
 | `lithos-sddm-theme` | `0.2.0-2` | `/usr/share/sddm/themes/lithos/` |
@@ -39,10 +46,15 @@ pending clean-chroot rebuild, signing, and publication.
   `packages/lithos-plymouth-theme/`, and Look-and-Feel files in
   `packages/lithos-desktop-kde/`. There are no duplicate copies under
   `iso/airootfs/`.
-- The only package symlink is `packages/lithpkg/lithpkg.py` pointing at the
-  canonical `tools/lithpkg/lithpkg.py`. `make check` enforces that no other
-  package source symlink exists. `scripts/repo-build.sh` still uses `cp -RL`
-  while staging so clean-chroot builds see regular files.
+- Package source symlinks are limited to two reviewed cases.
+  `packages/lithpkg/lithpkg.py` points at the canonical
+  `tools/lithpkg/lithpkg.py`, and top-level files in
+  `packages/lithos-calamares-config/` point at the canonical
+  `installer/calamares/` tree. `make check` validates every target and rejects
+  any other package symlink. `scripts/repo-build.sh` uses `cp -RL` while
+  staging so clean-chroot builds see regular files. The config package creates
+  absolute installed branding symlinks to files owned by `lithos-branding`;
+  it does not duplicate binary artwork.
 - `iso/airootfs/` contains only live-only files: live credentials/sudoers,
   archiso mkinitcpio hooks, live pacman configuration/mirrorlist and hook,
   `pacman-init.service` with its tmpfs keyring mount, live Plymouth/SDDM
@@ -91,9 +103,19 @@ make check-packages
 scripts/repo-build.sh --local --srcinfo
 
 # Full local smoke: build all packages, sign with a throwaway temp GPG key,
-# stage with cp -L, and run repo-publish-check.sh (key discarded on exit)
+# stage with cp -L, and run repo-publish-check.sh (key discarded on exit).
+# On a minimal host/CI container that lacks the large Calamares C++ build
+# dependency stack, explicitly skip only that heavy package:
 scripts/package-smoke.sh
+scripts/package-smoke.sh --skip lithos-calamares
 ```
+
+The required CI package-smoke job uses
+`scripts/package-smoke.sh --skip lithos-calamares`; the heavy Calamares package
+is validated by its authoritative clean-chroot build on the Arch signing host.
+The config package is still smoke-built locally because it is architecture-
+independent and its `--local` package function does not require the Calamares
+build dependencies.
 
 Local `--local` builds skip dependency checks/installation so they work without
 sudo on a regular development host. Clean-chroot builds are authoritative for
@@ -117,8 +139,10 @@ clean-chroot rebuild/signing/republish and archive-level `namcap` re-check
 installer YAML descriptors (when PyYAML is installed), validates every
 `packages/*/PKGBUILD` with `bash -n`, `makepkg --printsrcinfo` (and fails if
 `.SRCINFO` is stale), runs `namcap PKGBUILD` when installed, checks
-package-list completeness and duplicates, package-symlink isolation, pacman
-signature policy and `[lithos]` wiring, and distro version sync across
+package-list completeness and duplicates (with an explicit pre-publication
+exclusion for the two Calamares packages), package-symlink isolation and
+canonical target resolution, pacman signature policy and `[lithos]` wiring,
+and distro version sync across
 `Makefile`, `iso/profiledef.sh`,
 `iso/airootfs/usr/share/sddm/themes/lithos/theme.conf.user`,
 `packages/lithos-branding/os-release`,
@@ -166,6 +190,14 @@ smoke tests, including no failed systemd units and live `pacman -Syu`.
   `/etc/skel/` itself; live/installer deployment copies from
   `/usr/share/lithos/skel/`.
 - `lithpkg` installs to `/usr/bin/lithpkg`, not `/usr/local/bin/lithpkg`.
+- `lithos-calamares` owns the upstream Calamares runtime paths and conflicts
+  with the unpackaged AUR `calamares` name; `lithos-calamares-config` owns only
+  Lithos settings/branding/custom-module paths and never owns live-only
+  `/etc/sudoers.d/lithos`, live user state, or archiso keyring units.
+- `lithos-calamares-config` installs the pure installer core under
+  `/usr/lib/lithos-calamares/lithos_installer/`, not as an extra Calamares
+  module directory without `module.desc`; standalone commands are
+  `/usr/bin/lithos-postinstall` and `/usr/bin/lithos-verify`.
 - `lithos-sddm-theme` never owns `/etc/sddm.conf`, `/etc/sddm.conf.d/`, or
   `theme.conf.user`; select it with a `/etc/sddm.conf.d/` drop-in or installer
   configuration.
@@ -207,6 +239,9 @@ smoke verification (22 checks each, including no failed systemd units and live
   and archive-level re-check);
 - external ISO mirror/object-storage plan (GitHub Releases 2 GiB asset cap),
   remaining Phase 1 packages, production automation, and `configs/` shared
-  templates (Phase 2+); Phase 2A installer foundation sources now live under
-  `installer/calamares/` with packaging/live ISO wiring deferred to Phase 2B
-  (see [docs/CALAMARES_PACKAGING.md](../docs/CALAMARES_PACKAGING.md)).
+  templates (Phase 2+); Phase 2A installer foundation sources live under
+  `installer/calamares/`, and Phase 2B-1 adds the two pre-publication
+  Calamares package sources described above. Clean-chroot build/sign/publish,
+  ISO wiring, launcher/polkit integration, and QEMU install verification remain
+  Phase 2B-2 (see
+  [docs/CALAMARES_PACKAGING.md](../docs/CALAMARES_PACKAGING.md)).

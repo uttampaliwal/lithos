@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from installer_test_support import (
+    ALICE_HASH,
     LIVE_MACHINE_ID,
     LIVE_ROOT_HASH,
     LIVE_SSH_PUB,
@@ -190,6 +191,157 @@ def test_verify_rejects_missing_shadow_and_malformed_accounts(tmp_path):
     root, options, _runner = _clean(tmp_path)
     (root / "etc/shadow").unlink()
     _assert_failure(root, options, "missing target /etc/shadow")
+
+
+def test_verify_enforces_selected_username_passwd_contract(tmp_path):
+    root, options, _runner = _clean(tmp_path, username="alice")
+    report = _verify(root, options)
+    assert report.ok, report.format()
+
+    root2, options2, _ = _clean(tmp_path / "missing-selected-case")
+    _assert_failure(
+        root2, options2, "selected login account 'bob' is missing", username="bob"
+    )
+
+    root3, options3, _ = _clean(tmp_path / "missing-passwd-case", username="alice")
+    _replace(
+        root3 / "etc/passwd",
+        "alice:x:1000:1000:Alice:/home/alice:/bin/bash\n",
+        "",
+    )
+    _assert_failure(root3, options3, "selected login account 'alice' is missing")
+
+    root4, options4, _ = _clean(tmp_path / "duplicate-passwd-case", username="alice")
+    _append(
+        root4 / "etc/passwd",
+        "alice:x:1001:1001:Alice:/home/alice:/bin/bash\n",
+    )
+    _assert_failure(root4, options4, "selected login account 'alice' is duplicated")
+
+    root5, options5, _ = _clean(tmp_path / "bad-uid-case", username="alice")
+    _replace(root5 / "etc/passwd", "alice:x:1000:", "alice:x:abc:")
+    _assert_failure(root5, options5, "has a non-numeric UID")
+
+    root6, options6, _ = _clean(tmp_path / "low-uid-case", username="alice")
+    _replace(root6 / "etc/passwd", "alice:x:1000:", "alice:x:999:")
+    _assert_failure(root6, options6, "has out-of-range UID 999")
+
+    root7, options7, _ = _clean(tmp_path / "high-uid-case", username="alice")
+    _replace(root7 / "etc/passwd", "alice:x:1000:", "alice:x:65534:")
+    _assert_failure(root7, options7, "has out-of-range UID 65534")
+
+    root8, options8, _ = _clean(tmp_path / "shell-case", username="alice")
+    _replace(
+        root8 / "etc/passwd",
+        ":/home/alice:/bin/bash",
+        ":/home/alice:/usr/sbin/nologin",
+    )
+    _assert_failure(root8, options8, "has non-login shell '/usr/sbin/nologin'")
+
+    root9, options9, _ = _clean(tmp_path / "home-mismatch-case", username="alice")
+    _replace(
+        root9 / "etc/passwd",
+        ":/home/alice:/bin/bash",
+        ":/home/other:/bin/bash",
+    )
+    _assert_failure(
+        root9,
+        options9,
+        "has home '/home/other', expected '/home/alice'",
+    )
+
+    root10, options10, _ = _clean(tmp_path / "missing-home-case", username="alice")
+    (root10 / "home/alice").rmdir()
+    _assert_failure(
+        root10,
+        options10,
+        "selected login home directory /home/alice is missing or invalid",
+    )
+
+    root11, options11, _ = _clean(tmp_path / "symlink-home-case", username="alice")
+    (root11 / "home/alice").rmdir()
+    (root11 / "home/alice-real").mkdir()
+    (root11 / "home/alice").symlink_to("alice-real")
+    _assert_failure(
+        root11,
+        options11,
+        "selected login home directory /home/alice is missing or invalid",
+    )
+
+
+def test_verify_enforces_selected_username_shadow_contract(tmp_path):
+    root, options, _runner = _clean(tmp_path / "missing-shadow-case", username="alice")
+    _replace(
+        root / "etc/shadow",
+        f"alice:{ALICE_HASH}:20000:0:99999:7:::\n",
+        "",
+    )
+    _assert_failure(root, options, "selected login account 'alice' is missing")
+
+    root2, options2, _ = _clean(tmp_path / "duplicate-shadow-case", username="alice")
+    _append(
+        root2 / "etc/shadow",
+        f"alice:{ALICE_HASH}:20000:0:99999:7:::\n",
+    )
+    _assert_failure(root2, options2, "selected login account 'alice' is duplicated")
+
+    root3, options3, _ = _clean(tmp_path / "locked-shadow-case", username="alice")
+    _replace(root3 / "etc/shadow", f"alice:{ALICE_HASH}:", "alice:!:")
+    _assert_failure(
+        root3,
+        options3,
+        "selected login account 'alice' lacks an active password entry",
+    )
+
+    root4, options4, _ = _clean(tmp_path / "empty-shadow-case", username="alice")
+    _replace(root4 / "etc/shadow", f"alice:{ALICE_HASH}:", "alice::")
+    _assert_failure(
+        root4,
+        options4,
+        "selected login account 'alice' lacks an active password entry",
+    )
+
+
+def test_verify_enforces_selected_username_wheel_membership(tmp_path):
+    root, options, _ = _clean(tmp_path / "missing-group-member", username="alice")
+    _replace(root / "etc/group", "wheel:x:10:alice", "wheel:x:10:")
+    _assert_failure(
+        root,
+        options,
+        "/etc/group: selected login account 'alice' is not a member of the wheel group",
+    )
+
+    root2, options2, _ = _clean(tmp_path / "missing-gshadow-member", username="alice")
+    _replace(root2 / "etc/gshadow", "wheel:!::alice", "wheel:!::")
+    _assert_failure(
+        root2,
+        options2,
+        "/etc/gshadow: selected login account 'alice' is not a member of the wheel group",
+    )
+
+    root3, options3, _ = _clean(tmp_path / "missing-wheel-group", username="alice")
+    _replace(root3 / "etc/group", "wheel:x:10:alice\n", "")
+    _assert_failure(root3, options3, "/etc/group is missing the wheel group")
+
+    root4, options4, _ = _clean(tmp_path / "missing-wheel-gshadow", username="alice")
+    _replace(root4 / "etc/gshadow", "wheel:!::alice\n", "")
+    _assert_failure(root4, options4, "/etc/gshadow is missing the wheel group")
+
+    root5, options5, _ = _clean(tmp_path / "duplicate-wheel-group", username="alice")
+    _append(root5 / "etc/group", "wheel:x:11:alice\n")
+    _assert_failure(root5, options5, "/etc/group has duplicate wheel group entries")
+
+    root6, options6, _ = _clean(tmp_path / "duplicate-wheel-gshadow", username="alice")
+    _append(root6 / "etc/gshadow", "wheel:!::alice\n")
+    _assert_failure(root6, options6, "/etc/gshadow has duplicate wheel group entries")
+
+    root7, options7, _ = _clean(tmp_path / "wheel-mismatch", username="alice")
+    _replace(root7 / "etc/group", "wheel:x:10:alice", "wheel:x:10:alice,bob")
+    _assert_failure(
+        root7,
+        options7,
+        "/etc/group and /etc/gshadow disagree on wheel group members",
+    )
 
 
 def test_verify_rejects_live_pacman_init_units_and_missing_keyring(tmp_path):
@@ -895,6 +1047,8 @@ def test_verify_cli_exit_codes_and_output(tmp_path, capsys):
         options.layout.boot_source,
         "--live-ssh-public-key",
         LIVE_SSH_PUB,
+        "--username",
+        "alice",
     ]
     assert verify_main(argv) == 0
     captured = capsys.readouterr()
@@ -915,3 +1069,36 @@ def test_verify_cli_exit_codes_and_output(tmp_path, capsys):
 def test_verify_cli_rejects_incomplete_layout_options():
     with pytest.raises(SystemExit):
         verify_main(["--target", "/tmp/nonexistent", "--filesystem", "btrfs"])
+
+
+def test_verify_cli_rejects_reserved_and_missing_selected_username(tmp_path, capsys):
+    with pytest.raises(SystemExit) as exc:
+        verify_main(["--target", str(tmp_path), "--username", "lithos"])
+    assert exc.value.code == 2
+    assert "reserved account name" in capsys.readouterr().err
+
+    root, options, _runner = _clean(tmp_path / "selected-cli-case")
+    argv = [
+        "--target",
+        str(root),
+        "--live-machine-id",
+        str(options.live_machine_id),
+        "--live-root-hash",
+        str(options.live_root_hash),
+        "--filesystem",
+        options.layout.filesystem.value,
+        "--bootloader",
+        options.layout.bootloader.value,
+        "--firmware",
+        options.layout.firmware.value,
+        "--root-source",
+        str(options.layout.root_source),
+        "--boot-source",
+        options.layout.boot_source,
+        "--live-ssh-public-key",
+        LIVE_SSH_PUB,
+        "--username",
+        "bob",
+    ]
+    assert verify_main(argv) == 1
+    assert "selected login account 'bob' is missing" in capsys.readouterr().err

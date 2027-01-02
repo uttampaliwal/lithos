@@ -94,11 +94,18 @@ def _base_config(**overrides: object) -> dict[str, object]:
 
 
 class _FakeCalamares:
-    def __init__(self, root: Path, config: dict[str, object] | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        config: dict[str, object] | None = None,
+        *,
+        username: object = None,
+    ) -> None:
         self.job = SimpleNamespace(configuration=config if config is not None else {})
-        self.globalstorage = SimpleNamespace(
-            value=lambda key: str(root) if key == "rootMountPoint" else None
-        )
+        storage = {"rootMountPoint": str(root)}
+        if username is not None:
+            storage["username"] = username
+        self.globalstorage = SimpleNamespace(value=lambda key: storage.get(key))
         self.utils = _FakeUtils(root)
 
 
@@ -174,6 +181,71 @@ def test_postinstall_wrapper_uses_calamares_target_environment_for_commands(
     assert fake.utils.runner.commands == fake.utils.calls
 
 
+def test_postinstall_wrapper_uses_selected_username_from_config(
+    tmp_path, monkeypatch, postinstall_wrapper
+):
+    root = tmp_path / "target"
+    root.mkdir()
+    make_live_target(root)
+    fake = _FakeCalamares(root, _base_config(username="alice"))
+    monkeypatch.setattr(postinstall_wrapper, "libcalamares", fake)
+
+    assert postinstall_wrapper.run() is None
+
+
+def test_postinstall_wrapper_treats_empty_globalstorage_username_as_unset(
+    tmp_path, monkeypatch, postinstall_wrapper
+):
+    root = tmp_path / "target"
+    root.mkdir()
+    make_live_target(root)
+    fake = _FakeCalamares(root, _base_config(username="alice"), username="")
+    monkeypatch.setattr(postinstall_wrapper, "libcalamares", fake)
+
+    assert postinstall_wrapper.run() is None
+    assert "alice:x:1000:1000:Alice:/home/alice:/bin/bash" in (
+        root / "etc/passwd"
+    ).read_text(encoding="utf-8")
+
+
+def test_postinstall_wrapper_prefers_globalstorage_username_and_fails_closed(
+    tmp_path, monkeypatch, postinstall_wrapper
+):
+    root = tmp_path / "target"
+    root.mkdir()
+    make_live_target(root)
+    fake = _FakeCalamares(root, _base_config(username="alice"), username="bob")
+    monkeypatch.setattr(postinstall_wrapper, "libcalamares", fake)
+
+    result = postinstall_wrapper.run()
+    assert result is not None
+    assert "post-install" in result[0].lower()
+    assert "selected login account 'bob' is missing" in result[1]
+
+
+def test_postinstall_wrapper_rejects_reserved_username_before_cleanup(
+    tmp_path, monkeypatch, postinstall_wrapper
+):
+    root = tmp_path / "target"
+    root.mkdir()
+    make_live_target(root)
+    fake = _FakeCalamares(root, _base_config(username="lithos"))
+    monkeypatch.setattr(postinstall_wrapper, "libcalamares", fake)
+
+    result = postinstall_wrapper.run()
+    assert result is not None
+    assert "post-install" in result[0].lower()
+    assert "reserved account name" in result[1]
+    assert (root / "etc/sudoers.d/lithos").is_file()
+
+    fake = _FakeCalamares(root, _base_config(username="alice"), username="lithos")
+    monkeypatch.setattr(postinstall_wrapper, "libcalamares", fake)
+    result = postinstall_wrapper.run()
+    assert result is not None
+    assert "reserved account name" in result[1]
+    assert (root / "etc/sudoers.d/lithos").is_file()
+
+
 def test_postinstall_wrapper_returns_calamares_error_on_invalid_config(
     tmp_path, monkeypatch, postinstall_wrapper
 ):
@@ -242,6 +314,59 @@ def test_verify_wrapper_passes_clean_target(tmp_path, monkeypatch, verify_wrappe
     assert verify_wrapper.run() is None
 
 
+def test_verify_wrapper_uses_selected_username_and_fails_closed(
+    tmp_path, monkeypatch, verify_wrapper
+):
+    root, options, _runner = make_clean_target(tmp_path, username="alice")
+    config = _base_config(layout=_layout_config(options.layout))
+    fake = _FakeCalamares(root, config, username="alice")
+    monkeypatch.setattr(verify_wrapper, "libcalamares", fake)
+    assert verify_wrapper.run() is None
+
+    fake = _FakeCalamares(
+        root, _base_config(username="alice", layout=_layout_config(options.layout))
+    )
+    monkeypatch.setattr(verify_wrapper, "libcalamares", fake)
+    assert verify_wrapper.run() is None
+
+    fake = _FakeCalamares(
+        root,
+        _base_config(username="alice", layout=_layout_config(options.layout)),
+        username="",
+    )
+    monkeypatch.setattr(verify_wrapper, "libcalamares", fake)
+    assert verify_wrapper.run() is None
+
+    fake = _FakeCalamares(
+        root,
+        _base_config(username="alice", layout=_layout_config(options.layout)),
+        username="bob",
+    )
+    monkeypatch.setattr(verify_wrapper, "libcalamares", fake)
+    result = verify_wrapper.run()
+    assert result is not None
+    assert "target verification failed" in result[0].lower()
+    assert "selected login account 'bob' is missing" in result[1]
+
+    fake = _FakeCalamares(
+        root, _base_config(username="lithos", layout=_layout_config(options.layout))
+    )
+    monkeypatch.setattr(verify_wrapper, "libcalamares", fake)
+    result = verify_wrapper.run()
+    assert result is not None
+    assert "reserved account name" in result[1]
+
+    fake = _FakeCalamares(
+        root,
+        _base_config(username="alice", layout=_layout_config(options.layout)),
+        username=42,
+    )
+    monkeypatch.setattr(verify_wrapper, "libcalamares", fake)
+    result = verify_wrapper.run()
+    assert result is not None
+    assert "username must be a string" in result[1]
+
+
 def test_verify_wrapper_reports_target_failures(tmp_path, monkeypatch, verify_wrapper):
     root, options, _runner = make_clean_target(tmp_path)
     write_file(
@@ -306,13 +431,43 @@ def test_postinstall_cli_rejects_bad_target_without_root(tmp_path, capsys):
     assert "missing or not a directory" in capsys.readouterr().err
 
 
+def test_postinstall_cli_rejects_reserved_username(tmp_path, capsys):
+    result = postinstall_main(
+        [
+            "--target",
+            str(tmp_path / "missing"),
+            "--filesystem",
+            "btrfs",
+            "--bootloader",
+            "systemd-boot",
+            "--firmware",
+            "uefi",
+            "--boot-source",
+            BOOT_SOURCE,
+            "--root-source",
+            ROOT_SOURCE,
+            "--username",
+            "lithos",
+        ]
+    )
+    assert result == 1
+    assert "reserved account name" in capsys.readouterr().err
+
+
 def test_installer_module_descriptors_and_settings_shape():
     settings = (INSTALLER_DIR / "settings.conf").read_text(encoding="utf-8")
     assert "branding: lithos" in settings
     assert "modules-search: [ local ]" in settings
-    assert settings.index("- bootloader") < settings.index("- lithos_postinstall")
-    assert settings.index("- lithos_postinstall") < settings.index("- lithos_verify")
-    assert settings.index("- lithos_verify") < settings.index("- umount")
+    exec_section = settings.split("- exec:", 1)[1].split("- show:", 1)[0]
+    assert exec_section.index("- removeuser") < exec_section.index("- users")
+    assert exec_section.index("- users") < exec_section.index("- lithos_postinstall")
+    assert exec_section.index("- bootloader") < exec_section.index(
+        "- lithos_postinstall"
+    )
+    assert exec_section.index("- lithos_postinstall") < exec_section.index(
+        "- lithos_verify"
+    )
+    assert exec_section.index("- lithos_verify") < exec_section.index("- umount")
 
     for name in ("lithos_postinstall", "lithos_verify"):
         module_dir = INSTALLER_DIR / "modules" / name
@@ -343,6 +498,8 @@ def test_installer_yaml_files_parse_when_pyyaml_available():
     yaml = pytest.importorskip("yaml")
     paths = [
         INSTALLER_DIR / "settings.conf",
+        INSTALLER_DIR / "modules" / "users.conf",
+        INSTALLER_DIR / "modules" / "removeuser.conf",
         INSTALLER_DIR / "modules" / "lithos_postinstall" / "module.desc",
         INSTALLER_DIR / "modules" / "lithos_verify" / "module.desc",
         INSTALLER_DIR / "branding" / "lithos" / "branding.desc",
@@ -355,6 +512,17 @@ def test_installer_yaml_files_parse_when_pyyaml_available():
     }
     settings = parsed["settings.conf"]
     assert settings["branding"] == "lithos"
+    exec_modules = settings["sequence"][1]["exec"]
+    assert exec_modules.index("removeuser") < exec_modules.index("users")
+    users_conf = parsed["modules/users.conf"]
+    assert users_conf["user"]["forbidden_names"] == ["root", "lithos"]
+    assert users_conf["user"]["shell"] == "/bin/bash"
+    assert users_conf["sudoersGroup"] == "wheel"
+    assert users_conf["sudoersConfigureWithGroup"] is True
+    assert users_conf["autologinGroup"] == "autologin"
+    assert users_conf["doAutologin"] is False
+    assert users_conf["setRootPassword"] is False
+    assert parsed["modules/removeuser.conf"]["username"] == "lithos"
     assert parsed["modules/lithos_postinstall/module.desc"]["name"] == (
         "lithos_postinstall"
     )

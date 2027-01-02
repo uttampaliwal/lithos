@@ -87,12 +87,17 @@ set -euo pipefail
 - Keep policy/cleanup/verification logic in stdlib-only modules under
   `installer/calamares/modules/lithos_installer/` with offline pytest coverage;
   Calamares job wrappers (`modules/lithos_*/main.py`) stay thin and fail closed.
-- Validate installer YAML descriptors (`settings.conf`, `module.desc`,
-  `branding.desc`) and run `ruff` over `installer/` as part of `make check`/CI.
+- Validate installer YAML descriptors/configs (`settings.conf`, `users.conf`,
+  `removeuser.conf`, `module.desc`, `branding.desc`) and run `ruff` over
+  `installer/` as part of `make check`/CI.
+- Keep `lithos` reserved for the live ISO login account; reject it (and
+  invalid/non-selected usernames) in installer account validation and verify
+  the selected account exists on the target.
 - Always support dry-run / logging without silently ignoring command failures.
 - Assert critical post-install invariants in automated QEMU tests:
   - Target `/etc/sudoers.d/` has **no** `NOPASSWD: ALL`.
-  - Target `/etc/passwd` has **no** `lithos` live account.
+  - Target `/etc/passwd` has **no** `lithos` live account, and the
+    installer-selected login account exists exactly once with valid home/shell/password state.
   - Target `systemctl is-enabled pacman-init.service` is **not** enabled/present.
   - Target `/etc/pacman.conf` has `SigLevel = Required DatabaseOptional` and no `TrustAll`.
   - Target `/etc/machine-id` exists and is non-empty and unique from the live ISO.

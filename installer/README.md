@@ -1,11 +1,16 @@
-# Installer (Phase 2A foundation)
+# Installer (Phase 2A foundation + Phase 2B-1 packages)
 
 The live ISO still uses the stock `archinstall` launcher (`lithos-install`).
 Phase 2A implements the testable installer foundation under
-`installer/calamares/`; it does **not** package Calamares or wire the installer
-into the live ISO yet. The Phase 2 implementation contract is
+`installer/calamares/`; Phase 2B-1 adds the in-tree
+`lithos-calamares` and `lithos-calamares-config` PKGBUILDs under `packages/`,
+but does **not** wire Calamares into the live ISO yet. The packages still need
+clean-chroot build/sign/publish validation, and Phase 2B-2 handles ISO package
+lists, launcher/polkit integration, execution configs, and QEMU install tests.
+The Phase 2 implementation contract is
 [docs/INSTALLER_DESIGN.md](../docs/INSTALLER_DESIGN.md) and the pinned
-Calamares packaging plan is [docs/CALAMARES_PACKAGING.md](../docs/CALAMARES_PACKAGING.md).
+Calamares packaging/status document is
+[docs/CALAMARES_PACKAGING.md](../docs/CALAMARES_PACKAGING.md).
 
 ## What is implemented (Phase 2A)
 
@@ -18,7 +23,10 @@ installer/
     ├── lithos_postinstall.py      # standalone cleanup/config/verify CLI
     ├── lithos_verify.py           # standalone target verifier CLI
     └── modules/
+        ├── users.conf             # reserve `lithos`, password-required wheel sudo, no autologin
+        ├── removeuser.conf        # remove the live `lithos` account before user creation
         ├── lithos_installer/      # pure, offline-testable core package
+        │   ├── accounts.py        # Calamares-compatible selected-username validation
         │   ├── modes.py           # Offline default / Online policy, firewalld, opt-in paru
         │   ├── layout.py          # Btrfs/ext4, LUKS2, fstab/crypttab/initramfs/cmdline
         │   ├── firewall.py        # safe firewalld public-zone XML
@@ -37,6 +45,18 @@ installer/
   optional LUKS2 uses `/dev/mapper/cryptroot` and requires `systemd` +
   `sd-encrypt` (never `udev` + `sd-encrypt`). It renders `/etc/fstab`,
   `/etc/crypttab`, `/etc/mkinitcpio.conf`, and the bootloader kernel cmdline.
+- **Selected username policy:** `settings.conf` runs `removeuser` (configured
+  to remove the stale live `lithos` account) before `users`. Calamares v3.3.14
+  only supports a global exec sequence, so `removeuser` runs in both Offline
+  and Online installs; upstream `RemoveUserJob` treats an already-absent
+  account as a logged warning and still returns success, so
+  `lithos_postinstall`/`lithos_verify` provide the fail-closed live-account
+  gate. `users.conf` reserves `lithos` alongside Calamares' always-forbidden
+  `root`/`nobody`, keeps password-required `wheel` sudo, and disables
+  root-password setup and autologin by default. The job wrappers read the
+  chosen username from Calamares global storage (falling back to module config
+  `username`) and pass it into cleanup/verification; names are validated with
+  Calamares' `users` rules (`^[a-z_][a-z0-9_-]*\$?$`, max 31 characters).
 - **Fail-closed cleanup (`lithos_postinstall`):** removes live sudoers, live
   `lithos` account/group/home, live root hash, live SDDM overlay/hint, live
   `pacman-init`/tmpfs keyring units, archiso hooks, live NetworkManager/SSH/
@@ -51,12 +71,41 @@ installer/
   `TrustAll`, `udev` + `sd-encrypt` pairing, LUKS2 missing `systemd` +
   `sd-encrypt` or boot cmdline parameters, invalid `/etc/fstab` or
   `/etc/crypttab`, missing/disabled `firewalld` enablement, and remaining live
-  runtime state. It works on a mounted target root and never assumes host `/`.
+  runtime state. When a selected username is supplied, it also requires the
+  exact account in `/etc/passwd` and `/etc/shadow` with an active password, UID
+  `1000..65533`, login shell, and real `/home/<name>` directory, plus a single
+  `/etc/group` `wheel` entry whose member list matches `/etc/gshadow` and
+  contains the selected username. This guarantees the selected account has
+  password-required sudo while root-password setup is disabled. It works on a
+  mounted target root and never assumes host `/`.
+
+## Packaged layout (Phase 2B-1)
+
+`packages/lithos-calamares-config` consumes this canonical tree through
+package-local symlinks and installs:
+
+- `settings.conf` → `/usr/share/calamares/settings.conf`
+- `modules/users.conf` and `modules/removeuser.conf` →
+  `/usr/share/calamares/modules/`
+- `branding/lithos/branding.desc` →
+  `/usr/share/calamares/branding/lithos/branding.desc`, with absolute artwork
+  symlinks to `lithos-branding` files
+- `modules/lithos_postinstall/` and `modules/lithos_verify/` →
+  `/usr/lib/calamares/modules/`
+- `modules/lithos_installer/` →
+  `/usr/lib/lithos-calamares/lithos_installer/`
+- the standalone CLIs → `/usr/lib/lithos-calamares/`, with
+  `/usr/bin/lithos-postinstall` and `/usr/bin/lithos-verify` symlinks
+
+The CLI and Calamares wrapper import bootstrap supports both this source tree
+and the installed `/usr/lib/lithos-calamares` layout. The package has been
+locally staged and its installed `--help` entry points tested, but the package
+has not yet been clean-chroot built or published.
 
 ## Standalone usage
 
 The CLIs run without Calamares (root is required only when chroot commands or
-disk writes are actually performed):
+disk writes are actually performed). From a source checkout:
 
 ```bash
 # Run fail-closed cleanup, configuration, chroot commands, and verification
@@ -72,22 +121,37 @@ python3 installer/calamares/lithos_verify.py \
   --boot-source UUID=... --root-source UUID=...
 ```
 
-Use `--encrypted --luks-uuid <UUID>` for LUKS2 and `--ssh-server` to allow
-inbound SSH in the firewalld public zone. `--help` lists all options.
+Use `--encrypted --luks-uuid <UUID>` for LUKS2, `--ssh-server` to allow
+inbound SSH in the firewalld public zone, and `--username <name>` to require a
+specific selected login account (reserved/invalid names fail closed). `--help`
+lists all options.
 
-## Phase 2A scope and remaining work
+## Phase 2B-1 scope and remaining work
 
-Not yet implemented in this phase:
+Implemented in-tree:
 
-- `packages/lithos-calamares` and `packages/lithos-calamares-config` packaging
-  and clean-chroot builds; see
+- `packages/lithos-calamares` pins upstream Calamares v3.3.14 with verified
+  source SHA-256, explicit dependency/build options, schema checks, and an
+  honest unverified-`.asc` status.
+- `packages/lithos-calamares-config` installs the canonical settings,
+  branding, custom Python modules, pure core, and standalone CLIs using the
+  paths listed above.
+- Offline package-layout/import tests and CI package-smoke skip policy for the
+  heavy C++ package.
+
+Still pending before Phase 2B-2:
+
+- Clean-chroot builds, archive `namcap`, signing, publication, and the
+  independent UID-bearing upstream signature verification documented in
   [docs/CALAMARES_PACKAGING.md](../docs/CALAMARES_PACKAGING.md).
 - Calamares GUI/partition/unpackfs/Online netinstall execution and
-  `lithos-install` launcher wiring; `iso/` is intentionally unchanged.
-- Hardware detection, user-creation UI, and QEMU installer smoke tests.
-- Offline payload update: `iso/packages.x86_64.minimal` does not install
-  `firewalld` yet, so the Offline payload gate will fail explicitly until
-  Phase 2B adds it (as required by ADR-0011).
+  `lithos-install` launcher wiring; `iso/` configuration and the live-only
+  overlay remain untouched pending Phase 2B.
+- Hardware detection, live user-creation execution, and QEMU installer smoke
+  tests.
+- Offline payload rebuild: `iso/packages.x86_64.minimal` now lists `firewalld`
+  as required by ADR-0011, but no ISO has been rebuilt with it and the Offline
+  payload gate remains unverified end-to-end until Phase 2B.
 
 ## Offline tests
 

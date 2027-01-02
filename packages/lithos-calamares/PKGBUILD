@@ -1,0 +1,152 @@
+# Maintainer: Lithos Project <https://github.com/uttampaliwal/lithos>
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Lithos packages the upstream Calamares installer under a lithos-* name so
+# the signed [lithos] repository owns the installer runtime and its ABI.
+# The matching configuration lives in lithos-calamares-config.
+
+_pkgname=calamares
+pkgname=lithos-calamares
+pkgver=3.3.14
+pkgrel=1
+pkgdesc="Distribution-independent installer framework (Lithos-pinned upstream build)"
+arch=('x86_64')
+url="https://calamares.io/"
+license=(
+    'GPL-3.0-or-later'
+    'BSD-2-Clause'
+    'BSD-3-Clause'
+    'MIT'
+    'CC0-1.0'
+    'CC-BY-4.0'
+    'LGPL-2.1-only'
+    'LGPL-3.0-or-later'
+)
+# The linked Qt6/KF6/KPMcore/Password/Parted stack is listed explicitly.
+# Runtime tools used only by selected modules are optdepends below.
+depends=(
+    'qt6-base'
+    'qt6-svg'
+    'qt6-declarative'
+    'kcoreaddons'
+    'kcrash'
+    'ki18n'
+    'kwidgetsaddons'
+    'yaml-cpp'
+    'polkit'
+    'python'
+    'kpmcore'
+    'libpwquality'
+    'icu'
+    'parted'
+)
+makedepends=(
+    'cmake'
+    'ninja'
+    'pkgconf'
+    'extra-cmake-modules'
+    'qt6-tools'
+    'gettext'
+    'polkit-qt6'
+)
+checkdepends=(
+    'python-yaml'
+    'python-jsonschema'
+)
+optdepends=(
+    'rsync: unpackfs rsync transfer backend'
+    'squashfs-tools: unpackfs SquashFS extraction backend'
+    'grub: GRUB bootloader module'
+    'efibootmgr: UEFI boot entry management'
+    'btrfs-progs: Btrfs mount/subvolume operations'
+    'dosfstools: EFI System Partition creation'
+    'qt6-positioning: QML locale map positioning support'
+    'qt6-location: QML locale map rendering'
+)
+provides=("calamares=${pkgver}")
+conflicts=('calamares')
+# Pinned release archive. The detached .asc is intentionally not listed in
+# source=() yet. Its SHA-256 is
+# 1dcf71c518ca9a08f62ad6c6532001c46a72505bac7452e52c567cbd3021a076 and it is
+# available at:
+# https://github.com/calamares/calamares/releases/download/v3.3.14/calamares-3.3.14.tar.gz.asc
+# It was made by signing subkey
+# 6D98B995A1CA6CE4BB906518C7AA337DFA13881E of primary key
+# 00ACD15E25A79FEE028B0EE57FEA3DA6169C77D6 (Adriaan de Groot). This build host
+# could not complete verification because keys.openpgp.org returned key
+# material without a user ID; the local check failed with
+# "NO_PUBKEY C7AA337DFA13881E" and GnuPG skipped importing the UID-less key.
+# Before adding
+# the .asc to source=() and validpgpkeys, obtain the same key from an
+# independent UID-bearing channel, verify the primary fingerprint, import it
+# into the build keyring, and record the successful signature verification in
+# docs/CALAMARES_PACKAGING.md. The archive SHA-256 below is independently
+# pinned and checked.
+source=(
+    "https://github.com/calamares/calamares/releases/download/v${pkgver}/${_pkgname}-${pkgver}.tar.gz"
+)
+sha256sums=(
+    '5547f80db067dea923ae693ba6bb88eb2b2eeac1da3ebec42fce453e31c290c0'
+)
+
+build() {
+    cmake -S "${_pkgname}-${pkgver}" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_INSTALL_SYSCONFDIR=/etc \
+        -DWITH_QT6=ON \
+        -DWITH_QML=ON \
+        -DWITH_PYTHON=ON \
+        -DWITH_PYBIND11=ON \
+        -DINSTALL_POLKIT=ON \
+        -DINSTALL_CONFIG=OFF \
+        -DBUILD_CRASH_REPORTING=ON \
+        -DBUILD_TESTING=OFF \
+        -DBUILD_SCHEMA_TESTING=OFF \
+        -DBUILD_APPSTREAM=OFF
+    cmake --build build
+}
+
+check() {
+    cd "${_pkgname}-${pkgver}"
+
+    # Full upstream CTest includes host-dependent module load/execution,
+    # network, partition-device, hostname, and display-manager tests. The
+    # package gate therefore runs the release's deterministic YAML schema
+    # validator over every shipped module configuration. Clean-chroot
+    # compilation and namcap remain the build/dependency gates; the broader
+    # upstream suite should be run manually on a dedicated integration host.
+    python ci/configvalidator.py -x
+
+    local schema config
+    for schema in src/modules/*/*.schema.yaml; do
+        config="${schema%.schema.yaml}.conf"
+        if [[ ! -f "$config" ]]; then
+            continue
+        fi
+        # Upstream v3.3.14 ships an old top-level unpackfsc example while its
+        # schema expects an "unpack" list; upstream's own test exclusions and
+        # Gentoo's Calamares test list also skip this case. Do not mask any
+        # other schema failure.
+        if [[ "$config" == "src/modules/unpackfsc/unpackfsc.conf" ]]; then
+            echo "Skipping known upstream unpackfsc.conf/schema mismatch"
+            continue
+        fi
+        python ci/configvalidator.py "$schema" "$config"
+    done
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+
+    install -d -m0755 "$pkgdir/usr/share/licenses/$pkgname"
+    install -m0644 "${_pkgname}-${pkgver}/LICENSES/"*.txt \
+        "$pkgdir/usr/share/licenses/$pkgname/"
+    install -Dm0644 \
+        "${_pkgname}-${pkgver}/3rdparty/pybind11/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/pybind11.LICENSE"
+    install -Dm0644 \
+        "${_pkgname}-${pkgver}/3rdparty/kdsingleapplication/LICENSE.MIT.txt" \
+        "$pkgdir/usr/share/licenses/$pkgname/kdsingleapplication.LICENSE"
+}

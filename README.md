@@ -73,12 +73,14 @@ implemented yet.
 - **Live environment ready to use** — live user, passwordless sudo for `wheel`,
   NetworkManager, Bluetooth, PipeWire, Flatpak, Firefox, and common tools
 - **`lithpkg`** — a clear wrapper around `pacman` and `flatpak`
-- **Installer access** — `lithos-install` launches stock `archinstall` on the live ISO; the Phase 2A installer foundation (Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld, opt-in `paru`, fail-closed cleanup and `lithos_verify`, Calamares job wrappers, offline tests) is in-tree under `installer/calamares/` but not yet packaged or ISO-wired
-- **Package repository** — nine canonical PKGBUILDs under `packages/`
-  (`lithpkg`, `lithos-branding`, `lithos-skel`, `lithos-sddm-theme`,
-  `lithos-plymouth-theme`, `lithos-desktop-kde`, `lithos-hooks`,
-  `lithos-mirrorlist`, and the public `lithos-keyring` package); both ISO
-  variants install all nine from the signed GitHub Releases `[lithos]`
+- **Installer access** — `lithos-install` launches stock `archinstall` on the live ISO; the Phase 2A installer foundation and Phase 2B-1 Calamares package sources (selected-username validation/reservation, Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld, opt-in `paru`, fail-closed cleanup and `lithos_verify`, Calamares job wrappers, pinned `lithos-calamares` + config PKGBUILDs, offline tests) are in-tree but not yet clean-chroot published or ISO-wired
+- **Package repository** — eleven package source directories under `packages/`:
+  the nine published canonical PKGBUILDs (`lithpkg`, `lithos-branding`,
+  `lithos-skel`, `lithos-sddm-theme`, `lithos-plymouth-theme`,
+  `lithos-desktop-kde`, `lithos-hooks`, `lithos-mirrorlist`, and the public
+  `lithos-keyring` package) plus pre-publication `lithos-calamares` and
+  `lithos-calamares-config`. Both ISO variants install the nine published
+  packages from the signed GitHub Releases `[lithos]`
   repository. `iso/airootfs/` is strictly live-only, and `scripts/build-iso.sh`
   installs with a disposable public-only build keyring. `scripts/repo-build.sh`
   (dependency-ordered `--dry-run` planning and local dependency `-I` injection
@@ -112,7 +114,7 @@ enabled services, `lithpkg` usage, and installation notes.
 
 | Variant | Package list | Direct packages | Notes |
 |---------|--------------|-----------------|-------|
-| `minimal` (default) | `iso/packages.x86_64.minimal` | 87 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall`, nine `[lithos]` packages |
+| `minimal` (default) | `iso/packages.x86_64.minimal` | 88 | Plasma 6 Wayland essentials, Firefox, Flatpak, `archinstall`, `firewalld`, nine `[lithos]` packages |
 | `full` | `iso/packages.x86_64` | 195 | Adds KDE applications, Xorg packages, development tools, extra fonts, and more |
 
 Select at build time:
@@ -181,10 +183,12 @@ and `/etc/os-release` branding are package-owned). The Phase 2 design contract
 fail-closed live-cleanup verification) is documented in
 `docs/INSTALLER_DESIGN.md`. Phase 2A implements and offline-tests the installer
 core, cleanup, verifier, and Calamares job wrappers under
-`installer/calamares/`; Calamares itself is absent from official Arch
-repositories, so the pinned `v3.3.14` build plan, dependencies, and Phase 2B
-packaging gates are documented in `docs/CALAMARES_PACKAGING.md`. The live ISO
-still ships `archinstall` until that packaging and ISO wiring lands.
+`installer/calamares/`; Phase 2B-1 adds pre-publication pinned
+`lithos-calamares` and `lithos-calamares-config` PKGBUILDs. Calamares is absent
+from official Arch repositories, so the pinned `v3.3.14` build options,
+dependency checks, `.asc` verification status, and clean-chroot publication
+gates are documented in `docs/CALAMARES_PACKAGING.md`. The live ISO still ships
+`archinstall` until Phase 2B-2 ISO wiring lands.
 
 ## Building and testing
 
@@ -205,7 +209,8 @@ make check
 make test-unit
 scripts/repo-build.sh --dry-run     # dependency order + clean-chroot -I plan
 make repo-build REPO_ARGS=--local   # local repo in build/repo/x86_64 (makepkg --nodeps; no sudo)
-scripts/package-smoke.sh            # all packages + throwaway-key sign + publish preflight
+scripts/package-smoke.sh --skip lithos-calamares  # CI lightweight smoke + throwaway-key preflight
+scripts/package-smoke.sh            # all packages on a host with Calamares build deps
 scripts/prepare-build-keyring.sh --help  # disposable public-only build keyring helper
 make build VARIANT=minimal          # delegates to scripts/build-iso.sh
 make iso-info
@@ -332,8 +337,9 @@ lithos/
 ### Phase 2 — Polish
 
 - [x] Documentation and GPL-3.0 license
-- [x] Phase 2A installer foundation in-tree: Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld zone XML, opt-in `paru`, fail-closed cleanup, `lithos_verify` invariant gate, Calamares job wrappers, and offline pytest coverage (not yet packaged or ISO-wired)
-- [ ] Package Calamares/config, wire the live ISO installer, and validate installs in QEMU (Phase 2B; see `docs/CALAMARES_PACKAGING.md`)
+- [x] Phase 2A installer foundation in-tree: selected-username validation/reservation, Offline/Online policy, Btrfs/ext4/LUKS2 layout rendering, firewalld zone XML, opt-in `paru`, fail-closed cleanup, `lithos_verify` invariant gate, Calamares job wrappers, `users.conf`/`removeuser.conf`, and offline pytest coverage
+- [x] Phase 2B-1 Calamares package sources in-tree: pinned `lithos-calamares` and `lithos-calamares-config` PKGBUILDs, `.SRCINFO`, installed-layout tests, and CI smoke skip policy (clean-chroot build/sign/publish pending; `firewalld` added to the minimal package list but no ISO rebuilt yet)
+- [ ] Publish Calamares packages, wire the live ISO installer, and validate installs in QEMU (Phase 2B-2; see `docs/CALAMARES_PACKAGING.md`)
 - [ ] Additional desktop defaults and first-run configuration
 - [ ] Custom archinstall configuration or guided installer
 - [ ] Persistence options for live media
