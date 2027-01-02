@@ -281,53 +281,88 @@ On the Arch signing host, install the host-side tooling:
 sudo pacman -S --needed base-devel devtools namcap gnupg git
 ```
 
-From the repository root on the Phase 2B-1 branch:
+From the repository root on the Phase 2B-1 branch, validate metadata first:
 
 ```bash
-# Validate metadata, symlink policy, YAML, Python, and unit tests.
 make check
 make test-unit
 make check-packages
-
-# Inspect dependency order and clean-chroot -I arguments without building.
 scripts/repo-build.sh --dry-run
-
-# Build all local packages in dependency order in clean chroots. This uses
-# sudo internally for devtools chroot management and prompts as needed.
-scripts/repo-build.sh --clean-chroot
-
-# For a signed release repository, export the maintainer key and run:
-export LITHOS_GPG_KEY=A47983A166F45DCE40B4F1023275A3B627D50F47
-scripts/repo-build.sh --clean-chroot
 ```
 
-To build only the two new packages after their local dependencies already have
-verified archives in `build/repo/x86_64`:
+For the release build, export the signing key **before** the clean-chroot
+build. Do not run an unsigned full build first and then repeat the signed
+build: that compiles the large C++ Calamares package twice. An unsigned build
+is useful only as a separate compile check.
+
+If `build/repo/x86_64` already contains the nine current published archives,
+back it up and remove the obsolete `lithos-branding-0.2.0-2` archive before
+staging. The in-tree branding change is `0.2.0-3`; leaving the old archive in
+the publication directory causes a stale-orphan/DB consistency failure:
 
 ```bash
-scripts/repo-build.sh --clean-chroot lithos-calamares lithos-calamares-config
+if [[ -d build/repo/x86_64 ]]; then
+    rm -rf build/repo/x86_64.bak
+    cp -a build/repo/x86_64 build/repo/x86_64.bak
+    rm -f build/repo/x86_64/lithos-branding-0.2.0-2-any.pkg.tar.zst{,.sig}
+fi
+
+# If the signing key is outside ~/.gnupg, export GNUPGHOME as well.
+export LITHOS_GPG_KEY=A47983A166F45DCE40B4F1023275A3B627D50F47
+
+# Existing repo contains the other eight current packages: build only the
+# changed branding package and the two new Calamares packages. repo-build
+# injects the freshly built branding/calamares archives into the config chroot.
+scripts/repo-build.sh --clean-chroot \
+    lithos-branding lithos-calamares lithos-calamares-config
+```
+
+If `build/repo/x86_64` is empty or does not contain the current other eight
+packages, build the complete set instead:
+
+```bash
+scripts/repo-build.sh --clean-chroot
 ```
 
 The config package's clean-chroot build needs the freshly built
-`lithos-calamares` and `lithos-branding` archives available for `-I` injection;
-the full-package command is the safest first run.
+`lithos-calamares` and `lithos-branding` archives for `-I` injection; the
+three-package command above handles that within one ordered invocation.
 
-After the build, inspect archive-level findings and publication preflight:
+After the build, inspect archive-level findings:
 
 ```bash
 namcap packages/lithos-calamares/PKGBUILD
 namcap build/repo/x86_64/lithos-calamares-3.3.14-1-x86_64.pkg.tar.zst
 namcap packages/lithos-calamares-config/PKGBUILD
 namcap build/repo/x86_64/lithos-calamares-config-0.2.0-1-any.pkg.tar.zst
+namcap build/repo/x86_64/lithos-branding-0.2.0-3-any.pkg.tar.zst
+```
 
+Stage explicit regular files (package archives, their detached signatures, and
+the flat DB/files metadata) and run publication preflight:
+
+```bash
 rm -rf build/publish
 mkdir -p build/publish
-cp -L build/repo/x86_64/*.pkg.tar.* build/repo/x86_64/lithos.db* \
-  build/repo/x86_64/lithos.files* build/publish/
+cp -L build/repo/x86_64/*.pkg.tar.zst \
+      build/repo/x86_64/*.pkg.tar.zst.sig \
+      build/repo/x86_64/lithos.db \
+      build/repo/x86_64/lithos.db.sig \
+      build/repo/x86_64/lithos.files \
+      build/repo/x86_64/lithos.files.sig \
+      build/publish/
 scripts/repo-publish-check.sh \
-  --repo-dir build/publish \
-  --gpg-key A47983A166F45DCE40B4F1023275A3B627D50F47
+    --repo-dir build/publish \
+    --gpg-key "$LITHOS_GPG_KEY"
 ```
+
+The staged directory should contain the current eleven archives (eight
+unchanged Phase 1C packages, `lithos-branding 0.2.0-3`, and the two new
+Calamares packages) plus the refreshed database/files metadata and signatures.
+Upload the three changed/new package archives (`lithos-branding 0.2.0-3`,
+`lithos-calamares`, `lithos-calamares-config`) and the refreshed
+`lithos.db`/`lithos.files` plus signatures in the established safe order;
+delete obsolete GitHub Release assets only after the new metadata verifies.
 
 Only after clean-chroot builds, archive `namcap`, publication preflight, and
 signature verification pass should Phase 2B-2 add the packages to
@@ -342,8 +377,9 @@ the ISO, and run QEMU BIOS/UEFI install tests.
   injection.
 - Independent UID-bearing verification of the upstream `.asc` and decision on
   adding it to `source=()`/`validpgpkeys`.
-- Signing and publication of both packages to the GitHub Releases
-  `repo-x86_64` repository.
+- Signing and publication of `lithos-calamares`,
+  `lithos-calamares-config`, and the rebuilt `lithos-branding 0.2.0-3` to the
+  GitHub Releases `repo-x86_64` repository, with refreshed DB/files metadata.
 - Phase 2B-2: add packages to ISO lists, configure the live launcher/polkit,
   add the missing execution-stage configs (notably `unpackfs` and the custom
   module layout inputs), rebuild minimal/full ISOs, and run QEMU install
